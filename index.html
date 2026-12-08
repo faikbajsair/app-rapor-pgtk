@@ -3428,16 +3428,19 @@
                             this.starsMap[key] = true;
                             this.saveStars();
                             this.qFeedback = 'Hebat! Great job! ★ (+1 Bintang)';
-                            this.speakText('Great job!', 'en-US');
+                            this.playSfx('correct');
+                            if (this.readAloud) setTimeout(() => this.speakText('Great job!', 'en-US'), 260);
                         } else {
                             this.qFeedback = 'Bagus! Super! (Lanjut ke soal berikutnya)';
-                            this.speakText('Super!', 'en-US');
+                            this.playSfx('correct');
+                            if (this.readAloud) setTimeout(() => this.speakText('Super!', 'en-US'), 260);
                         }
                     } else {
                         this.qWrongCount++;
                         this.disabledOptions.push(label);
                         this.qFeedback = 'Coba lagi ya! (Try again!)';
-                        this.speakText('Try again!', 'en-US');
+                        this.playSfx('wrong');
+                        if (this.readAloud) setTimeout(() => this.speakText('Coba lagi ya!', 'id-ID'), 200);
                     }
                 },
 
@@ -3463,17 +3466,20 @@
                             this.starsMap[key] = true;
                             this.saveStars();
                             this.qFeedback = 'Hebat! Great job! ★ (+1 Bintang)';
-                            this.speakText('Great job!', 'en-US');
+                            this.playSfx('correct');
+                            if (this.readAloud) setTimeout(() => this.speakText('Great job!', 'en-US'), 260);
                         } else {
                             this.qFeedback = 'Bagus! Super!';
-                            this.speakText('Super!', 'en-US');
+                            this.playSfx('correct');
+                            if (this.readAloud) setTimeout(() => this.speakText('Super!', 'en-US'), 260);
                         }
                     } else {
                         this.qWrongCount++;
                         this.qFeedback = 'Urutannya belum tepat, coba lagi ya! (Try again!)';
                         this.orderedWords = [];
                         this.usedWordIndices = [];
-                        this.speakText('Try again!', 'en-US');
+                        this.playSfx('wrong');
+                        if (this.readAloud) setTimeout(() => this.speakText('Coba lagi ya!', 'id-ID'), 200);
                     }
                 },
 
@@ -3499,7 +3505,8 @@
                         this.resetQuestionState();
                     } else {
                         this.stationCompleted = true;
-                        this.speakText('Alhamdulillah! Well done!', 'en-US');
+                        this.playSfx('win');
+                        if (this.readAloud) setTimeout(() => this.speakText('Alhamdulillah! Hebat sekali!', 'id-ID'), 500);
                     }
                 },
 
@@ -3529,14 +3536,111 @@
                     }
                 },
 
+                getBestVoice(lang) {
+                    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+                    const voices = window.speechSynthesis.getVoices() || [];
+                    if (!voices.length) return null;
+                    const isId = (lang || '').toLowerCase().startsWith('id');
+                    const badNames = /albert|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|kathy|organ|ralph|superstar|trinoids|whisper|wobble|zarvox/i;
+
+                    const preferredEn = [
+                        'Google US English', 'Google UK English Female', 'Google UK English Male',
+                        'Samantha', 'Karen', 'Daniel', 'Moira', 'Tessa', 'Microsoft Ava', 'Microsoft Aria', 'Microsoft Jenny'
+                    ];
+                    const preferredId = [
+                        'Google Bahasa Indonesia', 'Damayanti', 'Microsoft Gadis', 'Microsoft Ardi'
+                    ];
+                    const prefs = isId ? preferredId : preferredEn;
+                    const langPrefix = isId ? 'id' : 'en';
+
+                    // 1. Exact preferred name match
+                    for (const p of prefs) {
+                        const found = voices.find(v => v.name && v.name.toLowerCase().includes(p.toLowerCase()));
+                        if (found) return found;
+                    }
+                    // 2. Natural / Enhanced / Google voice matching language
+                    const natural = voices.find(v =>
+                        v.lang && v.lang.toLowerCase().startsWith(langPrefix) &&
+                        !badNames.test(v.name || '') &&
+                        /natural|enhanced|premium|google|neural/i.test(v.name || '')
+                    );
+                    if (natural) return natural;
+                    // 3. Any clean voice matching language
+                    return voices.find(v => v.lang && v.lang.toLowerCase().startsWith(langPrefix) && !badNames.test(v.name || '')) || null;
+                },
+
+                detectSegmentLang(seg, fallbackLang = 'en-US') {
+                    const s = (seg || '').toLowerCase();
+                    const idKeywords = /\b(merah|biru|hijau|kuning|oranye|ungu|cokelat|muda|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|buku|banyak|ketuk|warna|pilih|frasa|susun|kata|kalimat|berapa|jumlah|apel|bintang|ada|pohon|ayah|ibu|ummi|abi|kakek|nenek|saudara|keluarga|sekolah|membaca|menulis|menggambar|kursi|tas|pensil|makan|minum|susu|roti|nasi|telur|buah|air|sebelum|sesudah|ucapkan|maaf|tolong|terima kasih|salam|bismillah|alhamdulillah|coba|lagi|hebat|bagus|benar|salah|ya|tidak|stasiun|kuis)\b/;
+                    const enKeywords = /\b(red|blue|green|yellow|orange|purple|pink|brown|one|two|three|four|five|ten|book|books|tap|choose|put|words|order|how|many|there|is|are|mum|mother|dad|father|brother|sister|grandma|grandpa|he|she|read|write|draw|chair|bag|eat|eats|rice|bread|eggs|fruit|milk|water|breakfast|great|job|super|try|again|thank|sorry|please|school|name)\b/;
+                    const hasId = idKeywords.test(s);
+                    const hasEn = enKeywords.test(s);
+                    if (hasId && !hasEn) return 'id-ID';
+                    if (hasEn && !hasId) return 'en-US';
+                    return fallbackLang;
+                },
+
                 speakText(text, lang = 'en-US') {
                     if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
                     try {
                         window.speechSynthesis.cancel();
-                        const utter = new SpeechSynthesisUtterance(text);
-                        utter.lang = lang;
-                        utter.rate = 0.92;
-                        window.speechSynthesis.speak(utter);
+                        // Split bilingual strings by sentence/clause boundaries (. ! ? or parentheses)
+                        const rawParts = String(text)
+                            .replace(/\(([^)]+)\)/g, '. $1.')
+                            .split(/(?<=[.!?])\s+/)
+                            .map(p => p.replace(/[()]/g, '').trim())
+                            .filter(Boolean);
+                        const segments = rawParts.length ? rawParts : [String(text)];
+
+                        segments.forEach((seg) => {
+                            const segLang = this.detectSegmentLang(seg, lang);
+                            const utter = new SpeechSynthesisUtterance(seg);
+                            utter.lang = segLang;
+                            const voice = this.getBestVoice(segLang);
+                            if (voice) utter.voice = voice;
+                            utter.rate = segLang.startsWith('id') ? 0.96 : 0.92;
+                            utter.pitch = 1.06;
+                            utter.volume = 1.0;
+                            window.speechSynthesis.speak(utter);
+                        });
+                    } catch(e) {}
+                },
+
+                playSfx(type) {
+                    try {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return;
+                        if (!this._audioCtx) this._audioCtx = new AudioCtx();
+                        const ctx = this._audioCtx;
+                        if (ctx.state === 'suspended') ctx.resume();
+
+                        const playTone = (freq, startOffset, duration, wave = 'sine', vol = 0.14) => {
+                            const osc = ctx.createOscillator();
+                            const gain = ctx.createGain();
+                            osc.type = wave;
+                            osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+                            gain.gain.setValueAtTime(0.001, ctx.currentTime + startOffset);
+                            gain.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + startOffset + 0.02);
+                            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + duration);
+                            osc.connect(gain);
+                            gain.connect(ctx.destination);
+                            osc.start(ctx.currentTime + startOffset);
+                            osc.stop(ctx.currentTime + startOffset + duration + 0.02);
+                        };
+
+                        if (type === 'correct') {
+                            playTone(523.25, 0, 0.12, 'triangle', 0.16);    // C5
+                            playTone(659.25, 0.08, 0.14, 'triangle', 0.16); // E5
+                            playTone(783.99, 0.16, 0.24, 'triangle', 0.18); // G5
+                        } else if (type === 'wrong') {
+                            playTone(329.63, 0, 0.14, 'sine', 0.12);        // E4
+                            playTone(261.63, 0.12, 0.22, 'sine', 0.12);     // C4
+                        } else if (type === 'win') {
+                            playTone(523.25, 0, 0.12, 'triangle', 0.16);    // C5
+                            playTone(659.25, 0.10, 0.12, 'triangle', 0.16); // E5
+                            playTone(783.99, 0.20, 0.12, 'triangle', 0.16); // G5
+                            playTone(1046.50, 0.30, 0.35, 'triangle', 0.20);// C6
+                        }
                     } catch(e) {}
                 },
 
