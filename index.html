@@ -239,8 +239,20 @@
         <aside class="hidden lg:flex w-72 glass flex-col no-print border-r border-slate-200/80 shadow-sm flex-shrink-0 z-20">
             <!-- Header Brand -->
             <div class="p-6 text-center border-b border-emerald-500/10 flex flex-col items-center justify-center gap-2.5">
-                <div class="bg-white p-2.5 rounded-2xl shadow-sm border border-emerald-100 flex items-center justify-center w-16 h-16">
-                    <img src="https://alimamischool.com/wp-content/uploads/2020/08/cropped-Al-Imam-Islamic-School-alimamischool.com-sekolah-sunnah-logo.png" alt="Al-Imam Logo" class="max-h-full max-w-full object-contain">
+                <div class="bg-gradient-to-br from-emerald-50 to-amber-50 p-2 rounded-2xl shadow-sm border border-emerald-200 flex items-center justify-center w-16 h-16">
+                    <svg viewBox="0 0 64 64" class="w-12 h-12" aria-label="Al-Imam Islamic School Logo">
+                        <defs>
+                            <linearGradient id="aiisGrad1" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#059669"/>
+                                <stop offset="100%" stop-color="#064e3b"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M32 4 L56 12 V30 C56 46 45 56 32 60 C19 56 8 46 8 30 V12 Z" fill="url(#aiisGrad1)" stroke="#d97706" stroke-width="2.5"/>
+                        <path d="M18 28 Q25 24 32 28 Q39 24 46 28 V42 Q39 38 32 42 Q25 38 18 42 Z" fill="#ffffff" stroke="#fde68a" stroke-width="1.2"/>
+                        <line x1="32" y1="28" x2="32" y2="42" stroke="#059669" stroke-width="1.5"/>
+                        <circle cx="32" cy="18" r="5" fill="#fbbf24"/>
+                        <circle cx="34" cy="17" r="4" fill="#059669"/>
+                    </svg>
                 </div>
                 <div class="flex flex-col text-center">
                     <span class="text-xs font-bold text-amber-600 uppercase tracking-wider">Yayasan SAPIN Darussalam</span>
@@ -452,7 +464,13 @@
             <header class="w-full glass sticky top-0 z-30 shadow-xs border-b border-slate-200/80 px-4 sm:px-6 h-18 sm:h-20 flex items-center justify-between no-print">
                 <div class="flex items-center gap-3">
                     <div class="flex lg:hidden items-center gap-2">
-                        <img src="https://alimamischool.com/wp-content/uploads/2020/08/cropped-Al-Imam-Islamic-School-alimamischool.com-sekolah-sunnah-logo.png" alt="Logo" class="h-9 w-auto">
+                        <svg viewBox="0 0 64 64" class="h-9 w-9" aria-label="Al-Imam Logo">
+                            <path d="M32 4 L56 12 V30 C56 46 45 56 32 60 C19 56 8 46 8 30 V12 Z" fill="#059669" stroke="#d97706" stroke-width="2.5"/>
+                            <path d="M18 28 Q25 24 32 28 Q39 24 46 28 V42 Q39 38 32 42 Q25 38 18 42 Z" fill="#ffffff"/>
+                            <line x1="32" y1="28" x2="32" y2="42" stroke="#059669" stroke-width="1.5"/>
+                            <circle cx="32" cy="18" r="5" fill="#fbbf24"/>
+                            <circle cx="34" cy="17" r="4" fill="#059669"/>
+                        </svg>
                     </div>
                     <div>
                         <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight" x-text="title()"></h1>
@@ -2889,8 +2907,14 @@
         <div class="bento-card p-6 sm:p-8 max-w-md w-full bg-white shadow-2xl border border-white space-y-4 animate-fadeIn">
             
             <div class="text-center space-y-1.5 flex flex-col items-center">
-                <div class="w-16 h-16 rounded-2xl bg-white border border-emerald-100 flex items-center justify-center p-2 shadow-sm">
-                    <img src="https://alimamischool.com/wp-content/uploads/2020/08/cropped-Al-Imam-Islamic-School-alimamischool.com-sekolah-sunnah-logo.png" alt="Logo" class="max-h-full max-w-full object-contain">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-50 to-amber-50 border border-emerald-200 flex items-center justify-center p-2 shadow-sm">
+                    <svg viewBox="0 0 64 64" class="w-12 h-12" aria-label="Al-Imam Logo">
+                        <path d="M32 4 L56 12 V30 C56 46 45 56 32 60 C19 56 8 46 8 30 V12 Z" fill="#059669" stroke="#d97706" stroke-width="2.5"/>
+                        <path d="M18 28 Q25 24 32 28 Q39 24 46 28 V42 Q39 38 32 42 Q25 38 18 42 Z" fill="#ffffff"/>
+                        <line x1="32" y1="28" x2="32" y2="42" stroke="#059669" stroke-width="1.5"/>
+                        <circle cx="32" cy="18" r="5" fill="#fbbf24"/>
+                        <circle cx="34" cy="17" r="4" fill="#059669"/>
+                    </svg>
                 </div>
                 <div class="text-[10px] font-bold text-amber-600 uppercase tracking-widest">Al-Imam Islamic School</div>
                 <h2 class="text-xl font-black text-slate-900 tracking-tight">Rapor PG-TK & Observasi Psikologi</h2>
@@ -3774,8 +3798,16 @@
                                 this.listSiswa = parsed;
                             }
                         }
+                        const savedJurnals = localStorage.getItem('alimam_pgtk_jurnals');
+                        if (savedJurnals) {
+                            const parsedJ = JSON.parse(savedJurnals);
+                            if (Array.isArray(parsedJ) && parsedJ.length > 0) {
+                                this.listJurnal = parsedJ;
+                            }
+                        }
                     } catch(e) {}
 
+                    this.syncActiveUser();
                     this.checkRoleSecurity();
                     this.$watch('view', () => this.checkRoleSecurity());
 
@@ -3783,6 +3815,14 @@
                         lucide.createIcons();
                         this.initCharts();
                     });
+                },
+
+                syncActiveUser() {
+                    window.__ALIMAM_ACTIVE_USER = this.user;
+                    try {
+                        localStorage.setItem('alimam_pgtk_user', JSON.stringify(this.user));
+                    } catch(e) {}
+                    window.dispatchEvent(new CustomEvent('alimam-user-changed', { detail: this.user }));
                 },
 
                 checkRoleSecurity() {
@@ -3801,6 +3841,45 @@
                             }
                         }
                     }
+                },
+
+                get filteredJurnalSiswas() {
+                    if (this.user && this.user.role === 'WALI' && this.user.nis) {
+                        return this.listSiswa.filter(s => String(s.nis).trim() === String(this.user.nis).trim());
+                    }
+                    if (this.jurnalFilterKelas) {
+                        const k = this.jurnalFilterKelas.toUpperCase();
+                        return this.listSiswa.filter(s => {
+                            const sk = (s.kelas_id || '').toUpperCase();
+                            if (k === 'PLAYGROUP' || k === 'PG') return sk.includes('PLAYGROUP') || sk === 'PG';
+                            return sk.includes(k);
+                        });
+                    }
+                    return this.listSiswa;
+                },
+
+                saveJurnalEntry() {
+                    if (!this.newJurnal.nis || !this.newJurnal.catatan.trim()) {
+                        alert('Silakan pilih siswa dan isi deskripsi peristiwa anekdot terlebih dahulu.');
+                        return;
+                    }
+                    const stu = this.listSiswa.find(s => String(s.nis).trim() === String(this.newJurnal.nis).trim());
+                    this.listJurnal.unshift({
+                        id: Date.now(),
+                        nis: this.newJurnal.nis,
+                        nama_siswa: stu ? stu.nama_lengkap : 'Siswa',
+                        kelas: stu ? stu.kelas_id : '-',
+                        tanggal: this.newJurnal.tanggal || new Date().toISOString().split('T')[0],
+                        mood: this.newJurnal.mood || 'ceria',
+                        kategori: this.newJurnal.kategori || 'Sosial & Emosional',
+                        catatan: this.newJurnal.catatan.trim(),
+                        guru: (this.user && this.user.nama) ? this.user.nama : 'Ustadzah Wali Kelas'
+                    });
+                    try {
+                        localStorage.setItem('alimam_pgtk_jurnals', JSON.stringify(this.listJurnal));
+                    } catch(e) {}
+                    this.newJurnal.catatan = '';
+                    showToast('✓ Catatan Jurnal Anekdot & Mood berhasil disimpan!');
                 },
 
                 get filteredListJurnal() {
@@ -3964,6 +4043,7 @@
                         this.user = foundGuru;
                         this.isLoggedIn = true;
                         this.view = 'dash';
+                        this.syncActiveUser();
                         showToast('Ahlan wa Sahlan, ' + foundGuru.nama + '!');
                         this.$nextTick(() => lucide.createIcons());
                         return;
@@ -3978,6 +4058,7 @@
                         this.diniyyahNis = foundSiswa.nis;
                         this.kmsNis = foundSiswa.nis;
                         this.cetakSelectedNis = foundSiswa.nis;
+                        this.syncActiveUser();
                         this.checkRoleSecurity();
                         showToast('Ahlan wa Sahlan, Ayah/Bunda dari ' + foundSiswa.nama_lengkap + '!');
                         this.$nextTick(() => lucide.createIcons());
@@ -3999,6 +4080,7 @@
                         this.user = found;
                         this.isLoggedIn = true;
                         this.view = 'dash';
+                        this.syncActiveUser();
                         showToast('Ahlan wa Sahlan, ' + found.nama + '!');
                         this.$nextTick(() => lucide.createIcons());
                     }
@@ -4013,6 +4095,7 @@
                     this.diniyyahNis = s.nis;
                     this.kmsNis = s.nis;
                     this.cetakSelectedNis = s.nis;
+                    this.syncActiveUser();
                     this.checkRoleSecurity();
                     showToast('Masuk sebagai Wali Murid: ' + s.nama_lengkap);
                     this.$nextTick(() => lucide.createIcons());
@@ -4022,6 +4105,7 @@
                     this.isLoggedIn = false;
                     this.loginUser = '';
                     this.loginPass = '';
+                    this.syncActiveUser();
                     this.$nextTick(() => lucide.createIcons());
                 },
 
@@ -4107,6 +4191,58 @@
                         return this.listSiswa.find(s => String(s.nis).trim() === String(this.user.nis).trim()) || this.selectedPsikoStudent || this.listSiswa[0];
                     }
                     return this.selectedPsikoStudent || this.listSiswa[0];
+                },
+
+                openSigModal(role = 'guru') {
+                    this.sigTargetRole = role;
+                    this.sigModalOpen = true;
+                    this.$nextTick(() => {
+                        const canvas = document.getElementById('signatureCanvas');
+                        if (!canvas || canvas.dataset.bound) return;
+                        canvas.dataset.bound = '1';
+                        const ctx = canvas.getContext('2d');
+                        ctx.lineWidth = 2.5;
+                        ctx.lineCap = 'round';
+                        ctx.strokeStyle = '#0f172a';
+                        let drawing = false;
+                        const getPos = (e) => {
+                            const rect = canvas.getBoundingClientRect();
+                            const t = e.touches ? e.touches[0] : e;
+                            return { x: (t.clientX - rect.left) * (canvas.width / rect.width), y: (t.clientY - rect.top) * (canvas.height / rect.height) };
+                        };
+                        const start = (e) => { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+                        const move = (e) => { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+                        const end = () => { drawing = false; };
+                        canvas.addEventListener('mousedown', start);
+                        canvas.addEventListener('mousemove', move);
+                        window.addEventListener('mouseup', end);
+                        canvas.addEventListener('touchstart', start, { passive: false });
+                        canvas.addEventListener('touchmove', move, { passive: false });
+                        canvas.addEventListener('touchend', end);
+                    });
+                },
+
+                clearSigCanvas() {
+                    const canvas = document.getElementById('signatureCanvas');
+                    if (canvas) {
+                        const ctx = canvas.getContext('2d');
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    }
+                },
+
+                saveSigCanvas() {
+                    const canvas = document.getElementById('signatureCanvas');
+                    if (canvas) {
+                        this.signatures[this.sigTargetRole || 'guru'] = canvas.toDataURL('image/png');
+                        showToast('✓ Tanda tangan digital berhasil disematkan ke rapor!');
+                    }
+                    this.sigModalOpen = false;
+                },
+
+                shareRaporWhatsApp(s) {
+                    const nama = (s && s.nama_lengkap) ? s.nama_lengkap : 'Ananda';
+                    const msg = `Assalamu'alaikum Warahmatullahi Wabarakatuh,\n\nYth. Ayah & Bunda dari Ananda *${nama}* (${s?.kelas_id || 'PG-TK'}),\n\nAlhamdulillah, Rapor Capaian Pembelajaran PG-TK Al-Imam Islamic School telah siap dilihat dan diunduh melalui Portal Wali Murid.\n\nWassalamu'alaikum Warahmatullahi Wabarakatuh,\n*Tim Guru PG-TK Al-Imam Islamic School*`;
+                    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
                 }
             }
         }
@@ -4378,17 +4514,28 @@
                 ratings: {},
                 loading: false,
                 saving: false,
+                _authUser: null,
 
+                get activeUser() {
+                    if (this._authUser) return this._authUser;
+                    try {
+                        if (typeof Alpine !== 'undefined' && document.body) {
+                            const rootData = Alpine.$data(document.body);
+                            if (rootData && rootData.user) return rootData.user;
+                        }
+                    } catch(e) {}
+                    return window.__ALIMAM_ACTIVE_USER || {};
+                },
                 get isParent() {
-                    const u = this.$root?.user;
+                    const u = this.activeUser;
                     return u && u.role === 'WALI';
                 },
                 get parentNis() {
-                    const u = this.$root?.user;
+                    const u = this.activeUser;
                     return (u && u.nis) ? String(u.nis).trim() : '';
                 },
                 get parentChildName() {
-                    const u = this.$root?.user;
+                    const u = this.activeUser;
                     return (u && u.nama) ? u.nama : '';
                 },
                 get currentStudent() {
@@ -4416,6 +4563,14 @@
                     if (!this.listSiswa || this.listSiswa.length === 0) {
                         this.listSiswa = (typeof SEED_SISWAS !== 'undefined') ? SEED_SISWAS : [];
                     }
+                    this._authUser = window.__ALIMAM_ACTIVE_USER || null;
+                    window.addEventListener('alimam-user-changed', (e) => {
+                        this._authUser = e.detail || null;
+                        if (e.detail && e.detail.role === 'WALI' && e.detail.nis) {
+                            this.selectedNis = String(e.detail.nis).trim();
+                            this.loadRatings();
+                        }
+                    });
                     if (this.isParent && this.parentNis) {
                         this.selectedNis = this.parentNis;
                     }
@@ -4587,17 +4742,28 @@
                 reportReady: false,
                 siswa: {},
                 dataRapor: { narasi: [], checklist: [] },
+                _authUser: null,
 
+                get activeUser() {
+                    if (this._authUser) return this._authUser;
+                    try {
+                        if (typeof Alpine !== 'undefined' && document.body) {
+                            const rootData = Alpine.$data(document.body);
+                            if (rootData && rootData.user) return rootData.user;
+                        }
+                    } catch(e) {}
+                    return window.__ALIMAM_ACTIVE_USER || {};
+                },
                 get isParent() {
-                    const u = this.$root?.user;
+                    const u = this.activeUser;
                     return u && u.role === 'WALI';
                 },
                 get parentNis() {
-                    const u = this.$root?.user;
+                    const u = this.activeUser;
                     return (u && u.nis) ? String(u.nis).trim() : '';
                 },
                 get parentChildName() {
-                    const u = this.$root?.user;
+                    const u = this.activeUser;
                     return (u && u.nama) ? u.nama : '';
                 },
 
@@ -4605,6 +4771,17 @@
                     if (!this.listSiswa || this.listSiswa.length === 0) {
                         this.listSiswa = (typeof SEED_SISWAS !== 'undefined') ? SEED_SISWAS : [];
                     }
+                    this._authUser = window.__ALIMAM_ACTIVE_USER || null;
+                    window.addEventListener('alimam-user-changed', (e) => {
+                        this._authUser = e.detail || null;
+                        if (e.detail && e.detail.role === 'WALI' && e.detail.nis) {
+                            this.searchNis = String(e.detail.nis).trim();
+                            this.reportReady = false;
+                            this.$nextTick(() => this.generatePreview());
+                        } else {
+                            this.reportReady = false;
+                        }
+                    });
                     if (this.isParent && this.parentNis) {
                         this.searchNis = this.parentNis;
                     } else if (!this.searchNis && this.listSiswa.length > 0) {
