@@ -2962,7 +2962,7 @@
                                             <img :src="signatures.kepsek" class="max-h-11 max-w-full object-contain">
                                         </template>
                                     </div>
-                                    <p class="font-bold underline">( Kepala Sekolah PG-TK )</p>
+                                    <p class="font-bold underline">Rosi Selly Sandiah, S.Sos, M.Pd</p>
                                 </div>
                                 <div class="flex flex-col items-center">
                                     <p class="leading-tight">Bogor, <span x-text="new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})"></span><br>Guru Wali Kelas</p>
@@ -4675,6 +4675,10 @@
             addRange(201, 207, 'yellow'); addRange(214, 227, 'yellow'); addRange(240, 251, 'orange');
             // Sains
             addRange(269, 282, 'yellow'); addRange(283, 293, 'orange');
+            // Teknologi & Rekayasa (PG 1-2, TK A 1-4, TK B 1-5 -> Semua Oranye / Smt 1)
+            addRange(294, 304, 'orange');
+            // Seni (PG 1-12, TK A 1-11, TK B 1-11 -> Semua Oranye / Smt 1)
+            addRange(305, 338, 'orange');
             return m;
         })();
 
