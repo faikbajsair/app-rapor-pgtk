@@ -3792,10 +3792,11 @@
 
                 initApp() {
                     try {
-                        const savedSiswas = localStorage.getItem('alimam_pgtk_siswas_v2');
+                        localStorage.removeItem('alimam_pgtk_siswas_v2');
+                        const savedSiswas = localStorage.getItem('alimam_pgtk_siswas_v3');
                         if (savedSiswas) {
                             const parsed = JSON.parse(savedSiswas);
-                            if (Array.isArray(parsed) && parsed.length >= 33) {
+                            if (Array.isArray(parsed) && parsed.length > 0) {
                                 this.listSiswa = parsed;
                             }
                         }
@@ -3894,7 +3895,7 @@
                         alert('Silakan pilih siswa dan isi deskripsi peristiwa anekdot terlebih dahulu.');
                         return;
                     }
-                    const stu = this.listSiswa.find(s => String(s.nis).trim() === String(this.newJurnal.nis).trim());
+                    const stu = this.visibleSiswas.find(s => String(s.nis).trim() === String(this.newJurnal.nis).trim());
                     this.listJurnal.unshift({
                         id: Date.now(),
                         nis: this.newJurnal.nis,
@@ -4147,8 +4148,12 @@
                         this.isLoggedIn = true;
                         this.view = 'dash';
                         this.syncActiveUser();
+                        this.checkRoleSecurity();
                         showToast('Ahlan wa Sahlan, ' + found.nama + '!');
-                        this.$nextTick(() => lucide.createIcons());
+                        this.$nextTick(() => {
+                            lucide.createIcons();
+                            this.initCharts();
+                        });
                     }
                 },
 
@@ -4216,7 +4221,7 @@
                 saveParentFeedbackAction() {
                     showToast('✓ Catatan umpan balik orang tua berhasil disimpan!');
                     try {
-                        localStorage.setItem('alimam_pgtk_siswas_v2', JSON.stringify(this.listSiswa));
+                        localStorage.setItem('alimam_pgtk_siswas_v3', JSON.stringify(this.listSiswa));
                     } catch(e) {}
                 },
 
@@ -4231,7 +4236,7 @@
                             notes: note.trim()
                         });
                         try {
-                            localStorage.setItem('alimam_pgtk_siswas_v2', JSON.stringify(this.listSiswa));
+                            localStorage.setItem('alimam_pgtk_siswas_v3', JSON.stringify(this.listSiswa));
                         } catch(e) {}
                         showToast('✓ Catatan observasi berhasil ditambahkan!');
                     }
@@ -4344,7 +4349,7 @@
         function handleGASApi(action, data) {
             let siswas = (typeof SEED_SISWAS !== 'undefined') ? SEED_SISWAS : [];
             try {
-                const saved = localStorage.getItem('alimam_pgtk_siswas_v2');
+                const saved = localStorage.getItem('alimam_pgtk_siswas_v3');
                 if (saved) {
                     const parsed = JSON.parse(saved);
                     if (Array.isArray(parsed) && parsed.length > 0) siswas = parsed;
@@ -4571,7 +4576,7 @@
             return {
                 listSiswa: (function() {
                     try {
-                        const saved = localStorage.getItem('alimam_pgtk_siswas_v2');
+                        const saved = localStorage.getItem('alimam_pgtk_siswas_v3');
                         if (saved) {
                             const parsed = JSON.parse(saved);
                             if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -4825,7 +4830,7 @@
             return {
                 listSiswa: (function() {
                     try {
-                        const saved = localStorage.getItem('alimam_pgtk_siswas_v2');
+                        const saved = localStorage.getItem('alimam_pgtk_siswas_v3');
                         if (saved) {
                             const parsed = JSON.parse(saved);
                             if (Array.isArray(parsed) && parsed.length > 0) return parsed;
