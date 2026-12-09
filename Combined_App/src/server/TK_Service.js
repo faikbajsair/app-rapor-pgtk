@@ -144,9 +144,18 @@ const TK_Service = {
         };
     },
 
-    getDashboardData: function () {
+    getDashboardData: function (userFilter) {
         try {
-            const allSiswa = DB.getAllSiswa() || [];
+            const rawSiswa = DB.getAllSiswa() || [];
+            const allSiswa = (userFilter && userFilter.role && typeof AuthService !== 'undefined' && AuthService.filterStudentsByUser)
+                ? AuthService.filterStudentsByUser(rawSiswa, userFilter)
+                : rawSiswa;
+            const allowedNis = {};
+            allSiswa.forEach(s => {
+                const n = String(s.nis || "").trim();
+                if (n) allowedNis[n] = true;
+            });
+
             let pgCount = 0;
             let tkaCount = 0;
             let tkbCount = 0;
@@ -170,6 +179,8 @@ const TK_Service = {
                 if (values.length > 1) {
                     const checklistData = Utils.sheetParamsToObjects(values);
                     checklistData.forEach(row => {
+                        const rowNis = String(row.nis || "").trim();
+                        if (userFilter && userFilter.role && userFilter.role !== 'Admin' && !allowedNis[rowNis]) return;
                         const val = String(row.nilai || "").toUpperCase().trim();
                         if (ratingCounts[val] !== undefined) {
                             ratingCounts[val]++;

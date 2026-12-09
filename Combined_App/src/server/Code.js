@@ -23,7 +23,7 @@ function apiCall(method, payload) {
 
         // Router Sederhana
         switch (method) {
-            case 'getDashboard': return Utils.createResponse(TK_Service.getDashboardData());
+            case 'getDashboard': return Utils.createResponse(TK_Service.getDashboardData(data));
             case 'getIKTP': return Utils.createResponse(TK_Service.getIKTP(data ? data.elemen : null));
             case 'genAI': return Utils.createResponse(A_Service_AI.generate(data));
             case 'saveTK': return Utils.createResponse(TK_Service.saveNarasi(data));
@@ -38,7 +38,7 @@ function apiCall(method, payload) {
             case 'getGuru': return Utils.createResponse(AdminService.getAllGuru());
             case 'saveGuru': return Utils.createResponse(AdminService.saveGuru(data));
             case 'deleteGuru': return Utils.createResponse(AdminService.deleteGuru(data.email));
-            case 'getSiswa': return Utils.createResponse(DB.getAllSiswa());
+            case 'getSiswa': return Utils.createResponse(AuthService.filterStudentsByUser(DB.getAllSiswa(), data));
             case 'saveSiswa': return Utils.createResponse(AdminService.saveSiswa(data));
             case 'deleteSiswa': return Utils.createResponse(AdminService.deleteSiswa(data.nis));
             case 'bulkUpload': return Utils.createResponse(AdminService.processBulkCSV(data.type, data.csv));

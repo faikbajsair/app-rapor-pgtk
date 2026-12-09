@@ -1,4 +1,52 @@
 <script>
+    window.getAlimamActiveUser = function() {
+        try {
+            if (typeof Alpine !== 'undefined' && document.body) {
+                const rootData = Alpine.$data(document.body);
+                if (rootData && rootData.user && rootData.user.role) return rootData.user;
+            }
+        } catch (e) {}
+        return window.__ALIMAM_ACTIVE_USER || {};
+    };
+
+    window.filterStudentsByActiveUser = function(siswas, u) {
+        if (!Array.isArray(siswas)) return [];
+        const active = u && u.role ? u : window.getAlimamActiveUser();
+        if (!active || !active.role) return siswas;
+        if (active.role === 'Admin') return siswas;
+        if (active.role === 'WALI') {
+            const nis = String(active.nis || '').trim();
+            return nis ? siswas.filter(s => String(s.nis || '').trim() === nis) : [];
+        }
+        if (active.role === 'Guru') {
+            const targetNamaKelas = String(active.nama_kelas_filter || '').trim().toUpperCase();
+            const targetKelas = String(active.kelas_filter || '').trim().toUpperCase();
+            const targetWali = String(active.wali_name || '').trim().toLowerCase();
+            const targetUnit = String(active.unit || '').trim().toUpperCase();
+            return siswas.filter(s => {
+                const sNamaKelas = String(s.Nama_Kelas || s.nama_kelas || '').trim().toUpperCase();
+                const sKelas = String(s.kelas_id || '').trim().toUpperCase();
+                const sWali = String(s.Nama_Wali_Kelas || s.nama_wali_kelas || s.wali_kelas || '').trim().toLowerCase();
+                if (targetNamaKelas) {
+                    if (sNamaKelas) return sNamaKelas === targetNamaKelas;
+                    if (targetWali && sWali) return sWali.includes(targetWali) || targetWali.includes(sWali);
+                }
+                if (targetWali && sWali) {
+                    return sWali.includes(targetWali) || targetWali.includes(sWali);
+                }
+                if (targetKelas) {
+                    if (targetKelas === 'PLAYGROUP' || targetKelas === 'PG') return sKelas.includes('PLAYGROUP') || sKelas === 'PG';
+                    return sKelas === targetKelas;
+                }
+                if (targetUnit && targetUnit !== 'TK' && targetUnit !== 'ALL') {
+                    return targetUnit.includes(sNamaKelas || sKelas);
+                }
+                return false;
+            });
+        }
+        return [];
+    };
+
     function app() {
         return {
             view: 'dash',
@@ -30,8 +78,10 @@
                 google.script.run.withSuccessHandler(res => {
                     this.loading = false;
                     if (res && res.status && res.data && res.data.status) {
-                        this.isLoggedIn = true;
                         this.user = res.data;
+                        window.__ALIMAM_ACTIVE_USER = res.data;
+                        this.isLoggedIn = true;
+                        window.dispatchEvent(new CustomEvent('alimam-user-changed', { detail: res.data }));
                     } else {
                         const msg = (res && res.data) ? res.data.message : (res ? res.message : "Server Error");
                         alert(msg || "Kredensial salah");
@@ -41,6 +91,9 @@
 
             logout() {
                 this.isLoggedIn = false;
+                this.user = { nama: '', role: '', unit: '' };
+                window.__ALIMAM_ACTIVE_USER = {};
+                window.dispatchEvent(new CustomEvent('alimam-user-changed', { detail: {} }));
                 this.loginForm = { user: '', pass: '' };
                 this.view = 'dash';
                 this.dashData = {
@@ -60,7 +113,7 @@
                             window.dispatchEvent(new CustomEvent('dash-data-loaded', { detail: res.data }));
                         }, 200);
                     }
-                }).apiCall('getDashboard');
+                }).apiCall('getDashboard', JSON.stringify(this.user));
             },
 
             title() {

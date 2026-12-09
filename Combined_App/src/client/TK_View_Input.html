@@ -5,7 +5,7 @@
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-gray-100 pb-3">
                 <h3 class="text-xl font-bold text-indigo-900">Input Observasi Harian</h3>
-                <div class="flex items-center gap-2">
+                <div x-show="!isGuruLimited" class="flex items-center gap-2">
                     <select x-model="filterKelas" class="p-1.5 border border-gray-200 rounded-lg text-xs bg-gray-50 font-semibold text-gray-700 outline-none">
                         <option value="">Semua Kelas</option>
                         <option value="Playgroup">Playgroup</option>
@@ -21,7 +21,7 @@
                     <select x-model="obs.nis" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50 text-xs font-medium">
                         <option value="">-- Pilih Siswa (<span x-text="listSiswaFiltered.length"></span> siswa) --</option>
                         <template x-for="s in listSiswaFiltered" :key="s.nis">
-                            <option :value="s.nis" x-text="s.nama_lengkap + ' — [' + (s.kelas_id || 'TK') + (s.wali_kelas ? ' • ' + s.wali_kelas : '') + ']'"></option>
+                            <option :value="s.nis" x-text="s.nama_lengkap + ' — [' + (s.kelas_id || 'TK') + ((s.Nama_Kelas || s.nama_kelas) ? ' • ' + (s.Nama_Kelas || s.nama_kelas) : '') + ((s.Nama_Wali_Kelas || s.wali_kelas) ? ' • ' + (s.Nama_Wali_Kelas || s.wali_kelas) : '') + ']'"></option>
                         </template>
                     </select>
                 </div>
@@ -89,24 +89,51 @@
             filterKelas: '',
             obs: { nis: '', tanggal: new Date().toISOString().split('T')[0], catatan_anekdot: '', list_iktp: [] },
             saving: false,
+            _authUser: null,
+
+            get activeUser() {
+                if (this._authUser && this._authUser.role) return this._authUser;
+                return (typeof window.getAlimamActiveUser === 'function') ? window.getAlimamActiveUser() : (window.__ALIMAM_ACTIVE_USER || {});
+            },
+            get isGuruLimited() {
+                const u = this.activeUser;
+                return u && u.role === 'Guru';
+            },
 
             getStudentClass() {
-                const s = this.listSiswa.find(x => x.nis === this.obs.nis);
+                const s = this.listSiswaFiltered.find(x => String(x.nis).trim() === String(this.obs.nis).trim());
                 return s ? s.kelas_id : '';
             },
 
             init() {
+                this._authUser = (typeof window.getAlimamActiveUser === 'function') ? window.getAlimamActiveUser() : null;
+                window.addEventListener('alimam-user-changed', (e) => {
+                    this._authUser = e.detail || null;
+                    this.filterKelas = '';
+                    this.loadInitial();
+                });
                 this.loadInitial();
             },
 
             loadInitial() {
-                if (typeof isLoggedIn !== 'undefined' && !isLoggedIn) return; // Tunggu login
-                google.script.run.withSuccessHandler(res => { this.listSiswa = res?.data || []; }).apiCall('getSiswa');
+                const u = this.activeUser;
+                if (!u || !u.role) return;
+                google.script.run.withSuccessHandler(res => {
+                    this.listSiswa = res?.data || [];
+                    const filtered = this.listSiswaFiltered;
+                    if (!filtered.some(s => String(s.nis).trim() === String(this.obs.nis).trim())) {
+                        this.obs.nis = (filtered[0] && filtered[0].nis) ? filtered[0].nis : '';
+                    }
+                }).apiCall('getSiswa', JSON.stringify(u));
                 google.script.run.withSuccessHandler(res => { this.listIKTP = res?.data || []; }).apiCall('getIKTP');
             },
 
             get listSiswaFiltered() {
-                return this.listSiswa.filter(s => {
+                const rolePool = (typeof window.filterStudentsByActiveUser === 'function')
+                    ? window.filterStudentsByActiveUser(this.listSiswa, this.activeUser)
+                    : this.listSiswa;
+                if (this.isGuruLimited) return rolePool;
+                return rolePool.filter(s => {
                     if (this.filterKelas) {
                         const targetK = this.filterKelas.toUpperCase();
                         const sK = (s.kelas_id || '').toUpperCase();

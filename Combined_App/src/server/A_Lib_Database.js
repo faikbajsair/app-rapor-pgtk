@@ -18,7 +18,17 @@ const DB = {
         }
         const data = sheet.getDataRange().getValues();
         console.log("DB.getAllSiswa - Raw Data Rows:", data.length);
-        const result = Utils.sheetParamsToObjects(data);
+        const result = Utils.sheetParamsToObjects(data).map(s => {
+            const namaKelas = String(s.nama_kelas || s.Nama_Kelas || '').trim();
+            const namaWali = String(s.nama_wali_kelas || s.Nama_Wali_Kelas || s.wali_kelas || '').trim();
+            return Object.assign({}, s, {
+                Nama_Kelas: namaKelas,
+                nama_kelas: namaKelas,
+                Nama_Wali_Kelas: namaWali,
+                nama_wali_kelas: namaWali,
+                wali_kelas: namaWali
+            });
+        });
         console.log("DB.getAllSiswa - Processed Object Count:", result.length);
         return result;
     },

@@ -5,8 +5,8 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-gray-100 pb-3">
             <h3 class="text-xl font-bold text-indigo-900">Penilaian Checklist Perkembangan PG-TK</h3>
             
-            <!-- Quick Filter Bar -->
-            <div class="flex items-center gap-2">
+            <!-- Quick Filter Bar (Khusus Admin) -->
+            <div x-show="!isGuruLimited && !isParent" class="flex items-center gap-2">
                 <select x-model="filterKelas" class="p-2 border border-gray-200 rounded-xl text-xs bg-gray-50 font-semibold text-gray-700 outline-none">
                     <option value="">Semua Kelas</option>
                     <option value="Playgroup">Playgroup</option>
@@ -28,7 +28,7 @@
                 <select x-model="selectedNis" @change="loadRatings()" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50 text-xs font-medium">
                     <option value="">-- Pilih Siswa (<span x-text="listSiswaFiltered.length"></span> siswa) --</option>
                     <template x-for="s in listSiswaFiltered" :key="s.nis">
-                        <option :value="s.nis" x-text="s.nama_lengkap + ' — [' + (s.kelas_id || 'TK') + (s.wali_kelas ? ' • ' + s.wali_kelas : '') + ']'"></option>
+                        <option :value="s.nis" x-text="s.nama_lengkap + ' — [' + (s.kelas_id || 'TK') + ((s.Nama_Kelas || s.nama_kelas) ? ' • ' + (s.Nama_Kelas || s.nama_kelas) : '') + ((s.Nama_Wali_Kelas || s.wali_kelas) ? ' • ' + (s.Nama_Wali_Kelas || s.wali_kelas) : '') + ']'"></option>
                     </template>
                 </select>
             </div>
@@ -189,29 +189,66 @@
             ratings: {}, // Map of id_iktp -> rating (e.g., 'BB', 'MB', 'BSH', 'BSB', 'NI', 'G', 'E')
             loading: false,
             saving: false,
+            _authUser: null,
+
+            get activeUser() {
+                if (this._authUser && this._authUser.role) return this._authUser;
+                return (typeof window.getAlimamActiveUser === 'function') ? window.getAlimamActiveUser() : (window.__ALIMAM_ACTIVE_USER || {});
+            },
+            get isParent() {
+                const u = this.activeUser;
+                return u && u.role === 'WALI';
+            },
+            get isGuruLimited() {
+                const u = this.activeUser;
+                return u && u.role === 'Guru';
+            },
+            get parentNis() {
+                const u = this.activeUser;
+                return (u && u.nis) ? String(u.nis).trim() : '';
+            },
 
             defaultTeachers: [
-                'Bu Nurlaela',
-                'Ustadzah Nur Hikmah',
-                'Ustadzah Halizah',
-                'Ustadzah Muttia Ghina',
-                'Ustadzah Dian',
-                'Ustadzah Sahla'
+                'Ms. Lela',
+                'Ms. Sahla',
+                'Ms. Hikmah',
+                'Ms. Dian',
+                'Ms. Ghina',
+                'Ms. Halizah'
             ],
 
             getStudentClass() {
-                const s = this.listSiswa.find(x => x.nis === this.selectedNis);
+                const s = this.listSiswaFiltered.find(x => String(x.nis).trim() === String(this.selectedNis).trim());
                 return s ? s.kelas_id : '';
             },
 
             init() {
+                this._authUser = (typeof window.getAlimamActiveUser === 'function') ? window.getAlimamActiveUser() : null;
+                window.addEventListener('alimam-user-changed', (e) => {
+                    this._authUser = e.detail || null;
+                    this.filterKelas = '';
+                    this.filterGuru = '';
+                    this.loadSiswa();
+                });
                 this.loadSiswa();
+                this.loadIndicators();
             },
 
             loadSiswa() {
+                const u = this.activeUser;
                 google.script.run.withSuccessHandler(res => {
                     this.listSiswa = res?.data || [];
-                }).apiCall('getSiswa');
+                    if (this.isParent && this.parentNis) {
+                        this.selectedNis = this.parentNis;
+                        this.loadRatings();
+                    } else {
+                        const filtered = this.listSiswaFiltered;
+                        if (!filtered.some(s => String(s.nis).trim() === String(this.selectedNis).trim())) {
+                            this.selectedNis = (filtered[0] && filtered[0].nis) ? filtered[0].nis : '';
+                        }
+                        if (this.selectedNis) this.loadRatings();
+                    }
+                }).apiCall('getSiswa', JSON.stringify(u));
             },
 
             get availableWaliList() {
@@ -225,14 +262,18 @@
 
             getAssignedWali(kelasId) {
                 const c = (kelasId || '').toUpperCase();
-                if (c.includes('PLAYGROUP') || c === 'PG') return 'Bu Nurlaela';
-                if (c === 'TK A') return 'Ustadzah Dian / Sahla';
-                if (c === 'TK B') return 'Ustadzah Nur Hikmah / Halizah / Muttia';
+                if (c.includes('PLAYGROUP') || c === 'PG') return 'Ms. Lela';
+                if (c === 'TK A') return 'Ms. Sahla / Ms. Hikmah';
+                if (c === 'TK B') return 'Ms. Dian / Ms. Ghina / Ms. Halizah';
                 return '';
             },
 
             get listSiswaFiltered() {
-                return this.listSiswa.filter(s => {
+                const rolePool = (typeof window.filterStudentsByActiveUser === 'function')
+                    ? window.filterStudentsByActiveUser(this.listSiswa, this.activeUser)
+                    : this.listSiswa;
+                if (this.isParent || this.isGuruLimited) return rolePool;
+                return rolePool.filter(s => {
                     if (this.filterKelas) {
                         const targetK = this.filterKelas.toUpperCase();
                         const sK = (s.kelas_id || '').toUpperCase();

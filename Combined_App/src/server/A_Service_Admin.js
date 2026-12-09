@@ -69,18 +69,31 @@ const AdminService = {
             if (String(rows[i][0] || "").trim() === id) { targetRow = i + 1; break; }
         }
 
-        const rowData = [
-            String(data.nis || "").trim(),
-            String(data.nisn || "").trim(),
-            String(data.nama_lengkap || "").trim(),
-            String(data.kelas_id || "").trim(),
-            String(data.jenis_kelamin || "").trim(),
-            String(data.tempat_lahir || "").trim(),
-            String(data.tanggal_lahir || "").trim(),
-            String(data.nama_ayah || "").trim(),
-            String(data.password_wali || "").trim(),
-            String(data.wali_kelas || "").trim()
-        ];
+        const headerRow = (rows[0] || []).map(h => String(h || "").trim().toLowerCase().replace(/\s+/g, "_"));
+        const namaKelasVal = String(data.Nama_Kelas || data.nama_kelas || "").trim();
+        const namaWaliVal = String(data.Nama_Wali_Kelas || data.nama_wali_kelas || data.wali_kelas || "").trim();
+        const fieldMap = {
+            nis: String(data.nis || "").trim(),
+            nisn: String(data.nisn || "").trim(),
+            nama_lengkap: String(data.nama_lengkap || "").trim(),
+            kelas_id: String(data.kelas_id || "").trim(),
+            nama_kelas: namaKelasVal,
+            nama_wali_kelas: namaWaliVal,
+            wali_kelas: namaWaliVal,
+            jenis_kelamin: String(data.jenis_kelamin || "").trim(),
+            tempat_lahir: String(data.tempat_lahir || "").trim(),
+            tanggal_lahir: String(data.tanggal_lahir || "").trim(),
+            nama_ayah: String(data.nama_ayah || "").trim(),
+            password_wali: String(data.password_wali || "").trim()
+        };
+
+        const rowData = headerRow.length >= 4
+            ? headerRow.map(h => (fieldMap[h] !== undefined ? fieldMap[h] : ""))
+            : [
+                fieldMap.nis, fieldMap.nisn, fieldMap.nama_lengkap, fieldMap.kelas_id,
+                fieldMap.nama_kelas, fieldMap.nama_wali_kelas, fieldMap.jenis_kelamin,
+                fieldMap.tempat_lahir, fieldMap.tanggal_lahir, fieldMap.nama_ayah, fieldMap.password_wali
+            ];
         if (targetRow !== -1) {
             sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData]);
         } else {
@@ -163,12 +176,13 @@ const AdminService = {
                 nisn: ['nisn', 'nomor_induk_siswa_nasional'],
                 nama_lengkap: ['nama_lengkap', 'nama', 'nama_siswa', 'nama_lengkap_siswa'],
                 kelas_id: ['kelas_id', 'kelas', 'kelas_id_(contoh:_tka)', 'id_kelas'],
+                nama_kelas: ['nama_kelas', 'rombel', 'kelas_rombel'],
                 jenis_kelamin: ['jenis_kelamin', 'l/p', 'jenis_kelamin_(l/p)', 'jk', 'gender'],
                 tempat_lahir: ['tempat_lahir', 'tempat_lahir_siswa', 'tempat', 'tempatlahir'],
                 tanggal_lahir: ['tanggal_lahir', 'tgl_lahir', 'tanggal_lahir_siswa', 'tanggal', 'tgllahir'],
                 nama_ayah: ['nama_ayah', 'ayah', 'nama_orang_tua', 'nama_ibu'],
                 password_wali: ['password_wali', 'pass_wali', 'password_orang_tua', 'password', 'pass', 'password_wali_murid', 'passwali'],
-                wali_kelas: ['wali_kelas', 'wali', 'guru', 'guru_wali', 'nama_guru', 'homeroom_teacher', 'guru_kelas', 'wali_murid_kelas']
+                wali_kelas: ['nama_wali_kelas', 'wali_kelas', 'wali', 'guru', 'guru_wali', 'nama_guru', 'homeroom_teacher', 'guru_kelas', 'wali_murid_kelas']
             };
 
             // Harus ada minimal 3 kolom yang cocok agar dianggap sebagai header (menghindari salah deteksi data sebagai header)
@@ -196,12 +210,13 @@ const AdminService = {
                     nisn: 1,
                     nama_lengkap: 2,
                     kelas_id: 3,
-                    jenis_kelamin: 4,
-                    tempat_lahir: 5,
-                    tanggal_lahir: 6,
-                    nama_ayah: 7,
-                    password_wali: 8,
-                    wali_kelas: 9
+                    nama_kelas: 4,
+                    wali_kelas: 5,
+                    jenis_kelamin: 6,
+                    tempat_lahir: 7,
+                    tanggal_lahir: 8,
+                    nama_ayah: 9,
+                    password_wali: 10
                 };
             }
 
@@ -210,17 +225,22 @@ const AdminService = {
             rowsToProcess.forEach(row => {
                 const nisVal = mapping.nis !== -1 && row[mapping.nis] !== undefined ? String(row[mapping.nis]).trim() : "";
                 if (nisVal) {
+                    const namaKelasVal = mapping.nama_kelas !== undefined && mapping.nama_kelas !== -1 && row[mapping.nama_kelas] !== undefined ? String(row[mapping.nama_kelas]).trim() : "";
+                    const waliVal = mapping.wali_kelas !== -1 && row[mapping.wali_kelas] !== undefined ? String(row[mapping.wali_kelas]).trim() : "";
                     this.saveSiswa({
                         nis: nisVal,
                         nisn: mapping.nisn !== -1 && row[mapping.nisn] !== undefined ? String(row[mapping.nisn]).trim() : "",
                         nama_lengkap: mapping.nama_lengkap !== -1 && row[mapping.nama_lengkap] !== undefined ? String(row[mapping.nama_lengkap]).trim() : "",
                         kelas_id: mapping.kelas_id !== -1 && row[mapping.kelas_id] !== undefined ? String(row[mapping.kelas_id]).trim() : "",
+                        Nama_Kelas: namaKelasVal,
+                        nama_kelas: namaKelasVal,
+                        Nama_Wali_Kelas: waliVal,
+                        wali_kelas: waliVal,
                         jenis_kelamin: mapping.jenis_kelamin !== -1 && row[mapping.jenis_kelamin] !== undefined ? String(row[mapping.jenis_kelamin]).trim() : "",
                         tempat_lahir: mapping.tempat_lahir !== -1 && row[mapping.tempat_lahir] !== undefined ? String(row[mapping.tempat_lahir]).trim() : "",
                         tanggal_lahir: mapping.tanggal_lahir !== -1 && row[mapping.tanggal_lahir] !== undefined ? String(row[mapping.tanggal_lahir]).trim() : "",
                         nama_ayah: mapping.nama_ayah !== -1 && row[mapping.nama_ayah] !== undefined ? String(row[mapping.nama_ayah]).trim() : "",
-                        password_wali: mapping.password_wali !== -1 && row[mapping.password_wali] !== undefined ? String(row[mapping.password_wali]).trim() : "",
-                        wali_kelas: mapping.wali_kelas !== -1 && row[mapping.wali_kelas] !== undefined ? String(row[mapping.wali_kelas]).trim() : ""
+                        password_wali: mapping.password_wali !== -1 && row[mapping.password_wali] !== undefined ? String(row[mapping.password_wali]).trim() : ""
                     });
                     successCount++;
                 }

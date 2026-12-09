@@ -37,7 +37,7 @@
                 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Semua Siswa</span>
                 <span class="p-1.5 bg-slate-100 text-slate-600 rounded-lg text-xs">🏫</span>
             </div>
-            <div class="text-2xl font-black text-slate-800" x-text="listSiswa.length">0</div>
+            <div class="text-2xl font-black text-slate-800" x-text="visibleSiswas.length">0</div>
             <div class="text-[10px] text-slate-400 mt-0.5">Total terdaftar</div>
         </div>
 
@@ -50,7 +50,7 @@
                 <span class="p-1.5 bg-amber-50 text-amber-600 rounded-lg text-xs font-bold">PG</span>
             </div>
             <div class="text-2xl font-black text-amber-800" x-text="countByClass('Playgroup')">0</div>
-            <div class="text-[10px] text-amber-600/80 mt-0.5 font-medium">Wali: Bu Nurlaela</div>
+            <div class="text-[10px] text-amber-600/80 mt-0.5 font-medium">KARIMAH • Ms. Lela</div>
         </div>
 
         <!-- TK A -->
@@ -62,7 +62,7 @@
                 <span class="p-1.5 bg-sky-50 text-sky-600 rounded-lg text-xs font-bold">TK A</span>
             </div>
             <div class="text-2xl font-black text-sky-800" x-text="countByClass('TK A')">0</div>
-            <div class="text-[10px] text-sky-600/80 mt-0.5 font-medium">Wali: Ust. Dian, Sahla</div>
+            <div class="text-[10px] text-sky-600/80 mt-0.5 font-medium">KHAIR (Ms. Sahla) &bull; LATIF (Ms. Hikmah)</div>
         </div>
 
         <!-- TK B -->
@@ -74,7 +74,7 @@
                 <span class="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg text-xs font-bold">TK B</span>
             </div>
             <div class="text-2xl font-black text-indigo-800" x-text="countByClass('TK B')">0</div>
-            <div class="text-[10px] text-indigo-600/80 mt-0.5 font-medium">Wali: Ust. Nur Hikmah, Halizah, Muttia</div>
+            <div class="text-[10px] text-indigo-600/80 mt-0.5 font-medium">AMANAH (Ms. Dian), FATONAH (Ms. Ghina), SIDIQ (Ms. Halizah)</div>
         </div>
     </div>
 
@@ -137,19 +137,31 @@
                     </div>
                 </div>
 
-                <!-- Klasifikasi Guru Wali Kelas -->
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1 flex items-center justify-between">
-                        <span>Guru Wali Kelas*</span>
-                        <span class="text-[10px] text-emerald-600 font-semibold">Penetapan Guru</span>
-                    </label>
-                    <select x-model="form.wali_kelas"
-                        class="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-emerald-50/30 font-semibold text-slate-800">
-                        <option value="">-- Pilih Guru Wali Kelas --</option>
-                        <template x-for="g in availableWaliList" :key="g">
-                            <option :value="g" x-text="g"></option>
-                        </template>
-                    </select>
+                <!-- Klasifikasi Rombel & Guru Wali Kelas -->
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Kelas (Rombel)</label>
+                        <select x-model="form.nama_kelas" @change="autoSelectWaliKelas()"
+                            class="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-slate-50/50 font-medium">
+                            <option value="">-- Pilih Rombel --</option>
+                            <option value="KARIMAH">KARIMAH (PG)</option>
+                            <option value="KHAIR">KHAIR (TK A)</option>
+                            <option value="LATIF">LATIF (TK A)</option>
+                            <option value="AMANAH">AMANAH (TK B)</option>
+                            <option value="FATONAH">FATONAH (TK B)</option>
+                            <option value="SIDIQ">SIDIQ (TK B)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Guru Wali Kelas*</label>
+                        <select x-model="form.wali_kelas"
+                            class="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-emerald-50/30 font-semibold text-slate-800">
+                            <option value="">-- Pilih Guru Wali --</option>
+                            <template x-for="g in availableWaliList" :key="g">
+                                <option :value="g" x-text="g"></option>
+                            </template>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
@@ -229,7 +241,7 @@
             <div class="bg-white/90 rounded-2xl border border-white/60 shadow-sm overflow-hidden">
                 <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/40">
                     <span class="text-xs font-bold text-slate-600">
-                        Menampilkan <span class="text-emerald-600 font-extrabold" x-text="filteredSiswaList.length"></span> dari <span x-text="listSiswa.length"></span> Siswa
+                        Menampilkan <span class="text-emerald-600 font-extrabold" x-text="filteredSiswaList.length"></span> dari <span x-text="visibleSiswas.length"></span> Siswa
                     </span>
                     <span class="text-[10px] text-slate-400 font-medium">Klik tombol Edit untuk memperbarui data / guru wali</span>
                 </div>
@@ -265,7 +277,7 @@
                                     <td class="p-3.5 text-center">
                                         <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold tracking-wide uppercase shadow-2xs"
                                             :class="getClassBadgeClass(s.kelas_id)"
-                                            x-text="s.kelas_id || '-'"></span>
+                                            x-text="(s.kelas_id || '-') + ((s.Nama_Kelas || s.nama_kelas) ? ' • ' + (s.Nama_Kelas || s.nama_kelas) : '')"></span>
                                     </td>
 
                                     <!-- Badge Guru Wali -->
@@ -331,12 +343,12 @@
             </div>
             
             <div class="bg-emerald-50/70 p-3.5 rounded-xl border border-emerald-100 text-[11px] text-emerald-900 space-y-1">
-                <div class="font-bold">Format Kolom CSV (10 Kolom):</div>
+                <div class="font-bold">Format Kolom CSV (11 Kolom):</div>
                 <div class="font-mono text-[10px] bg-white p-2 rounded border border-emerald-200 overflow-x-auto whitespace-nowrap">
-                    nis,nisn,nama_lengkap,kelas_id,jenis_kelamin,tempat_lahir,tanggal_lahir,nama_ayah,password_wali,wali_kelas
+                    nis,nisn,nama_lengkap,kelas_id,Nama_Kelas,Nama_Wali_Kelas,jenis_kelamin,tempat_lahir,tanggal_lahir,nama_ayah,password_wali
                 </div>
                 <div class="text-[10px] text-emerald-700 mt-1">
-                    * Kolom <code>wali_kelas</code> opsional namun sangat dianjurkan untuk klasifikasi otomatis guru.
+                    * Kolom <code>Nama_Kelas</code> dan <code>Nama_Wali_Kelas</code> digunakan untuk pembagian hak akses guru wali kelas.
                 </div>
             </div>
 
@@ -370,12 +382,12 @@
             
             // Standard teacher list fallback
             defaultTeachers: [
-                'Bu Nurlaela',
-                'Ustadzah Nur Hikmah',
-                'Ustadzah Halizah',
-                'Ustadzah Muttia Ghina',
-                'Ustadzah Dian',
-                'Ustadzah Sahla'
+                'Ms. Lela',
+                'Ms. Sahla',
+                'Ms. Hikmah',
+                'Ms. Dian',
+                'Ms. Ghina',
+                'Ms. Halizah'
             ],
 
             form: {
@@ -383,6 +395,7 @@
                 nisn: '',
                 nama_lengkap: '',
                 kelas_id: 'TK A',
+                nama_kelas: '',
                 jenis_kelamin: 'L',
                 tempat_lahir: '',
                 tanggal_lahir: '',
@@ -391,19 +404,26 @@
                 wali_kelas: ''
             },
 
+            get visibleSiswas() {
+                return (typeof window.filterStudentsByActiveUser === 'function')
+                    ? window.filterStudentsByActiveUser(this.listSiswa)
+                    : this.listSiswa;
+            },
+
             init() {
                 this.load();
                 this.loadGuru();
             },
 
             load() {
+                const u = (typeof window.getAlimamActiveUser === 'function') ? window.getAlimamActiveUser() : {};
                 google.script.run.withSuccessHandler(res => {
                     if (res && res.status && res.data) {
                         this.listSiswa = res.data;
                     } else {
                         console.error("Gagal load siswa:", res);
                     }
-                }).apiCall('getSiswa');
+                }).apiCall('getSiswa', JSON.stringify(u));
             },
 
             loadGuru() {
@@ -426,29 +446,37 @@
             },
 
             autoSelectWaliKelas() {
+                const nk = (this.form.nama_kelas || '').toUpperCase();
+                if (nk === 'KARIMAH') { this.form.kelas_id = 'Playgroup'; this.form.wali_kelas = 'Ms. Lela'; return; }
+                if (nk === 'KHAIR') { this.form.kelas_id = 'TK A'; this.form.wali_kelas = 'Ms. Sahla'; return; }
+                if (nk === 'LATIF') { this.form.kelas_id = 'TK A'; this.form.wali_kelas = 'Ms. Hikmah'; return; }
+                if (nk === 'AMANAH') { this.form.kelas_id = 'TK B'; this.form.wali_kelas = 'Ms. Dian'; return; }
+                if (nk === 'FATONAH') { this.form.kelas_id = 'TK B'; this.form.wali_kelas = 'Ms. Ghina'; return; }
+                if (nk === 'SIDIQ') { this.form.kelas_id = 'TK B'; this.form.wali_kelas = 'Ms. Halizah'; return; }
+
                 if (!this.form.wali_kelas || this.form.wali_kelas === '') {
                     const c = (this.form.kelas_id || '').toUpperCase();
                     if (c.includes('PLAYGROUP') || c === 'PG') {
-                        this.form.wali_kelas = 'Bu Nurlaela';
+                        this.form.wali_kelas = 'Ms. Lela';
                     } else if (c === 'TK A') {
-                        this.form.wali_kelas = 'Ustadzah Dian';
+                        this.form.wali_kelas = 'Ms. Sahla';
                     } else if (c === 'TK B') {
-                        this.form.wali_kelas = 'Ustadzah Nur Hikmah';
+                        this.form.wali_kelas = 'Ms. Dian';
                     }
                 }
             },
 
             getAssignedWali(kelasId) {
                 const c = (kelasId || '').toUpperCase();
-                if (c.includes('PLAYGROUP') || c === 'PG') return 'Bu Nurlaela';
-                if (c === 'TK A') return 'Ustadzah Dian / Sahla';
-                if (c === 'TK B') return 'Ustadzah Nur Hikmah / Halizah / Muttia';
+                if (c.includes('PLAYGROUP') || c === 'PG') return 'Ms. Lela';
+                if (c === 'TK A') return 'Ms. Sahla / Ms. Hikmah';
+                if (c === 'TK B') return 'Ms. Dian / Ms. Ghina / Ms. Halizah';
                 return 'Belum Ditentukan';
             },
 
             countByClass(className) {
                 const target = className.toUpperCase();
-                return this.listSiswa.filter(s => {
+                return this.visibleSiswas.filter(s => {
                     const k = (s.kelas_id || '').toUpperCase();
                     if (target === 'PLAYGROUP') return k.includes('PLAYGROUP') || k === 'PG';
                     return k === target || k.includes(target);
@@ -464,7 +492,7 @@
             },
 
             get filteredSiswaList() {
-                return this.listSiswa.filter(s => {
+                return this.visibleSiswas.filter(s => {
                     // Filter Kelas
                     if (this.filterKelas) {
                         const targetK = this.filterKelas.toUpperCase();
@@ -501,12 +529,13 @@
                     nisn: s.nisn || '',
                     nama_lengkap: s.nama_lengkap || '',
                     kelas_id: s.kelas_id || 'TK A',
+                    nama_kelas: s.Nama_Kelas || s.nama_kelas || '',
                     jenis_kelamin: s.jenis_kelamin || 'L',
                     tempat_lahir: s.tempat_lahir || '',
                     tanggal_lahir: s.tanggal_lahir || '',
                     nama_ayah: s.nama_ayah || '',
                     password_wali: s.password_wali || '',
-                    wali_kelas: s.wali_kelas || ''
+                    wali_kelas: s.Nama_Wali_Kelas || s.wali_kelas || ''
                 };
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             },
@@ -518,6 +547,7 @@
                     nisn: '',
                     nama_lengkap: '',
                     kelas_id: 'TK A',
+                    nama_kelas: '',
                     jenis_kelamin: 'L',
                     tempat_lahir: '',
                     tanggal_lahir: '',

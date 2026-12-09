@@ -73,7 +73,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-gray-100 pb-3">
             <h2 class="text-xl font-bold text-gray-800">Cetak Rapor PG-TK</h2>
             <div class="flex items-center gap-2">
-                <select x-model="filterKelas" class="p-1.5 border border-gray-200 rounded-lg text-xs bg-gray-50 font-semibold text-gray-700 outline-none">
+                <select x-show="!isGuruLimited && !isParent" x-model="filterKelas" class="p-1.5 border border-gray-200 rounded-lg text-xs bg-gray-50 font-semibold text-gray-700 outline-none">
                     <option value="">Semua Kelas</option>
                     <option value="Playgroup">Playgroup</option>
                     <option value="TK A">TK A</option>
@@ -87,18 +87,18 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div class="md:col-span-6">
+            <div x-show="!isParent" class="md:col-span-6">
                 <label class="block text-xs font-bold text-gray-600 mb-1">Pilih Siswa</label>
                 <select x-model="searchNis" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50 text-xs font-medium">
                     <option value="">-- Pilih Siswa (<span x-text="listSiswaFiltered.length"></span> siswa) --</option>
                     <template x-for="s in listSiswaFiltered" :key="s.nis">
-                        <option :value="s.nis" x-text="s.nama_lengkap + ' — [' + (s.kelas_id || 'TK') + (s.wali_kelas ? ' • ' + s.wali_kelas : '') + ']'"></option>
+                        <option :value="s.nis" x-text="s.nama_lengkap + ' — [' + (s.kelas_id || 'TK') + ((s.Nama_Kelas || s.nama_kelas) ? ' • ' + (s.Nama_Kelas || s.nama_kelas) : '') + ((s.Nama_Wali_Kelas || s.wali_kelas) ? ' • ' + (s.Nama_Wali_Kelas || s.wali_kelas) : '') + ']'"></option>
                     </template>
                 </select>
             </div>
-            <div class="md:col-span-3">
+            <div x-show="!isParent" class="md:col-span-3">
                 <label class="block text-xs font-bold text-gray-600 mb-1">Atau Masukkan NIS</label>
-                <input type="text" x-model="searchNis" placeholder="Contoh: 24001"
+                <input type="text" x-model="searchNis" placeholder="Contoh: 26270024"
                     class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 text-xs">
             </div>
             <div class="md:col-span-3 flex items-end gap-2">
@@ -350,19 +350,58 @@
                 reportReady: false,
                 siswa: {},
                 dataRapor: { narasi: [], checklist: [] },
+                _authUser: null,
+
+                get activeUser() {
+                    if (this._authUser && this._authUser.role) return this._authUser;
+                    return (typeof window.getAlimamActiveUser === 'function') ? window.getAlimamActiveUser() : (window.__ALIMAM_ACTIVE_USER || {});
+                },
+                get isParent() {
+                    const u = this.activeUser;
+                    return u && u.role === 'WALI';
+                },
+                get isGuruLimited() {
+                    const u = this.activeUser;
+                    return u && u.role === 'Guru';
+                },
+                get parentNis() {
+                    const u = this.activeUser;
+                    return (u && u.nis) ? String(u.nis).trim() : '';
+                },
 
                 init() {
+                    this._authUser = (typeof window.getAlimamActiveUser === 'function') ? window.getAlimamActiveUser() : null;
+                    window.addEventListener('alimam-user-changed', (e) => {
+                        this._authUser = e.detail || null;
+                        this.filterKelas = '';
+                        this.reportReady = false;
+                        this.loadSiswa();
+                    });
                     this.loadSiswa();
                 },
 
                 loadSiswa() {
+                    const u = this.activeUser;
                     google.script.run.withSuccessHandler(res => {
                         this.listSiswa = res?.data || [];
-                    }).apiCall('getSiswa');
+                        if (this.isParent && this.parentNis) {
+                            this.searchNis = this.parentNis;
+                            this.$nextTick(() => this.generatePreview());
+                        } else {
+                            const filtered = this.listSiswaFiltered;
+                            if (!filtered.some(s => String(s.nis).trim() === String(this.searchNis).trim())) {
+                                this.searchNis = (filtered[0] && filtered[0].nis) ? filtered[0].nis : '';
+                            }
+                        }
+                    }).apiCall('getSiswa', JSON.stringify(u));
                 },
 
                 get listSiswaFiltered() {
-                    return this.listSiswa.filter(s => {
+                    const rolePool = (typeof window.filterStudentsByActiveUser === 'function')
+                        ? window.filterStudentsByActiveUser(this.listSiswa, this.activeUser)
+                        : this.listSiswa;
+                    if (this.isParent || this.isGuruLimited) return rolePool;
+                    return rolePool.filter(s => {
                         if (this.filterKelas) {
                             const targetK = this.filterKelas.toUpperCase();
                             const sK = (s.kelas_id || '').toUpperCase();
@@ -375,9 +414,9 @@
 
                 getAssignedWali(kelasId) {
                     const c = (kelasId || '').toUpperCase();
-                    if (c.includes('PLAYGROUP') || c === 'PG') return 'Bu Nurlaela';
-                    if (c === 'TK A') return 'Ustadzah Dian / Sahla';
-                    if (c === 'TK B') return 'Ustadzah Nur Hikmah / Halizah / Muttia';
+                    if (c.includes('PLAYGROUP') || c === 'PG') return 'Ms. Lela';
+                    if (c === 'TK A') return 'Ms. Sahla / Ms. Hikmah';
+                    if (c === 'TK B') return 'Ms. Dian / Ms. Ghina / Ms. Halizah';
                     return '-';
                 },
 
@@ -403,11 +442,24 @@
                 },
 
                 generatePreview() {
+                    if (this.isParent && this.parentNis) {
+                        this.searchNis = this.parentNis;
+                    }
                     if (!this.searchNis) return alert("Pilih Siswa!");
                     this.loading = true;
+                    const u = this.activeUser;
                     google.script.run.withSuccessHandler(res => {
-                        this.siswa = (res?.data || []).find(s => String(s.nis).trim() === String(this.searchNis).trim());
-                        if (!this.siswa) return (alert("Siswa tidak ditemukan!"), this.loading = false);
+                        const rawPool = res?.data || [];
+                        const allowedPool = (typeof window.filterStudentsByActiveUser === 'function')
+                            ? window.filterStudentsByActiveUser(rawPool, u)
+                            : rawPool;
+                        this.siswa = allowedPool.find(s => String(s.nis).trim() === String(this.searchNis).trim());
+                        if (!this.siswa) {
+                            alert("Siswa tidak ditemukan atau di luar akses kelas Anda!");
+                            this.loading = false;
+                            this.reportReady = false;
+                            return;
+                        }
 
                         google.script.run.withSuccessHandler(rep => {
                             this.dataRapor = rep.data;
