@@ -1611,6 +1611,237 @@
 
                     </div>
 
+                    <!-- Penilaian Harian Mutaba'ah (Tahfidz, Iqro, Baca — L / C / U) -->
+                    <div class="bento-card p-6 space-y-4 border-2 border-emerald-200/80">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h4 class="text-sm font-black text-emerald-950 flex items-center gap-1.5">
+                                        <span>📖 Buku Mutaba'ah Penilaian Harian</span>
+                                    </h4>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">(L) Lancar</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">(C) Cukup</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800">(U) Ulang</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Rekap harian Tahfidz (Surat &amp; Ayat), Iqro, dan Baca untuk <strong class="text-slate-700" x-text="curDiniyyahStudent()?.nama_lengkap"></strong></p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">L: <strong x-text="diniyyahHarianStats.L"></strong></span>
+                                <span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">C: <strong x-text="diniyyahHarianStats.C"></strong></span>
+                                <span class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-800">U: <strong x-text="diniyyahHarianStats.U"></strong></span>
+                                <button type="button" x-show="user.role !== 'WALI'" @click="openDiniyyahHarianForm()"
+                                    class="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-xs font-bold shadow-sm cursor-pointer">
+                                    + Catat Setoran Harian
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Form Input / Edit Setoran Harian (L / C / U) -->
+                        <div x-show="diniyyahHarianFormOpen && user.role !== 'WALI'" x-cloak class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3 text-xs">
+                            <div class="flex items-center justify-between border-b border-emerald-200 pb-2">
+                                <span class="font-black text-emerald-950" x-text="diniyyahHarianForm.id ? '✏️ Edit Catatan Harian' : '📝 Input Penilaian Harian Diniyyah'"></span>
+                                <button type="button" @click="diniyyahHarianFormOpen = false" class="text-slate-500 hover:text-slate-800 font-bold cursor-pointer">✕ Tutup</button>
+                            </div>
+
+                            <datalist id="dlSurahPgtk">
+                                <option value="Al-Fatihah"></option>
+                                <option value="An-Naas"></option>
+                                <option value="Al-Falaq"></option>
+                                <option value="Al-Ikhlas"></option>
+                                <option value="Al-Lahab"></option>
+                                <option value="An-Nashr"></option>
+                                <option value="Al-Kafirun"></option>
+                                <option value="Al-Kautsar"></option>
+                                <option value="Al-Ma'un"></option>
+                                <option value="Al-'Alaq"></option>
+                                <option value="At-Takatsur"></option>
+                                <option value="Al-Asr"></option>
+                            </datalist>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Tanggal Setoran *</label>
+                                    <input type="date" x-model="diniyyahHarianForm.tanggal" class="w-full p-2 border border-slate-200 rounded-xl bg-white outline-none focus:ring-2 focus:ring-emerald-400">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block font-bold text-slate-700 mb-1">Catatan Ustadzah (Opsional)</label>
+                                    <input type="text" x-model="diniyyahHarianForm.catatan" placeholder="Misal: Makhroj huruf sudah jelas, terus murojaah di rumah..." class="w-full p-2 border border-slate-200 rounded-xl bg-white outline-none focus:ring-2 focus:ring-emerald-400">
+                                </div>
+                            </div>
+
+                            <!-- Tahfidz 1 & Tahfidz 2 -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div class="p-3 rounded-xl bg-white border border-emerald-200 space-y-2">
+                                    <div class="font-extrabold text-emerald-900">1. Tahfidz Utama (Muroja'ah / Surat)</div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <input type="text" list="dlSurahPgtk" x-model="diniyyahHarianForm.tahfidz1Surat" placeholder="Nama Surat (Al-Fatihah)" class="p-2 border border-slate-200 rounded-lg outline-none">
+                                        <input type="text" x-model="diniyyahHarianForm.tahfidz1Ayat" placeholder="Ayat (1-7)" class="p-2 border border-slate-200 rounded-lg outline-none">
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[10px] font-bold text-slate-500 mr-1">Nilai:</span>
+                                        <template x-for="opt in [{k:'L',lbl:'L • Lancar'},{k:'C',lbl:'C • Cukup'},{k:'U',lbl:'U • Ulang'}]" :key="opt.k">
+                                            <button type="button" @click="diniyyahHarianForm.tahfidz1Nilai = opt.k"
+                                                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer transition-all"
+                                                :class="diniyyahHarianForm.tahfidz1Nilai === opt.k ? getHarianBadgeClass(opt.k) + ' border-transparent shadow-xs' : 'bg-slate-50 text-slate-600 border-slate-200'"
+                                                x-text="opt.lbl"></button>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                                    <div class="font-extrabold text-slate-800">2. Tahfidz Tambahan (Opsional, mis. Al-'Alaq)</div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <input type="text" list="dlSurahPgtk" x-model="diniyyahHarianForm.tahfidz2Surat" placeholder="Surat Ke-2 (opsional)" class="p-2 border border-slate-200 rounded-lg outline-none">
+                                        <input type="text" x-model="diniyyahHarianForm.tahfidz2Ayat" placeholder="Ayat (mis. 1-10)" class="p-2 border border-slate-200 rounded-lg outline-none">
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[10px] font-bold text-slate-500 mr-1">Nilai:</span>
+                                        <button type="button" @click="diniyyahHarianForm.tahfidz2Nilai = ''" class="px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer" :class="!diniyyahHarianForm.tahfidz2Nilai ? 'bg-slate-700 text-white border-transparent' : 'bg-slate-50 text-slate-500 border-slate-200'">-</button>
+                                        <template x-for="opt in [{k:'L',lbl:'L'},{k:'C',lbl:'C'},{k:'U',lbl:'U'}]" :key="'t2_'+opt.k">
+                                            <button type="button" @click="diniyyahHarianForm.tahfidz2Nilai = opt.k"
+                                                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer"
+                                                :class="diniyyahHarianForm.tahfidz2Nilai === opt.k ? getHarianBadgeClass(opt.k) + ' border-transparent shadow-xs' : 'bg-slate-50 text-slate-600 border-slate-200'"
+                                                x-text="opt.lbl"></button>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Iqro & Baca -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div class="p-3 rounded-xl bg-white border border-teal-200 space-y-2">
+                                    <div class="font-extrabold text-teal-900">3. Iqro (Jilid / Halaman / Huruf)</div>
+                                    <input type="text" x-model="diniyyahHarianForm.iqroText" placeholder="Misal: Iqro 1 hal. 8 (ق ف)" class="w-full p-2 border border-slate-200 rounded-lg outline-none">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[10px] font-bold text-slate-500 mr-1">Nilai:</span>
+                                        <button type="button" @click="diniyyahHarianForm.iqroNilai = ''" class="px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer" :class="!diniyyahHarianForm.iqroNilai ? 'bg-slate-700 text-white border-transparent' : 'bg-slate-50 text-slate-500 border-slate-200'">-</button>
+                                        <template x-for="opt in [{k:'L',lbl:'L • Lancar'},{k:'C',lbl:'C • Cukup'},{k:'U',lbl:'U • Ulang'}]" :key="'iq_'+opt.k">
+                                            <button type="button" @click="diniyyahHarianForm.iqroNilai = opt.k"
+                                                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer"
+                                                :class="diniyyahHarianForm.iqroNilai === opt.k ? getHarianBadgeClass(opt.k) + ' border-transparent shadow-xs' : 'bg-slate-50 text-slate-600 border-slate-200'"
+                                                x-text="opt.lbl"></button>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                <div class="p-3 rounded-xl bg-white border border-indigo-200 space-y-2">
+                                    <div class="font-extrabold text-indigo-900">4. Baca (Buku Baca / Halaman)</div>
+                                    <input type="text" x-model="diniyyahHarianForm.bacaText" placeholder="Misal: Baca 1 / hal. 2" class="w-full p-2 border border-slate-200 rounded-lg outline-none">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[10px] font-bold text-slate-500 mr-1">Nilai:</span>
+                                        <button type="button" @click="diniyyahHarianForm.bacaNilai = ''" class="px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer" :class="!diniyyahHarianForm.bacaNilai ? 'bg-slate-700 text-white border-transparent' : 'bg-slate-50 text-slate-500 border-slate-200'">-</button>
+                                        <template x-for="opt in [{k:'L',lbl:'L • Lancar'},{k:'C',lbl:'C • Cukup'},{k:'U',lbl:'U • Ulang'}]" :key="'bc_'+opt.k">
+                                            <button type="button" @click="diniyyahHarianForm.bacaNilai = opt.k"
+                                                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer"
+                                                :class="diniyyahHarianForm.bacaNilai === opt.k ? getHarianBadgeClass(opt.k) + ' border-transparent shadow-xs' : 'bg-slate-50 text-slate-600 border-slate-200'"
+                                                x-text="opt.lbl"></button>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end gap-2 pt-1">
+                                <button type="button" @click="diniyyahHarianFormOpen = false" class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold cursor-pointer">Batal</button>
+                                <button type="button" @click="saveDiniyyahHarianEntry()" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow cursor-pointer">💾 Simpan Setoran Harian</button>
+                            </div>
+                        </div>
+
+                        <!-- Tabel Buku Mutaba'ah Harian -->
+                        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                            <table class="w-full text-left text-xs border-collapse bg-white">
+                                <thead>
+                                    <tr class="bg-emerald-900 text-white text-[11px] uppercase tracking-wide">
+                                        <th class="p-3 w-10 text-center">No</th>
+                                        <th class="p-3 w-36">Hari / Tgl</th>
+                                        <th class="p-3">Tahfidz &amp; Ayat</th>
+                                        <th class="p-3">Iqro</th>
+                                        <th class="p-3">Baca</th>
+                                        <th x-show="user.role !== 'WALI'" class="p-3 w-20 text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <template x-if="diniyyahHarianList.length === 0">
+                                        <tr>
+                                            <td :colspan="user.role !== 'WALI' ? 6 : 5" class="p-6 text-center text-slate-400 italic">
+                                                Belum ada catatan setoran harian untuk siswa ini. Klik "+ Catat Setoran Harian" untuk mulai mengisi.
+                                            </td>
+                                        </tr>
+                                    </template>
+                                    <template x-for="(row, rIdx) in diniyyahHarianList" :key="row.id">
+                                        <tr class="hover:bg-emerald-50/30 transition-colors">
+                                            <td class="p-3 text-center font-bold text-slate-400" x-text="rIdx + 1"></td>
+                                            <td class="p-3 font-bold text-slate-800">
+                                                <div x-text="formatHariTgl(row.tanggal)"></div>
+                                                <div x-show="row.catatan" class="text-[10px] font-normal italic text-slate-500 mt-0.5" x-text="row.catatan"></div>
+                                            </td>
+                                            <td class="p-3 space-y-1.5">
+                                                <div x-show="row.tahfidz1Surat" class="flex items-center justify-between gap-2 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-100">
+                                                    <div>
+                                                        <span class="font-bold text-slate-900" x-text="row.tahfidz1Surat"></span>
+                                                        <span x-show="row.tahfidz1Ayat" class="text-[10px] text-slate-500 ml-1" x-text="'Ayat ' + row.tahfidz1Ayat"></span>
+                                                    </div>
+                                                    <button type="button" x-show="row.tahfidz1Nilai" @click="cycleHarianNilai(row, 'tahfidz1Nilai')" :disabled="user.role === 'WALI'"
+                                                        :title="user.role === 'WALI' ? '' : 'Klik untuk ubah L / C / U'"
+                                                        class="px-2 py-0.5 rounded-md text-[10px] font-black shrink-0"
+                                                        :class="[getHarianBadgeClass(row.tahfidz1Nilai), user.role !== 'WALI' ? 'cursor-pointer hover:opacity-85' : 'cursor-default']"
+                                                        x-text="row.tahfidz1Nilai"></button>
+                                                </div>
+                                                <div x-show="row.tahfidz2Surat" class="flex items-center justify-between gap-2 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-100">
+                                                    <div>
+                                                        <span class="font-bold text-slate-900" x-text="row.tahfidz2Surat"></span>
+                                                        <span x-show="row.tahfidz2Ayat" class="text-[10px] text-slate-500 ml-1" x-text="'Ayat ' + row.tahfidz2Ayat"></span>
+                                                    </div>
+                                                    <button type="button" x-show="row.tahfidz2Nilai" @click="cycleHarianNilai(row, 'tahfidz2Nilai')" :disabled="user.role === 'WALI'"
+                                                        :title="user.role === 'WALI' ? '' : 'Klik untuk ubah L / C / U'"
+                                                        class="px-2 py-0.5 rounded-md text-[10px] font-black shrink-0"
+                                                        :class="[getHarianBadgeClass(row.tahfidz2Nilai), user.role !== 'WALI' ? 'cursor-pointer hover:opacity-85' : 'cursor-default']"
+                                                        x-text="row.tahfidz2Nilai"></button>
+                                                </div>
+                                            </td>
+                                            <td class="p-3">
+                                                <template x-if="row.iqroText || row.iqroNilai">
+                                                    <div class="flex items-center justify-between gap-2 bg-teal-50/70 px-2.5 py-1 rounded-lg border border-teal-100">
+                                                        <span class="font-semibold text-teal-950" x-text="row.iqroText || '-'"></span>
+                                                        <button type="button" x-show="row.iqroNilai" @click="cycleHarianNilai(row, 'iqroNilai')" :disabled="user.role === 'WALI'"
+                                                            :title="user.role === 'WALI' ? '' : 'Klik untuk ubah L / C / U'"
+                                                            class="px-2 py-0.5 rounded-md text-[10px] font-black shrink-0"
+                                                            :class="[getHarianBadgeClass(row.iqroNilai), user.role !== 'WALI' ? 'cursor-pointer hover:opacity-85' : 'cursor-default']"
+                                                            x-text="row.iqroNilai"></button>
+                                                    </div>
+                                                </template>
+                                                <template x-if="!row.iqroText && !row.iqroNilai">
+                                                    <span class="text-slate-300">-</span>
+                                                </template>
+                                            </td>
+                                            <td class="p-3">
+                                                <template x-if="row.bacaText || row.bacaNilai">
+                                                    <div class="flex items-center justify-between gap-2 bg-indigo-50/70 px-2.5 py-1 rounded-lg border border-indigo-100">
+                                                        <span class="font-semibold text-indigo-950" x-text="row.bacaText || '-'"></span>
+                                                        <button type="button" x-show="row.bacaNilai" @click="cycleHarianNilai(row, 'bacaNilai')" :disabled="user.role === 'WALI'"
+                                                            :title="user.role === 'WALI' ? '' : 'Klik untuk ubah L / C / U'"
+                                                            class="px-2 py-0.5 rounded-md text-[10px] font-black shrink-0"
+                                                            :class="[getHarianBadgeClass(row.bacaNilai), user.role !== 'WALI' ? 'cursor-pointer hover:opacity-85' : 'cursor-default']"
+                                                            x-text="row.bacaNilai"></button>
+                                                    </div>
+                                                </template>
+                                                <template x-if="!row.bacaText && !row.bacaNilai">
+                                                    <span class="text-slate-300">-</span>
+                                                </template>
+                                            </td>
+                                            <td x-show="user.role !== 'WALI'" class="p-3 text-center">
+                                                <div class="flex items-center justify-center gap-1.5">
+                                                    <button type="button" @click="openDiniyyahHarianForm(row)" title="Edit setoran" class="p-1 text-slate-400 hover:text-emerald-700 cursor-pointer">✏️</button>
+                                                    <button type="button" @click="deleteDiniyyahHarianEntry(row.id)" title="Hapus" class="p-1 text-slate-400 hover:text-rose-600 cursor-pointer">✕</button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p x-show="user.role !== 'WALI'" class="text-[10px] text-slate-400">Tips: Ustadzah bisa langsung mengklik badge <strong>L</strong> / <strong>C</strong> / <strong>U</strong> di dalam tabel untuk memperbarui nilai setoran dengan cepat.</p>
+                    </div>
+
                     <!-- Catatan Guru Pembimbing Mutaba'ah -->
                     <div class="bento-card p-5 space-y-2.5">
                         <div class="flex items-center justify-between">
@@ -4302,6 +4533,9 @@
                 diniyyahNis: '26270024',
                 diniyyahSemester: '1',
                 diniyyahCatatan: '',
+                diniyyahHarianFormOpen: false,
+                diniyyahHarianForm: { id: null, tanggal: new Date().toISOString().split('T')[0], tahfidz1Surat: 'Al-Fatihah', tahfidz1Ayat: '1-7', tahfidz1Nilai: 'L', tahfidz2Surat: '', tahfidz2Ayat: '', tahfidz2Nilai: '', iqroText: '', iqroNilai: '', bacaText: '', bacaNilai: '', catatan: '' },
+                diniyyahHarianList: [],
                 diniyyahSuratList: [
                     { id: 'QS_01', nama: 'Surat Al-Fatihah', ayat: '7 Ayat (Ummul Qur\'an)', status: 'mutqin' },
                     { id: 'QS_02', nama: 'Surat An-Nas', ayat: '6 Ayat', status: 'mutqin' },
@@ -5158,6 +5392,10 @@
                         ibadah: [
                             { id: 'IB_01', nama: 'Gerakan Wudhu Tertib', keterangan: 'Kumur, basuh muka, tangan hingga siku, kaki', status: 'mutqin' },
                             { id: 'IB_02', nama: 'Praktik Gerakan Sholat Fardhu', keterangan: 'Takbir, Ruku, I\'tidal, Sujud tertib', status: 'mutqin' }
+                        ],
+                        harian: [
+                            { id: 'H_01', tanggal: '2026-07-24', tahfidz1Surat: 'Al-Fatihah', tahfidz1Ayat: '1-7', tahfidz1Nilai: 'L', tahfidz2Surat: 'Al-\'Alaq', tahfidz2Ayat: '1-10', tahfidz2Nilai: 'L', iqroText: 'Iqro hal. 8 (ق ف)', iqroNilai: 'L', bacaText: '', bacaNilai: '', catatan: 'Contoh format harian' },
+                            { id: 'H_02', tanggal: '2026-07-28', tahfidz1Surat: 'An-Naas', tahfidz1Ayat: '1-6', tahfidz1Nilai: 'L', tahfidz2Surat: 'Al-\'Alaq', tahfidz2Ayat: '11', tahfidz2Nilai: 'C', iqroText: 'Iqro hal. 9 (م ن)', iqroNilai: 'L', bacaText: 'Baca 1 / hal. 2', bacaNilai: 'L', catatan: '' }
                         ]
                     };
                 },
@@ -5180,6 +5418,7 @@
                             this.diniyyahSuratList = Array.isArray(saved.surat) ? saved.surat.map(x => ({ ...x })) : tmpl.surat;
                             this.diniyyahDoaList = Array.isArray(saved.doa) ? saved.doa.map(x => ({ ...x })) : tmpl.doa;
                             this.diniyyahIbadahList = Array.isArray(saved.ibadah) ? saved.ibadah.map(x => ({ ...x })) : tmpl.ibadah;
+                            this.diniyyahHarianList = Array.isArray(saved.harian) ? saved.harian.map(x => ({ ...x })) : tmpl.harian;
                             this.diniyyahCatatan = saved.catatan || '';
                             return;
                         }
@@ -5187,6 +5426,7 @@
                     this.diniyyahSuratList = tmpl.surat;
                     this.diniyyahDoaList = tmpl.doa;
                     this.diniyyahIbadahList = tmpl.ibadah;
+                    this.diniyyahHarianList = tmpl.harian;
                     this.diniyyahCatatan = '';
                 },
 
@@ -5199,6 +5439,7 @@
                             surat: this.diniyyahSuratList.map(x => ({ ...x })),
                             doa: this.diniyyahDoaList.map(x => ({ ...x })),
                             ibadah: this.diniyyahIbadahList.map(x => ({ ...x })),
+                            harian: this.diniyyahHarianList.map(x => ({ ...x })),
                             catatan: this.diniyyahCatatan || '',
                             updatedAt: new Date().toISOString()
                         };
@@ -5287,6 +5528,117 @@
                     const all = [...this.diniyyahSuratList, ...this.diniyyahDoaList, ...this.diniyyahIbadahList];
                     const mutqin = all.filter(i => i.status === 'mutqin').length;
                     return `${mutqin} / ${all.length} Mutqin & Tertib`;
+                },
+
+                get diniyyahHarianStats() {
+                    let L = 0, C = 0, U = 0;
+                    const countVal = (v) => {
+                        if (v === 'L') L++;
+                        else if (v === 'C') C++;
+                        else if (v === 'U') U++;
+                    };
+                    (this.diniyyahHarianList || []).forEach(r => {
+                        countVal(r.tahfidz1Nilai);
+                        countVal(r.tahfidz2Nilai);
+                        countVal(r.iqroNilai);
+                        countVal(r.bacaNilai);
+                    });
+                    return { totalRows: (this.diniyyahHarianList || []).length, L, C, U };
+                },
+
+                getHarianBadgeClass(val) {
+                    if (val === 'L') return 'bg-emerald-600 text-white';
+                    if (val === 'C') return 'bg-amber-400 text-slate-900';
+                    if (val === 'U') return 'bg-rose-600 text-white';
+                    return 'bg-slate-200 text-slate-600';
+                },
+
+                formatHariTgl(iso) {
+                    if (!iso) return '-';
+                    const d = new Date(iso + 'T00:00:00');
+                    if (isNaN(d.getTime())) return iso;
+                    const hari = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][d.getDay()];
+                    const dd = String(d.getDate()).padStart(2, '0');
+                    const mm = String(d.getMonth() + 1).padStart(2, '0');
+                    const yy = String(d.getFullYear()).slice(-2);
+                    return `${hari}, ${dd}/${mm}/${yy}`;
+                },
+
+                openDiniyyahHarianForm(row = null) {
+                    if (this.user && this.user.role === 'WALI') return;
+                    if (row) {
+                        this.diniyyahHarianForm = { ...row };
+                    } else {
+                        this.diniyyahHarianForm = {
+                            id: null,
+                            tanggal: new Date().toISOString().split('T')[0],
+                            tahfidz1Surat: 'Al-Fatihah',
+                            tahfidz1Ayat: '',
+                            tahfidz1Nilai: 'L',
+                            tahfidz2Surat: '',
+                            tahfidz2Ayat: '',
+                            tahfidz2Nilai: '',
+                            iqroText: '',
+                            iqroNilai: '',
+                            bacaText: '',
+                            bacaNilai: '',
+                            catatan: ''
+                        };
+                    }
+                    this.diniyyahHarianFormOpen = true;
+                },
+
+                saveDiniyyahHarianEntry() {
+                    if (!this.diniyyahHarianForm.tanggal) {
+                        alert('Silakan pilih tanggal setoran.');
+                        return;
+                    }
+                    if (!this.diniyyahHarianForm.tahfidz1Surat.trim() && !this.diniyyahHarianForm.iqroText.trim() && !this.diniyyahHarianForm.bacaText.trim()) {
+                        alert('Isi minimal salah satu: Tahfidz, Iqro, atau Baca.');
+                        return;
+                    }
+                    const entry = {
+                        ...this.diniyyahHarianForm,
+                        id: this.diniyyahHarianForm.id || ('H_' + Date.now()),
+                        tahfidz1Surat: (this.diniyyahHarianForm.tahfidz1Surat || '').trim(),
+                        tahfidz1Ayat: (this.diniyyahHarianForm.tahfidz1Ayat || '').trim(),
+                        tahfidz2Surat: (this.diniyyahHarianForm.tahfidz2Surat || '').trim(),
+                        tahfidz2Ayat: (this.diniyyahHarianForm.tahfidz2Ayat || '').trim(),
+                        iqroText: (this.diniyyahHarianForm.iqroText || '').trim(),
+                        bacaText: (this.diniyyahHarianForm.bacaText || '').trim(),
+                        catatan: (this.diniyyahHarianForm.catatan || '').trim()
+                    };
+                    if (entry.tahfidz2Surat && !entry.tahfidz2Nilai) entry.tahfidz2Nilai = 'L';
+                    if (entry.iqroText && !entry.iqroNilai) entry.iqroNilai = 'L';
+                    if (entry.bacaText && !entry.bacaNilai) entry.bacaNilai = 'L';
+
+                    if (this.diniyyahHarianForm.id) {
+                        const ix = this.diniyyahHarianList.findIndex(r => r.id === this.diniyyahHarianForm.id);
+                        if (ix >= 0) this.diniyyahHarianList.splice(ix, 1, entry);
+                        else this.diniyyahHarianList.unshift(entry);
+                    } else {
+                        this.diniyyahHarianList.unshift(entry);
+                    }
+                    this.saveDiniyyahData(false);
+                    this.diniyyahHarianFormOpen = false;
+                    showToast('✓ Catatan Penilaian Harian (L/C/U) tersimpan!');
+                },
+
+                cycleHarianNilai(row, field) {
+                    if (this.user && this.user.role === 'WALI') return;
+                    if (!row || !field) return;
+                    const order = ['L', 'C', 'U'];
+                    const ix = order.indexOf(row[field] || 'L');
+                    row[field] = order[(ix + 1) % order.length];
+                    this.saveDiniyyahData(false);
+                },
+
+                deleteDiniyyahHarianEntry(id) {
+                    if (this.user && this.user.role === 'WALI') return;
+                    if (!confirm('Hapus catatan setoran harian ini?')) return;
+                    this.diniyyahHarianList = this.diniyyahHarianList.filter(r => r.id !== id);
+                    this.saveDiniyyahData(false);
+                    showToast('✓ Catatan harian dihapus.');
                 },
 
                 curKmsStudent() {
