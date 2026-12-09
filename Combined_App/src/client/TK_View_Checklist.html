@@ -59,10 +59,18 @@
 
     <!-- Rating Grid / Indicators Panel -->
     <div x-show="selectedNis && category" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 min-h-[300px]" x-cloak>
-        <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-100">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-6 pb-4 border-b border-gray-100">
             <h4 class="text-lg font-bold text-gray-800" x-text="'Indikator Perkembangan - ' + getCategoryLabel()"></h4>
-            <div class="text-xs text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg font-semibold">
-                Skala Penilaian: <span x-text="isEnglishMathScience() ? 'NI, G, E' : 'BB, MB, BSH, BSB'"></span>
+            <div class="flex flex-wrap items-center gap-2">
+                <select x-model="filterHighlight" class="p-1.5 border border-amber-300 rounded-lg text-xs bg-amber-50 font-bold text-amber-900 outline-none">
+                    <option value="all">Semua Indikator</option>
+                    <option value="priority">⭐ Hanya Prioritas Stabilo (Smt 1 &amp; 2)</option>
+                    <option value="orange">🟠 Stabilo Oranye (Smt 1)</option>
+                    <option value="yellow">🟡 Stabilo Kuning (Smt 2)</option>
+                </select>
+                <div class="text-xs text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg font-semibold">
+                    Skala Penilaian: <span x-text="isEnglishMathScience() ? 'NI, G, E' : 'BB, MB, BSH, BSB'"></span>
+                </div>
             </div>
         </div>
 
@@ -91,16 +99,16 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
-                        <template x-for="(item, index) in (listIndicators || []).filter(i => {
-                            const sClass = getStudentClass();
-                            if (!sClass) return true;
-                            const itemKelas = i.kelas || i.tujuan_pembelajaran || '';
-                            return !itemKelas || itemKelas.trim() === '' || sClass.toUpperCase().includes(itemKelas.toUpperCase());
-                        })" :key="item.id_iktp">
-                            <tr class="hover:bg-gray-50/50 transition-colors">
+                        <template x-for="(item, index) in filteredIndicators" :key="item.id_iktp">
+                            <tr class="hover:bg-gray-50/50 transition-colors"
+                                :class="getHighlightType(item.id_iktp) === 'orange' ? 'bg-amber-50/60 border-l-4 border-l-amber-500' : (getHighlightType(item.id_iktp) === 'yellow' ? 'bg-yellow-50/60 border-l-4 border-l-yellow-400' : '')">
                                 <td class="p-4 font-semibold text-gray-400" x-text="index + 1"></td>
                                 <td class="p-4">
-                                    <div class="font-bold text-gray-800 text-sm" x-text="item.indikator || item.id_iktp"></div>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="font-bold text-gray-800 text-sm" x-text="item.indikator || item.id_iktp"></span>
+                                        <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">🟠 Smt 1 • Prioritas</span>
+                                        <span x-show="getHighlightType(item.id_iktp) === 'yellow'" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-yellow-100 text-yellow-800 border border-yellow-300">🟡 Smt 2 • Prioritas</span>
+                                    </div>
                                     <div class="text-xs text-gray-400 mt-1" x-text="item.tujuan_pembelajaran || ''"></div>
                                 </td>
                                 <td class="p-4">
@@ -186,6 +194,7 @@
             category: 'Agama',
             filterKelas: '',
             filterGuru: '',
+            filterHighlight: 'all',
             ratings: {}, // Map of id_iktp -> rating (e.g., 'BB', 'MB', 'BSH', 'BSB', 'NI', 'G', 'E')
             loading: false,
             saving: false,
@@ -292,6 +301,27 @@
 
             isEnglishMathScience() {
                 return ['English', 'Math', 'Science'].includes(this.category);
+            },
+
+            getHighlightType(idIktp) {
+                return (typeof window.getIktpHighlight === 'function') ? window.getIktpHighlight(idIktp) : '';
+            },
+
+            get filteredIndicators() {
+                const sClass = this.getStudentClass();
+                return (this.listIndicators || []).filter(i => {
+                    if (sClass) {
+                        const itemKelas = i.kelas || i.tujuan_pembelajaran || '';
+                        if (itemKelas && itemKelas.trim() !== '' && !sClass.toUpperCase().includes(itemKelas.toUpperCase())) return false;
+                    }
+                    if (this.filterHighlight !== 'all') {
+                        const hl = this.getHighlightType(i.id_iktp);
+                        if (this.filterHighlight === 'priority' && !hl) return false;
+                        if (this.filterHighlight === 'orange' && hl !== 'orange') return false;
+                        if (this.filterHighlight === 'yellow' && hl !== 'yellow') return false;
+                    }
+                    return true;
+                });
             },
 
             getCategoryLabel() {

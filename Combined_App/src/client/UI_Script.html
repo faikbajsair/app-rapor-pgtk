@@ -47,6 +47,32 @@
         return [];
     };
 
+    window.IKTP_HIGHLIGHT_MAP = (function() {
+        const m = {};
+        const addRange = (from, to, color) => {
+            for (let n = from; n <= to; n++) {
+                m['IKTP_' + String(n).padStart(3, '0')] = color;
+            }
+        };
+        addRange(1, 4, 'orange'); addRange(5, 9, 'yellow');
+        addRange(36, 39, 'orange'); addRange(44, 47, 'yellow'); addRange(51, 54, 'yellow');
+        addRange(57, 63, 'orange'); addRange(67, 75, 'orange'); m['IKTP_076'] = 'yellow';
+        addRange(90, 92, 'orange'); m['IKTP_094'] = 'yellow'; m['IKTP_096'] = 'yellow';
+        addRange(97, 100, 'orange'); addRange(101, 108, 'yellow'); addRange(109, 114, 'yellow');
+        m['IKTP_123'] = 'yellow'; m['IKTP_125'] = 'yellow'; m['IKTP_127'] = 'yellow';
+        addRange(131, 144, 'orange'); m['IKTP_145'] = 'yellow'; addRange(146, 149, 'orange'); m['IKTP_150'] = 'yellow';
+        addRange(151, 156, 'orange'); addRange(160, 165, 'yellow');
+        addRange(169, 171, 'orange'); addRange(172, 184, 'yellow');
+        addRange(185, 187, 'orange'); addRange(188, 200, 'yellow');
+        addRange(201, 207, 'yellow'); addRange(214, 227, 'yellow'); addRange(240, 251, 'orange');
+        addRange(269, 282, 'yellow'); addRange(283, 293, 'orange');
+        return m;
+    })();
+
+    window.getIktpHighlight = function(idIktp) {
+        return (window.IKTP_HIGHLIGHT_MAP && window.IKTP_HIGHLIGHT_MAP[idIktp]) || '';
+    };
+
     function app() {
         return {
             view: 'dash',
