@@ -1462,17 +1462,21 @@
                             <h3 class="text-lg font-black text-slate-900 mt-1">Tracker Mutaba'ah Capaian Diniyyah & Tahfidz</h3>
                         </div>
 
-                        <!-- Selector Siswa -->
-                        <div class="flex items-center gap-2">
+                        <!-- Selector Siswa & Semester -->
+                        <div class="flex flex-wrap items-center gap-2">
                             <div x-show="user.role === 'WALI'" class="px-3.5 py-2 bg-emerald-100 text-emerald-950 rounded-xl text-xs font-bold">
                                 <span>Ananda: </span><strong x-text="curDiniyyahStudent()?.nama_lengkap"></strong>
                             </div>
-                            <select x-show="user.role !== 'WALI'" x-model="diniyyahNis" class="p-2 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold text-slate-700 outline-none">
+                            <select x-show="user.role !== 'WALI'" x-model="diniyyahNis" @change="loadDiniyyahForStudent()" class="p-2 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold text-slate-700 outline-none">
                                 <template x-for="s in visibleSiswas" :key="s.nis">
                                     <option :value="s.nis" x-text="s.nama_lengkap + ' (' + s.kelas_id + (s.Nama_Kelas ? ' ' + s.Nama_Kelas : '') + ')'"></option>
                                 </template>
                             </select>
-                            <button @click="showToast('✓ Mutaba\'ah Diniyyah tersimpan aman!')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer">
+                            <select x-model="diniyyahSemester" @change="loadDiniyyahForStudent()" class="p-2 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold text-slate-700 outline-none">
+                                <option value="1">Semester 1</option>
+                                <option value="2">Semester 2</option>
+                            </select>
+                            <button x-show="user.role !== 'WALI'" @click="saveDiniyyahData(true)" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer">
                                 <i data-lucide="save" class="w-4 h-4"></i>
                                 <span>Simpan</span>
                             </button>
@@ -1483,17 +1487,17 @@
                     <div class="bento-card p-6 bg-gradient-to-r from-emerald-900 to-teal-900 text-white space-y-3">
                         <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                             <div class="space-y-0.5">
-                                <div class="text-[10px] uppercase font-bold text-emerald-300">Target Hafalan Semester 1</div>
+                                <div class="text-[10px] uppercase font-bold text-emerald-300" x-text="'Target Hafalan Semester ' + diniyyahSemester"></div>
                                 <h4 class="text-xl font-black text-white" x-text="curDiniyyahStudent()?.nama_lengkap"></h4>
-                                <p class="text-xs text-emerald-200">Kelas: <span x-text="curDiniyyahStudent()?.kelas_id"></span> • Guru Pembimbing: <span x-text="curDiniyyahStudent()?.wali_kelas"></span></p>
+                                <p class="text-xs text-emerald-200">Kelas: <span x-text="(curDiniyyahStudent()?.kelas_id || '-') + (curDiniyyahStudent()?.Nama_Kelas ? ' ' + curDiniyyahStudent().Nama_Kelas : '')"></span> • Guru Pembimbing: <span x-text="curDiniyyahStudent()?.wali_kelas || '-'"></span></p>
                             </div>
                             <div class="text-right">
-                                <div class="text-2xl font-black text-emerald-300">92%</div>
-                                <div class="text-[10px] text-emerald-200 uppercase font-bold">Taraf Capaian Mutqin</div>
+                                <div class="text-2xl font-black text-emerald-300" x-text="diniyyahProgressPercent + '%'"></div>
+                                <div class="text-[10px] text-emerald-200 uppercase font-bold" x-text="diniyyahMutqinSummary"></div>
                             </div>
                         </div>
                         <div class="w-full h-2.5 rounded-full bg-white/20 overflow-hidden">
-                            <div class="h-full bg-emerald-400 rounded-full" style="width: 92%"></div>
+                            <div class="h-full bg-emerald-400 rounded-full transition-all duration-300" :style="'width: ' + diniyyahProgressPercent + '%'"></div>
                         </div>
                     </div>
 
@@ -1502,26 +1506,34 @@
                         
                         <!-- 1. Hafalan Surat Pendek Juz 30 -->
                         <div class="bento-card p-6 space-y-3">
-                            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 gap-2">
                                 <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                                     <i data-lucide="book" class="w-4 h-4 text-emerald-600"></i>
                                     <span>Hafalan Surat Pendek (Juz 30)</span>
                                 </h4>
-                                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">8 Surat</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md" x-text="diniyyahSuratList.length + ' Surat'"></span>
+                                    <button x-show="user.role !== 'WALI'" @click="addDiniyyahItem('surat')" class="px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer">+ Tambah</button>
+                                </div>
                             </div>
 
                             <div class="space-y-2 text-xs">
-                                <template x-for="item in diniyyahSuratList" :key="item.id">
+                                <template x-for="(item, idx) in diniyyahSuratList" :key="item.id">
                                     <div class="p-2.5 rounded-xl border border-slate-100 hover:border-emerald-200 bg-slate-50/50 flex items-center justify-between gap-2">
-                                        <div>
-                                            <div class="font-bold text-slate-900" x-text="item.nama"></div>
-                                            <div class="text-[10px] text-slate-400" x-text="item.ayat"></div>
+                                        <div class="min-w-0 flex-1">
+                                            <div class="font-bold text-slate-900 truncate" x-text="item.nama"></div>
+                                            <div class="text-[10px] text-slate-400 truncate" x-text="item.ayat"></div>
                                         </div>
-                                        <button @click="cycleDiniyyahStatus(item)" 
-                                                class="px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer transition-all"
-                                                :class="item.status === 'mutqin' ? 'bg-emerald-600 text-white shadow-xs' : (item.status === 'menghafal' ? 'bg-amber-400 text-slate-900' : 'bg-slate-200 text-slate-600')"
-                                                x-text="item.status === 'mutqin' ? '✓ Mutqin' : (item.status === 'menghafal' ? '⚡ Menghafal' : 'Belum')">
-                                        </button>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <button type="button" @click="cycleDiniyyahStatus(item)" :disabled="user.role === 'WALI'"
+                                                    :title="user.role === 'WALI' ? 'Khusus tampilan orang tua' : 'Klik untuk ubah status (Mutqin / Menghafal / Belum)'"
+                                                    class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all"
+                                                    :class="[item.status === 'mutqin' ? 'bg-emerald-600 text-white shadow-xs' : (item.status === 'menghafal' ? 'bg-amber-400 text-slate-900' : 'bg-slate-200 text-slate-600'), user.role === 'WALI' ? 'cursor-default' : 'cursor-pointer hover:opacity-90']"
+                                                    x-text="item.status === 'mutqin' ? '✓ Mutqin' : (item.status === 'menghafal' ? '⚡ Menghafal' : 'Belum')">
+                                            </button>
+                                            <button type="button" x-show="user.role !== 'WALI'" @click="editDiniyyahItem('surat', idx)" title="Edit nama/keterangan" class="p-1 text-slate-400 hover:text-emerald-700 cursor-pointer text-[11px]">✏️</button>
+                                            <button type="button" x-show="user.role !== 'WALI'" @click="removeDiniyyahItem('surat', idx)" title="Hapus" class="p-1 text-slate-400 hover:text-rose-600 cursor-pointer text-[11px]">✕</button>
+                                        </div>
                                     </div>
                                 </template>
                             </div>
@@ -1529,26 +1541,34 @@
 
                         <!-- 2. Doa Harian & Hadits Pilihan -->
                         <div class="bento-card p-6 space-y-3">
-                            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 gap-2">
                                 <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                                     <i data-lucide="heart" class="w-4 h-4 text-teal-600"></i>
-                                    <span>Doa Harian & Hadits Adab</span>
+                                    <span>Doa Harian &amp; Hadits Adab</span>
                                 </h4>
-                                <span class="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">6 Materi</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md" x-text="diniyyahDoaList.length + ' Materi'"></span>
+                                    <button x-show="user.role !== 'WALI'" @click="addDiniyyahItem('doa')" class="px-2 py-0.5 rounded-md bg-teal-600 hover:bg-teal-700 text-white text-[10px] font-bold cursor-pointer">+ Tambah</button>
+                                </div>
                             </div>
 
                             <div class="space-y-2 text-xs">
-                                <template x-for="item in diniyyahDoaList" :key="item.id">
+                                <template x-for="(item, idx) in diniyyahDoaList" :key="item.id">
                                     <div class="p-2.5 rounded-xl border border-slate-100 hover:border-teal-200 bg-slate-50/50 flex items-center justify-between gap-2">
-                                        <div>
-                                            <div class="font-bold text-slate-900" x-text="item.nama"></div>
-                                            <div class="text-[10px] text-slate-400" x-text="item.arti"></div>
+                                        <div class="min-w-0 flex-1">
+                                            <div class="font-bold text-slate-900 truncate" x-text="item.nama"></div>
+                                            <div class="text-[10px] text-slate-400 truncate" x-text="item.arti"></div>
                                         </div>
-                                        <button @click="cycleDiniyyahStatus(item)" 
-                                                class="px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer transition-all"
-                                                :class="item.status === 'mutqin' ? 'bg-teal-600 text-white shadow-xs' : (item.status === 'menghafal' ? 'bg-amber-400 text-slate-900' : 'bg-slate-200 text-slate-600')"
-                                                x-text="item.status === 'mutqin' ? '✓ Mutqin' : (item.status === 'menghafal' ? '⚡ Menghafal' : 'Belum')">
-                                        </button>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <button type="button" @click="cycleDiniyyahStatus(item)" :disabled="user.role === 'WALI'"
+                                                    :title="user.role === 'WALI' ? 'Khusus tampilan orang tua' : 'Klik untuk ubah status (Mutqin / Menghafal / Belum)'"
+                                                    class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all"
+                                                    :class="[item.status === 'mutqin' ? 'bg-teal-600 text-white shadow-xs' : (item.status === 'menghafal' ? 'bg-amber-400 text-slate-900' : 'bg-slate-200 text-slate-600'), user.role === 'WALI' ? 'cursor-default' : 'cursor-pointer hover:opacity-90']"
+                                                    x-text="item.status === 'mutqin' ? '✓ Mutqin' : (item.status === 'menghafal' ? '⚡ Menghafal' : 'Belum')">
+                                            </button>
+                                            <button type="button" x-show="user.role !== 'WALI'" @click="editDiniyyahItem('doa', idx)" title="Edit nama/keterangan" class="p-1 text-slate-400 hover:text-teal-700 cursor-pointer text-[11px]">✏️</button>
+                                            <button type="button" x-show="user.role !== 'WALI'" @click="removeDiniyyahItem('doa', idx)" title="Hapus" class="p-1 text-slate-400 hover:text-rose-600 cursor-pointer text-[11px]">✕</button>
+                                        </div>
                                     </div>
                                 </template>
                             </div>
@@ -1556,31 +1576,50 @@
 
                         <!-- 3. Praktik Wudhu & Sholat Berjamaah -->
                         <div class="bento-card p-6 space-y-3">
-                            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 gap-2">
                                 <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                                     <i data-lucide="compass" class="w-4 h-4 text-indigo-600"></i>
-                                    <span>Praktik Wudhu & Sholat</span>
+                                    <span>Praktik Wudhu &amp; Sholat</span>
                                 </h4>
-                                <span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">Adab Ibadah</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">Adab Ibadah</span>
+                                    <button x-show="user.role !== 'WALI'" @click="addDiniyyahItem('ibadah')" class="px-2 py-0.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold cursor-pointer">+ Tambah</button>
+                                </div>
                             </div>
 
                             <div class="space-y-2 text-xs">
-                                <template x-for="item in diniyyahIbadahList" :key="item.id">
+                                <template x-for="(item, idx) in diniyyahIbadahList" :key="item.id">
                                     <div class="p-2.5 rounded-xl border border-slate-100 hover:border-indigo-200 bg-slate-50/50 flex items-center justify-between gap-2">
-                                        <div>
-                                            <div class="font-bold text-slate-900" x-text="item.nama"></div>
-                                            <div class="text-[10px] text-slate-400" x-text="item.keterangan"></div>
+                                        <div class="min-w-0 flex-1">
+                                            <div class="font-bold text-slate-900 truncate" x-text="item.nama"></div>
+                                            <div class="text-[10px] text-slate-400 truncate" x-text="item.keterangan"></div>
                                         </div>
-                                        <button @click="cycleDiniyyahStatus(item)" 
-                                                class="px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer transition-all"
-                                                :class="item.status === 'mutqin' ? 'bg-indigo-600 text-white shadow-xs' : (item.status === 'menghafal' ? 'bg-amber-400 text-slate-900' : 'bg-slate-200 text-slate-600')"
-                                                x-text="item.status === 'mutqin' ? '✓ Tertib' : (item.status === 'menghafal' ? '⚡ Bimbingan' : 'Belum')">
-                                        </button>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <button type="button" @click="cycleDiniyyahStatus(item)" :disabled="user.role === 'WALI'"
+                                                    :title="user.role === 'WALI' ? 'Khusus tampilan orang tua' : 'Klik untuk ubah status (Tertib / Bimbingan / Belum)'"
+                                                    class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all"
+                                                    :class="[item.status === 'mutqin' ? 'bg-indigo-600 text-white shadow-xs' : (item.status === 'menghafal' ? 'bg-amber-400 text-slate-900' : 'bg-slate-200 text-slate-600'), user.role === 'WALI' ? 'cursor-default' : 'cursor-pointer hover:opacity-90']"
+                                                    x-text="item.status === 'mutqin' ? '✓ Tertib' : (item.status === 'menghafal' ? '⚡ Bimbingan' : 'Belum')">
+                                            </button>
+                                            <button type="button" x-show="user.role !== 'WALI'" @click="editDiniyyahItem('ibadah', idx)" title="Edit nama/keterangan" class="p-1 text-slate-400 hover:text-indigo-700 cursor-pointer text-[11px]">✏️</button>
+                                            <button type="button" x-show="user.role !== 'WALI'" @click="removeDiniyyahItem('ibadah', idx)" title="Hapus" class="p-1 text-slate-400 hover:text-rose-600 cursor-pointer text-[11px]">✕</button>
+                                        </div>
                                     </div>
                                 </template>
                             </div>
                         </div>
 
+                    </div>
+
+                    <!-- Catatan Guru Pembimbing Mutaba'ah -->
+                    <div class="bento-card p-5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">Catatan Ustadzah Pembimbing Tahfidz &amp; Adab</label>
+                            <span x-show="user.role !== 'WALI'" class="text-[10px] text-slate-400">Klik tombol status untuk ubah Mutqin / Menghafal / Belum, lalu klik Simpan</span>
+                        </div>
+                        <textarea x-model="diniyyahCatatan" @change="saveDiniyyahData(false)" :readonly="user.role === 'WALI'" rows="2"
+                            placeholder="Tuliskan catatan perkembangan hafalan Al-Qur'an, doa harian, dan adab ibadah ananda..."
+                            class="w-full p-3 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-400 outline-none"></textarea>
                     </div>
                 </div>
 
@@ -4035,6 +4074,8 @@
 
                 // 2.2 State Mutaba'ah Diniyyah
                 diniyyahNis: '26270024',
+                diniyyahSemester: '1',
+                diniyyahCatatan: '',
                 diniyyahSuratList: [
                     { id: 'QS_01', nama: 'Surat Al-Fatihah', ayat: '7 Ayat (Ummul Qur\'an)', status: 'mutqin' },
                     { id: 'QS_02', nama: 'Surat An-Nas', ayat: '6 Ayat', status: 'mutqin' },
@@ -4109,6 +4150,7 @@
 
                     this.syncActiveUser();
                     this.checkRoleSecurity();
+                    this.loadDiniyyahForStudent();
                     this.$watch('view', () => this.checkRoleSecurity());
 
                     this.$nextTick(() => {
@@ -4150,6 +4192,7 @@
                         }
                         if (!this.diniyyahNis || !allowed.some(s => String(s.nis).trim() === String(this.diniyyahNis).trim())) {
                             this.diniyyahNis = first.nis;
+                            this.loadDiniyyahForStudent();
                         }
                         if (!this.kmsNis || !allowed.some(s => String(s.nis).trim() === String(this.kmsNis).trim())) {
                             this.kmsNis = first.nis;
@@ -4556,6 +4599,160 @@
                     const pool = this.visibleSiswas;
                     const nis = (this.user && this.user.role === 'WALI' && this.user.nis) ? this.user.nis : this.diniyyahNis;
                     return pool.find(s => String(s.nis).trim() === String(nis).trim()) || pool[0];
+                },
+
+                get defaultDiniyyahTemplates() {
+                    return {
+                        surat: [
+                            { id: 'QS_01', nama: 'Surat Al-Fatihah', ayat: '7 Ayat (Ummul Qur\'an)', status: 'mutqin' },
+                            { id: 'QS_02', nama: 'Surat An-Nas', ayat: '6 Ayat', status: 'mutqin' },
+                            { id: 'QS_03', nama: 'Surat Al-Falaq', ayat: '5 Ayat', status: 'mutqin' },
+                            { id: 'QS_04', nama: 'Surat Al-Ikhlas', ayat: '4 Ayat', status: 'mutqin' },
+                            { id: 'QS_05', nama: 'Surat Al-Lahab', ayat: '5 Ayat', status: 'menghafal' },
+                            { id: 'QS_06', nama: 'Surat An-Nashr', ayat: '3 Ayat', status: 'menghafal' },
+                            { id: 'QS_07', nama: 'Surat Al-Kafirun', ayat: '6 Ayat', status: 'belum' },
+                            { id: 'QS_08', nama: 'Surat Al-Kautsar', ayat: '3 Ayat', status: 'belum' }
+                        ],
+                        doa: [
+                            { id: 'DOA_01', nama: 'Doa Sebelum & Bangun Tidur', arti: 'Bismika Allahumma ahya...', status: 'mutqin' },
+                            { id: 'DOA_02', nama: 'Doa Sebelum & Sesudah Makan', arti: 'Allahumma barik lana...', status: 'mutqin' },
+                            { id: 'DOA_03', nama: 'Doa Masuk & Keluar Kamar Mandi', arti: 'Adab mendahulukan kaki kiri/kanan', status: 'mutqin' },
+                            { id: 'DOA_04', nama: 'Doa Masuk & Keluar Masjid', arti: 'Allahummaf-tah lii abwaaba...', status: 'menghafal' },
+                            { id: 'DOA_05', nama: 'Hadits Kasih Sayang (Ar-Rahman)', arti: 'Man laa yarham laa yurham', status: 'mutqin' },
+                            { id: 'DOA_06', nama: 'Hadits Senyum Adalah Sedekah', arti: 'Tabassumuka fii wajhi akhiika...', status: 'mutqin' }
+                        ],
+                        ibadah: [
+                            { id: 'IB_01', nama: 'Gerakan Wudhu Tertib', keterangan: 'Kumur, basuh muka, tangan hingga siku, kaki', status: 'mutqin' },
+                            { id: 'IB_02', nama: 'Praktik Gerakan Sholat Fardhu', keterangan: 'Takbir, Ruku, I\'tidal, Sujud tertib', status: 'mutqin' }
+                        ]
+                    };
+                },
+
+                getDiniyyahStorageKey() {
+                    const st = this.curDiniyyahStudent();
+                    const nis = st ? String(st.nis).trim() : String(this.diniyyahNis || '').trim();
+                    const sem = String(this.diniyyahSemester || '1').trim();
+                    return `${nis}_S${sem}`;
+                },
+
+                loadDiniyyahForStudent() {
+                    const key = this.getDiniyyahStorageKey();
+                    const tmpl = this.defaultDiniyyahTemplates;
+                    try {
+                        const raw = localStorage.getItem('alimam_diniyyah_v1');
+                        const all = raw ? JSON.parse(raw) : {};
+                        const saved = all && all[key];
+                        if (saved) {
+                            this.diniyyahSuratList = Array.isArray(saved.surat) ? saved.surat.map(x => ({ ...x })) : tmpl.surat;
+                            this.diniyyahDoaList = Array.isArray(saved.doa) ? saved.doa.map(x => ({ ...x })) : tmpl.doa;
+                            this.diniyyahIbadahList = Array.isArray(saved.ibadah) ? saved.ibadah.map(x => ({ ...x })) : tmpl.ibadah;
+                            this.diniyyahCatatan = saved.catatan || '';
+                            return;
+                        }
+                    } catch(e) {}
+                    this.diniyyahSuratList = tmpl.surat;
+                    this.diniyyahDoaList = tmpl.doa;
+                    this.diniyyahIbadahList = tmpl.ibadah;
+                    this.diniyyahCatatan = '';
+                },
+
+                saveDiniyyahData(notify = false) {
+                    const key = this.getDiniyyahStorageKey();
+                    try {
+                        const raw = localStorage.getItem('alimam_diniyyah_v1');
+                        const all = raw ? JSON.parse(raw) : {};
+                        all[key] = {
+                            surat: this.diniyyahSuratList.map(x => ({ ...x })),
+                            doa: this.diniyyahDoaList.map(x => ({ ...x })),
+                            ibadah: this.diniyyahIbadahList.map(x => ({ ...x })),
+                            catatan: this.diniyyahCatatan || '',
+                            updatedAt: new Date().toISOString()
+                        };
+                        localStorage.setItem('alimam_diniyyah_v1', JSON.stringify(all));
+                        if (notify) {
+                            const st = this.curDiniyyahStudent();
+                            showToast(`✓ Mutaba'ah Diniyyah ${st ? st.nama_lengkap : ''} (Smt ${this.diniyyahSemester}) tersimpan!`);
+                        }
+                    } catch(e) {
+                        if (notify) alert('Gagal menyimpan ke penyimpanan lokal.');
+                    }
+                },
+
+                cycleDiniyyahStatus(item) {
+                    if (this.user && this.user.role === 'WALI') return;
+                    if (!item) return;
+                    const order = ['mutqin', 'menghafal', 'belum'];
+                    const curIdx = order.indexOf(item.status || 'belum');
+                    item.status = order[(curIdx + 1) % order.length];
+                    this.saveDiniyyahData(false);
+                },
+
+                getDiniyyahListByType(type) {
+                    if (type === 'surat') return this.diniyyahSuratList;
+                    if (type === 'doa') return this.diniyyahDoaList;
+                    return this.diniyyahIbadahList;
+                },
+
+                addDiniyyahItem(type) {
+                    if (this.user && this.user.role === 'WALI') return;
+                    const labels = {
+                        surat: { title: 'Nama Surat Pendek (misal: Surat Al-Ma\'un)', sub: 'Jumlah ayat / keterangan (misal: 7 Ayat)', subKey: 'ayat', prefix: 'QS_' },
+                        doa: { title: 'Nama Doa / Hadits (misal: Doa Naik Kendaraan)', sub: 'Lafal / arti singkat', subKey: 'arti', prefix: 'DOA_' },
+                        ibadah: { title: 'Nama Praktik Ibadah (misal: Dzikir Pagi)', sub: 'Keterangan praktik', subKey: 'keterangan', prefix: 'IB_' }
+                    };
+                    const cfg = labels[type];
+                    if (!cfg) return;
+                    const nama = prompt('Tambah ' + cfg.title + ':');
+                    if (!nama || !nama.trim()) return;
+                    const subVal = prompt(cfg.sub + ' (opsional):') || '-';
+                    const newItem = { id: cfg.prefix + Date.now(), nama: nama.trim(), status: 'menghafal' };
+                    newItem[cfg.subKey] = subVal.trim() || '-';
+                    this.getDiniyyahListByType(type).push(newItem);
+                    this.saveDiniyyahData(false);
+                    showToast('✓ Materi "' + nama.trim() + '" ditambahkan!');
+                },
+
+                editDiniyyahItem(type, idx) {
+                    if (this.user && this.user.role === 'WALI') return;
+                    const list = this.getDiniyyahListByType(type);
+                    const item = list[idx];
+                    if (!item) return;
+                    const subKey = type === 'surat' ? 'ayat' : (type === 'doa' ? 'arti' : 'keterangan');
+                    const newNama = prompt('Edit judul materi:', item.nama);
+                    if (newNama === null) return;
+                    if (newNama.trim()) item.nama = newNama.trim();
+                    const newSub = prompt('Edit keterangan / ayat:', item[subKey] || '');
+                    if (newSub !== null) item[subKey] = newSub.trim();
+                    this.saveDiniyyahData(false);
+                    showToast('✓ Materi Diniyyah diperbarui!');
+                },
+
+                removeDiniyyahItem(type, idx) {
+                    if (this.user && this.user.role === 'WALI') return;
+                    const list = this.getDiniyyahListByType(type);
+                    const item = list[idx];
+                    if (!item) return;
+                    if (!confirm('Hapus "' + item.nama + '" dari daftar siswa ini?')) return;
+                    list.splice(idx, 1);
+                    this.saveDiniyyahData(false);
+                    showToast('✓ Materi dihapus.');
+                },
+
+                get diniyyahProgressPercent() {
+                    const all = [...this.diniyyahSuratList, ...this.diniyyahDoaList, ...this.diniyyahIbadahList];
+                    if (all.length === 0) return 0;
+                    const totalScore = all.reduce((acc, item) => {
+                        if (item.status === 'mutqin') return acc + 1;
+                        if (item.status === 'menghafal') return acc + 0.5;
+                        return acc;
+                    }, 0);
+                    return Math.round((totalScore / all.length) * 100);
+                },
+
+                get diniyyahMutqinSummary() {
+                    const all = [...this.diniyyahSuratList, ...this.diniyyahDoaList, ...this.diniyyahIbadahList];
+                    const mutqin = all.filter(i => i.status === 'mutqin').length;
+                    return `${mutqin} / ${all.length} Mutqin & Tertib`;
                 },
 
                 curKmsStudent() {
