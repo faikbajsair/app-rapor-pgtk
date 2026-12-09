@@ -1860,10 +1860,18 @@
 
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start text-xs">
                             <div class="space-y-2">
-                                <label class="block font-bold text-slate-700">Foto Karya (HP / Laptop)</label>
-                                <input type="file" accept="image/*" @change="handlePortofolioPhoto($event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700 cursor-pointer">
-                                <div x-show="portofolioForm.foto_url" class="h-28 w-full rounded-xl overflow-hidden border border-purple-200 bg-white">
-                                    <img :src="portofolioForm.foto_url" class="w-full h-full object-cover">
+                                <label class="block font-bold text-slate-700">Foto Karya — Bisa Bulk Banyak Gambar (HP / Laptop)</label>
+                                <input type="file" accept="image/*" multiple @change="handlePortofolioPhoto($event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700 cursor-pointer">
+                                <div x-show="portofolioForm.fotos && portofolioForm.fotos.length > 0" class="space-y-1.5">
+                                    <div class="text-[10px] font-bold text-purple-800" x-text="portofolioForm.fotos.length + ' foto siap diunggah'"></div>
+                                    <div class="grid grid-cols-3 gap-1.5">
+                                        <template x-for="(fUrl, fIdx) in portofolioForm.fotos" :key="fIdx">
+                                            <div class="relative h-16 rounded-lg overflow-hidden border border-purple-200 bg-white">
+                                                <img :src="fUrl" class="w-full h-full object-cover">
+                                                <button type="button" @click="portofolioForm.fotos.splice(fIdx, 1); portofolioForm.foto_url = portofolioForm.fotos[0] || '';" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold leading-none flex items-center justify-center cursor-pointer">✕</button>
+                                            </div>
+                                        </template>
+                                    </div>
                                 </div>
                             </div>
                             <div class="md:col-span-2 space-y-2">
@@ -2914,16 +2922,28 @@
                                 x-text="localNarratives[cat]">
                             </div>
                         </div>
-                        <div
-                            class="w-40 h-28 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden border border-gray-300 flex-shrink-0">
-                            <template x-if="localPhotos[cat]">
-                                <img :src="localPhotos[cat]" class="w-full h-full object-cover">
-                            </template>
-                            <template x-if="!localPhotos[cat]">
-                                <div class="text-[9px] text-gray-400 select-none">[ Foto Kegiatan ]</div>
+                        <template x-if="getPhotosFor(cat).length <= 1">
+                            <div class="w-40 h-28 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden border border-gray-300 flex-shrink-0">
+                                <template x-if="getPhotosFor(cat).length === 1">
+                                    <img :src="getPhotosFor(cat)[0]" class="w-full h-full object-cover">
+                                </template>
+                                <template x-if="getPhotosFor(cat).length === 0">
+                                    <div class="text-[9px] text-gray-400 select-none">[ Foto Kegiatan ]</div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                    <!-- Multi-Photo Grid (Bulk Images >= 2) -->
+                    <template x-if="getPhotosFor(cat).length >= 2">
+                        <div class="grid gap-2 pt-2 border-t border-gray-100"
+                             :class="getPhotosFor(cat).length >= 3 ? 'grid-cols-3' : 'grid-cols-2'">
+                            <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
+                                <div class="h-24 bg-gray-100 rounded-lg overflow-hidden border border-gray-300">
+                                    <img :src="pUrl" class="w-full h-full object-cover">
+                                </div>
                             </template>
                         </div>
-                    </div>
+                    </template>
                 </div>
 
                 <!-- TTD (Hanya Ditampilkan di Halaman Terakhir / Science) -->
@@ -2966,17 +2986,29 @@
                     class="w-full p-2.5 text-xs border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-gray-50/50"
                     rows="3" placeholder="Tulis deskripsi perkembangan di sini..."></textarea>
 
-                <div class="flex items-center gap-3">
-                    <div class="flex-1">
-                        <label class="block text-xs text-gray-500 font-bold mb-1">Unggah Foto Kegiatan:</label>
-                        <input type="file" @change="uploadPhoto($event, cat)" accept="image/*"
-                            class="w-full text-xs text-gray-500 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                <div class="space-y-2.5">
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1">
+                            <label class="block text-xs text-gray-500 font-bold mb-1">Unggah Foto Kegiatan (Bisa Bulk Pilih Banyak Gambar Sekaligus):</label>
+                            <input type="file" @change="uploadPhoto($event, cat)" accept="image/*" multiple
+                                class="w-full text-xs text-gray-500 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                        </div>
+                        <div class="flex-shrink-0 flex items-center gap-2" x-show="getPhotosFor(cat).length > 0">
+                            <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-md" x-text="getPhotosFor(cat).length + ' Foto'"></span>
+                            <button type="button" @click="clearAllPhotos(cat)"
+                                class="bg-rose-50 text-rose-600 text-xs px-2.5 py-1 rounded-md font-bold hover:bg-rose-100 transition-colors border border-rose-100 cursor-pointer">
+                                Hapus Semua
+                            </button>
+                        </div>
                     </div>
-                    <div class="flex-shrink-0" x-show="localPhotos[cat]">
-                        <button @click="localPhotos[cat] = ''; saveNarasi(cat);"
-                            class="bg-rose-50 text-rose-600 text-xs px-2.5 py-1 rounded-md font-bold hover:bg-rose-100 transition-colors border border-rose-100">
-                            Hapus Foto
-                        </button>
+                    <div x-show="getPhotosFor(cat).length > 0" class="flex flex-wrap gap-2 pt-1">
+                        <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
+                            <div class="relative w-20 h-16 rounded-lg overflow-hidden border border-gray-300 bg-gray-100 group">
+                                <img :src="pUrl" class="w-full h-full object-cover">
+                                <button type="button" @click="removePhotoAt(cat, pIdx)" title="Hapus foto ini"
+                                    class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center shadow cursor-pointer">✕</button>
+                            </div>
+                        </template>
                     </div>
                 </div>
             </div>
@@ -3062,9 +3094,21 @@
                                 <div class="flex-1 text-[10px] leading-[1.65] text-justify text-slate-800 font-normal whitespace-pre-wrap font-sans"
                                      x-text="diknasNarratives[cat]">
                                 </div>
-                                <div x-show="localPhotos[cat]" class="w-40 h-32 bg-slate-100 rounded-lg overflow-hidden border border-slate-300 flex-shrink-0">
-                                    <img :src="localPhotos[cat]" class="w-full h-full object-cover">
-                                </div>
+                                <template x-if="getPhotosFor(cat).length === 1">
+                                    <div class="w-40 h-32 bg-slate-100 rounded-lg overflow-hidden border border-slate-300 flex-shrink-0">
+                                        <img :src="getPhotosFor(cat)[0]" class="w-full h-full object-cover">
+                                    </div>
+                                </template>
+                                <template x-if="getPhotosFor(cat).length >= 2">
+                                    <div class="w-56 grid gap-1.5 flex-shrink-0"
+                                         :class="getPhotosFor(cat).length >= 5 ? 'grid-cols-3' : 'grid-cols-2'">
+                                        <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
+                                            <div class="h-20 bg-slate-100 rounded-lg overflow-hidden border border-slate-300">
+                                                <img :src="pUrl" class="w-full h-full object-cover">
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
                             </div>
                         </div>
 
@@ -3151,17 +3195,29 @@
                         class="w-full p-3 text-xs border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-gray-50/50 leading-relaxed"
                         rows="8" placeholder="Deskripsi multi-paragraf Kurikulum Merdeka akan otomatis disusun dari hasil checklist indikator..."></textarea>
 
-                    <div class="flex flex-wrap items-center gap-3">
-                        <div class="flex-1">
-                            <label class="block text-xs text-gray-500 font-bold mb-1">Unggah / Ganti Foto Kegiatan:</label>
-                            <input type="file" @change="uploadPhoto($event, cat)" accept="image/*"
-                                class="w-full text-xs text-gray-500 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                    <div class="space-y-2">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex-1">
+                                <label class="block text-xs text-gray-500 font-bold mb-1">Unggah / Tambah Foto Kegiatan (Bisa Bulk Banyak Foto Sekaligus):</label>
+                                <input type="file" @change="uploadPhoto($event, cat)" accept="image/*" multiple
+                                    class="w-full text-xs text-gray-500 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                            </div>
+                            <div class="flex-shrink-0 flex items-center gap-2" x-show="getPhotosFor(cat).length > 0">
+                                <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-md" x-text="getPhotosFor(cat).length + ' Foto'"></span>
+                                <button type="button" @click="clearAllPhotos(cat)"
+                                    class="bg-rose-50 text-rose-600 text-xs px-2.5 py-1 rounded-md font-bold hover:bg-rose-100 transition-colors border border-rose-100 cursor-pointer">
+                                    Hapus Semua
+                                </button>
+                            </div>
                         </div>
-                        <div class="flex-shrink-0" x-show="localPhotos[cat]">
-                            <button type="button" @click="localPhotos[cat] = ''; saveNarasi(cat);"
-                                class="bg-rose-50 text-rose-600 text-xs px-2.5 py-1 rounded-md font-bold hover:bg-rose-100 transition-colors border border-rose-100">
-                                Hapus Foto
-                            </button>
+                        <div x-show="getPhotosFor(cat).length > 0" class="flex flex-wrap gap-2 pt-1">
+                            <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
+                                <div class="relative w-20 h-16 rounded-lg overflow-hidden border border-gray-300 bg-gray-100">
+                                    <img :src="pUrl" class="w-full h-full object-cover">
+                                    <button type="button" @click="removePhotoAt(cat, pIdx)" title="Hapus foto ini"
+                                        class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center shadow cursor-pointer">✕</button>
+                                </div>
+                            </template>
                         </div>
                     </div>
 
@@ -4221,7 +4277,7 @@
                 portofolioNis: '',
                 portofolioModalOpen: false,
                 portofolioPreviewItem: null,
-                portofolioForm: { id: null, nis: '', judul: '', kategori: 'Seni Kreatif', tanggal: '', foto_url: '', catatan: '' },
+                portofolioForm: { id: null, nis: '', judul: '', kategori: 'Seni Kreatif', tanggal: '', foto_url: '', fotos: [], catatan: '' },
                 listPortofolio: [
                     { id: 1, nis: '26270024', nama_siswa: 'Aisyah Muhdar', kelas: 'TK B (SIDIQ)', tanggal: '2026-11-03', kategori: 'Seni Kreatif', judul: 'Taman Bunga Ceria & Origami', foto_url: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=600&auto=format&fit=crop&q=80', catatan: 'Ananda sangat teliti mencampur warna pastel dan bangga menceritakan bunganya kepada ustadzah.' },
                     { id: 2, nis: '26270015', nama_siswa: 'Abdurrahman Abizar Malik (EB)', kelas: 'TK A (KHAIR)', tanggal: '2026-11-02', kategori: 'STEAM & Rancang Bangun', judul: 'Masjid Menara Impian (Balok Kayu)', foto_url: 'https://images.unsplash.com/photo-1587654780291-39c9404d746b?w=600&auto=format&fit=crop&q=80', catatan: 'Konstruksi simetris dengan daya nalar spasial yang sangat tinggi. Ananda bekerja sama dengan rekan di kelas.' },
@@ -4510,6 +4566,7 @@
                             kategori: item.kategori || 'Seni Kreatif',
                             tanggal: (item.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(item.tanggal)) ? item.tanggal : new Date().toISOString().split('T')[0],
                             foto_url: item.foto_url || '',
+                            fotos: item.foto_url ? [item.foto_url] : [],
                             catatan: item.catatan || ''
                         };
                     } else {
@@ -4521,34 +4578,25 @@
                             kategori: 'Seni Kreatif',
                             tanggal: new Date().toISOString().split('T')[0],
                             foto_url: '',
+                            fotos: [],
                             catatan: ''
                         };
                     }
                     this.portofolioModalOpen = true;
                 },
 
-                handlePortofolioPhoto(e) {
-                    const file = e.target && e.target.files && e.target.files[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = (ev) => {
-                        const img = new Image();
-                        img.onload = () => {
-                            const maxDim = 900;
-                            let w = img.width, h = img.height;
-                            if (w > maxDim || h > maxDim) {
-                                if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-                                else { w = Math.round(w * maxDim / h); h = maxDim; }
-                            }
-                            const canvas = document.createElement('canvas');
-                            canvas.width = w; canvas.height = h;
-                            const ctx = canvas.getContext('2d');
-                            ctx.drawImage(img, 0, 0, w, h);
-                            this.portofolioForm.foto_url = canvas.toDataURL('image/jpeg', 0.8);
-                        };
-                        img.src = ev.target.result;
-                    };
-                    reader.readAsDataURL(file);
+                async handlePortofolioPhoto(e) {
+                    const files = e && e.target && e.target.files ? Array.from(e.target.files) : [];
+                    if (files.length === 0) return;
+                    const compressed = await Promise.all(files.map(f => window.compressImageFile(f, 900, 0.78)));
+                    const valid = compressed.filter(Boolean);
+                    if (this.portofolioForm.id) {
+                        this.portofolioForm.fotos = valid.slice(0, 1);
+                    } else {
+                        this.portofolioForm.fotos = [...(this.portofolioForm.fotos || []), ...valid];
+                    }
+                    this.portofolioForm.foto_url = this.portofolioForm.fotos[0] || '';
+                    e.target.value = '';
                 },
 
                 savePortofolioEntry() {
@@ -4559,28 +4607,48 @@
                     const stu = this.visibleSiswas.find(s => String(s.nis).trim() === String(this.portofolioForm.nis).trim());
                     const kelasLabel = stu ? (stu.kelas_id + (stu.Nama_Kelas ? ' (' + stu.Nama_Kelas + ')' : '')) : '-';
                     const fallbackImg = 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=600&auto=format&fit=crop&q=80';
-                    const entry = {
-                        id: this.portofolioForm.id || Date.now(),
-                        nis: String(this.portofolioForm.nis).trim(),
-                        nama_siswa: stu ? stu.nama_lengkap : 'Siswa',
-                        kelas: kelasLabel,
-                        tanggal: this.portofolioForm.tanggal || new Date().toISOString().split('T')[0],
-                        kategori: this.portofolioForm.kategori || 'Seni Kreatif',
-                        judul: this.portofolioForm.judul.trim(),
-                        foto_url: this.portofolioForm.foto_url || fallbackImg,
-                        catatan: this.portofolioForm.catatan.trim(),
-                        guru: (this.user && this.user.nama) ? this.user.nama : 'Ustadzah Wali Kelas'
-                    };
+                    const fotoQueue = (this.portofolioForm.fotos && this.portofolioForm.fotos.length > 0)
+                        ? this.portofolioForm.fotos
+                        : [this.portofolioForm.foto_url || fallbackImg];
+
                     if (this.portofolioForm.id) {
+                        const entry = {
+                            id: this.portofolioForm.id,
+                            nis: String(this.portofolioForm.nis).trim(),
+                            nama_siswa: stu ? stu.nama_lengkap : 'Siswa',
+                            kelas: kelasLabel,
+                            tanggal: this.portofolioForm.tanggal || new Date().toISOString().split('T')[0],
+                            kategori: this.portofolioForm.kategori || 'Seni Kreatif',
+                            judul: this.portofolioForm.judul.trim(),
+                            foto_url: fotoQueue[0] || fallbackImg,
+                            catatan: this.portofolioForm.catatan.trim(),
+                            guru: (this.user && this.user.nama) ? this.user.nama : 'Ustadzah Wali Kelas'
+                        };
                         const idx = this.listPortofolio.findIndex(p => p.id === this.portofolioForm.id);
                         if (idx >= 0) this.listPortofolio.splice(idx, 1, entry);
                         else this.listPortofolio.unshift(entry);
+                        showToast('✓ Portofolio karya ' + entry.nama_siswa + ' berhasil diperbarui!');
                     } else {
-                        this.listPortofolio.unshift(entry);
+                        const baseJudul = this.portofolioForm.judul.trim();
+                        const baseId = Date.now();
+                        for (let i = fotoQueue.length - 1; i >= 0; i--) {
+                            this.listPortofolio.unshift({
+                                id: baseId + i,
+                                nis: String(this.portofolioForm.nis).trim(),
+                                nama_siswa: stu ? stu.nama_lengkap : 'Siswa',
+                                kelas: kelasLabel,
+                                tanggal: this.portofolioForm.tanggal || new Date().toISOString().split('T')[0],
+                                kategori: this.portofolioForm.kategori || 'Seni Kreatif',
+                                judul: fotoQueue.length > 1 ? `${baseJudul} (${i + 1}/${fotoQueue.length})` : baseJudul,
+                                foto_url: fotoQueue[i],
+                                catatan: this.portofolioForm.catatan.trim(),
+                                guru: (this.user && this.user.nama) ? this.user.nama : 'Ustadzah Wali Kelas'
+                            });
+                        }
+                        showToast(`✓ ${fotoQueue.length} foto portofolio karya ${stu ? stu.nama_lengkap : ''} berhasil disimpan!`);
                     }
                     this.savePortofolioStorage();
                     this.portofolioModalOpen = false;
-                    showToast('✓ Portofolio karya ' + entry.nama_siswa + ' berhasil disimpan!');
                     this.$nextTick(() => lucide.createIcons());
                 },
 
@@ -5228,6 +5296,32 @@
             addRange(305, 338, 'orange');
             return m;
         })();
+
+        window.compressImageFile = function(file, maxDim = 900, quality = 0.78) {
+            return new Promise((resolve) => {
+                if (!file) return resolve('');
+                const reader = new FileReader();
+                reader.onerror = () => resolve('');
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onerror = () => resolve(ev.target.result || '');
+                    img.onload = () => {
+                        let w = img.width, h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                            else { w = Math.round(w * maxDim / h); h = maxDim; }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w; canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        };
 
         window.getIktpHighlight = function(idIktp) {
             return (window.IKTP_HIGHLIGHT_MAP && window.IKTP_HIGHLIGHT_MAP[idIktp]) || '';
@@ -5994,6 +6088,7 @@
 
                 localNarratives: {},
                 localPhotos: {},
+                localPhotoList: {},
                 aiLoading: {},
                 reportVersion: 'wali',
                 diknasCategories: ['Agama', 'Jati Diri', 'Literasi & STEAM', 'Kokurikuler'],
@@ -6038,6 +6133,7 @@
 
                             this.localNarratives = {};
                             this.localPhotos = {};
+                            this.localPhotoList = {};
                             this.aiLoading = {};
                             this.diknasNarratives = {};
 
@@ -6045,7 +6141,9 @@
                                 const fullLabel = this.getCategoryFullLabel(cat);
                                 const existing = (this.dataRapor.narasi || []).find(n => n.elemen === fullLabel);
                                 this.localNarratives[cat] = existing ? existing.teks_narasi : 'Alhamdulillah, Ananda menunjukkan perkembangan yang baik pada elemen ini. Selengkapnya akan dibahas saat konsultasi orang tua.';
-                                this.localPhotos[cat] = existing ? existing.foto_url : '';
+                                const parsedPhotos = this.parseFotoField(existing ? existing.foto_url : '');
+                                this.localPhotoList[cat] = parsedPhotos;
+                                this.localPhotos[cat] = parsedPhotos[0] || '';
                                 this.aiLoading[cat] = false;
                             });
 
@@ -6211,35 +6309,92 @@
                     }));
                 },
 
-                uploadPhoto(e, cat) {
-                    const file = e.target.files[0];
-                    if (!file) return;
+                parseFotoField(val) {
+                    if (!val) return [];
+                    if (Array.isArray(val)) return val.filter(Boolean);
+                    const s = String(val).trim();
+                    if (!s) return [];
+                    if (s.startsWith('[')) {
+                        try {
+                            const arr = JSON.parse(s);
+                            if (Array.isArray(arr)) return arr.filter(Boolean);
+                        } catch(e) {}
+                    }
+                    return [s];
+                },
 
-                    const reader = new FileReader();
-                    reader.onload = (event) => {
+                serializeFotoField(arr) {
+                    const clean = Array.isArray(arr) ? arr.filter(Boolean) : [];
+                    if (clean.length === 0) return '';
+                    if (clean.length === 1) return clean[0];
+                    return JSON.stringify(clean);
+                },
+
+                getPhotosFor(cat) {
+                    const list = this.localPhotoList && this.localPhotoList[cat];
+                    if (Array.isArray(list)) return list;
+                    return this.parseFotoField(this.localPhotos && this.localPhotos[cat]);
+                },
+
+                removePhotoAt(cat, idx) {
+                    const arr = [...this.getPhotosFor(cat)];
+                    arr.splice(idx, 1);
+                    this.localPhotoList[cat] = arr;
+                    this.localPhotos[cat] = arr[0] || '';
+                    this.saveNarasi(cat);
+                },
+
+                clearAllPhotos(cat) {
+                    this.localPhotoList[cat] = [];
+                    this.localPhotos[cat] = '';
+                    this.saveNarasi(cat);
+                    showToast('✓ Semua foto kegiatan (' + cat + ') dihapus.');
+                },
+
+                async uploadPhoto(e, cat) {
+                    const files = e && e.target && e.target.files ? Array.from(e.target.files) : [];
+                    if (files.length === 0) return;
+
+                    const uploadOne = (file) => new Promise(async (resolve) => {
+                        const base64 = (typeof window.compressImageFile === 'function')
+                            ? await window.compressImageFile(file, 900, 0.78)
+                            : await new Promise(r => { const fr = new FileReader(); fr.onload = ev => r(ev.target.result || ''); fr.readAsDataURL(file); });
+                        if (!base64) return resolve('');
                         google.script.run.withSuccessHandler(res => {
                             if (res && res.status && res.data && res.data.url) {
-                                this.localPhotos[cat] = res.data.url;
-                                this.saveNarasi(cat);
+                                resolve(res.data.url);
                             } else {
-                                alert("Gagal mengunggah foto: " + (res?.message || "Error"));
+                                resolve('');
                             }
-                        }).apiCall('uploadFile', JSON.stringify({
-                            base64: event.target.result,
+                        }).withFailureHandler(() => resolve('')).apiCall('uploadFile', JSON.stringify({
+                            base64,
                             fileName: `rapor_${this.searchNis}_${cat.replace(/\s+/g, '_')}_${file.name}`
                         }));
-                    };
-                    reader.readAsDataURL(file);
+                    });
+
+                    const urls = (await Promise.all(files.map(uploadOne))).filter(Boolean);
+                    if (urls.length === 0) {
+                        alert("Gagal mengunggah foto.");
+                        return;
+                    }
+                    const current = this.getPhotosFor(cat);
+                    const next = [...current, ...urls];
+                    this.localPhotoList[cat] = next;
+                    this.localPhotos[cat] = next[0] || '';
+                    this.saveNarasi(cat);
+                    e.target.value = '';
+                    showToast(`✓ ${urls.length} foto kegiatan (${cat}) ditambahkan!`);
                 },
 
                 saveNarasi(cat) {
+                    const fotoVal = this.serializeFotoField(this.getPhotosFor(cat));
                     google.script.run.withSuccessHandler(res => {
                     }).apiCall('saveTK', JSON.stringify({
                         nis: this.searchNis,
                         semester: this.semester,
                         elemen: this.getCategoryFullLabel(cat),
                         teks_narasi: this.localNarratives[cat],
-                        foto_url: this.localPhotos[cat]
+                        foto_url: fotoVal
                     }));
                 },
 

@@ -324,16 +324,27 @@
                                 x-text="localNarratives[cat]">
                             </div>
                         </div>
-                        <div
-                            class="w-40 h-28 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden border border-gray-300 flex-shrink-0">
-                            <template x-if="localPhotos[cat]">
-                                <img :src="localPhotos[cat]" class="w-full h-full object-cover">
-                            </template>
-                            <template x-if="!localPhotos[cat]">
-                                <div class="text-[9px] text-gray-400 select-none">[ Foto Kegiatan ]</div>
+                        <template x-if="getPhotosFor(cat).length <= 1">
+                            <div class="w-40 h-28 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden border border-gray-300 flex-shrink-0">
+                                <template x-if="getPhotosFor(cat).length === 1">
+                                    <img :src="getPhotosFor(cat)[0]" class="w-full h-full object-cover">
+                                </template>
+                                <template x-if="getPhotosFor(cat).length === 0">
+                                    <div class="text-[9px] text-gray-400 select-none">[ Foto Kegiatan ]</div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                    <template x-if="getPhotosFor(cat).length >= 2">
+                        <div class="grid gap-2 pt-2 border-t border-gray-100"
+                             :class="getPhotosFor(cat).length >= 3 ? 'grid-cols-3' : 'grid-cols-2'">
+                            <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
+                                <div class="h-24 bg-gray-100 rounded-lg overflow-hidden border border-gray-300">
+                                    <img :src="pUrl" class="w-full h-full object-cover">
+                                </div>
                             </template>
                         </div>
-                    </div>
+                    </template>
                 </div>
 
                 <!-- TTD (Hanya Ditampilkan di Halaman Terakhir / Science) -->
@@ -368,17 +379,29 @@
                     class="w-full p-2.5 text-xs border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-gray-50/50"
                     rows="3" placeholder="Tulis deskripsi perkembangan di sini..."></textarea>
 
-                <div class="flex items-center gap-3">
-                    <div class="flex-1">
-                        <label class="block text-xs text-gray-500 font-bold mb-1">Unggah Foto Kegiatan:</label>
-                        <input type="file" @change="uploadPhoto($event, cat)" accept="image/*"
-                            class="w-full text-xs text-gray-500 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                <div class="space-y-2">
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1">
+                            <label class="block text-xs text-gray-500 font-bold mb-1">Unggah Foto Kegiatan (Bisa Bulk Banyak Gambar):</label>
+                            <input type="file" @change="uploadPhoto($event, cat)" accept="image/*" multiple
+                                class="w-full text-xs text-gray-500 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                        </div>
+                        <div class="flex-shrink-0 flex items-center gap-2" x-show="getPhotosFor(cat).length > 0">
+                            <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-md" x-text="getPhotosFor(cat).length + ' Foto'"></span>
+                            <button type="button" @click="clearAllPhotos(cat)"
+                                class="bg-rose-50 text-rose-600 text-xs px-2.5 py-1 rounded-md font-bold hover:bg-rose-100 transition-colors border border-rose-100">
+                                Hapus Semua
+                            </button>
+                        </div>
                     </div>
-                    <div class="flex-shrink-0" x-show="localPhotos[cat]">
-                        <button @click="localPhotos[cat] = ''; saveNarasi(cat);"
-                            class="bg-rose-50 text-rose-600 text-xs px-2.5 py-1 rounded-md font-bold hover:bg-rose-100 transition-colors border border-rose-100">
-                            Hapus Foto
-                        </button>
+                    <div x-show="getPhotosFor(cat).length > 0" class="flex flex-wrap gap-2 pt-1">
+                        <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
+                            <div class="relative w-20 h-16 rounded-lg overflow-hidden border border-gray-300 bg-gray-100">
+                                <img :src="pUrl" class="w-full h-full object-cover">
+                                <button type="button" @click="removePhotoAt(cat, pIdx)"
+                                    class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center cursor-pointer">✕</button>
+                            </div>
+                        </template>
                     </div>
                 </div>
             </div>
@@ -453,9 +476,20 @@
                             </div>
                             <div class="flex gap-4 items-start">
                                 <div class="flex-1 text-[10px] leading-[1.65] text-justify text-slate-800 whitespace-pre-wrap font-sans" x-text="diknasNarratives[cat]"></div>
-                                <div x-show="localPhotos[cat]" class="w-40 h-32 bg-slate-100 rounded-lg overflow-hidden border border-slate-300 flex-shrink-0">
-                                    <img :src="localPhotos[cat]" class="w-full h-full object-cover">
-                                </div>
+                                <template x-if="getPhotosFor(cat).length === 1">
+                                    <div class="w-40 h-32 bg-slate-100 rounded-lg overflow-hidden border border-slate-300 flex-shrink-0">
+                                        <img :src="getPhotosFor(cat)[0]" class="w-full h-full object-cover">
+                                    </div>
+                                </template>
+                                <template x-if="getPhotosFor(cat).length >= 2">
+                                    <div class="w-56 grid gap-1.5 flex-shrink-0" :class="getPhotosFor(cat).length >= 5 ? 'grid-cols-3' : 'grid-cols-2'">
+                                        <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
+                                            <div class="h-20 bg-slate-100 rounded-lg overflow-hidden border border-slate-300">
+                                                <img :src="pUrl" class="w-full h-full object-cover">
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
                             </div>
                         </div>
                     </div>
@@ -664,6 +698,7 @@
                             // Initialize local narratives and photos
                             this.localNarratives = {};
                             this.localPhotos = {};
+                            this.localPhotoList = {};
                             this.aiLoading = {};
                             this.diknasNarratives = {};
 
@@ -671,7 +706,9 @@
                                 const fullLabel = this.getCategoryFullLabel(cat);
                                 const existing = this.dataRapor.narasi.find(n => n.elemen === fullLabel);
                                 this.localNarratives[cat] = existing ? existing.teks_narasi : 'Alhamdulillah, Ananda menunjukkan perkembangan yang baik pada elemen ini. Selengkapnya akan dibahas saat konsultasi orang tua.';
-                                this.localPhotos[cat] = existing ? existing.foto_url : '';
+                                const parsed = this.parseFotoField(existing ? existing.foto_url : '');
+                                this.localPhotoList[cat] = parsed;
+                                this.localPhotos[cat] = parsed[0] || '';
                                 this.aiLoading[cat] = false;
                             });
 
@@ -784,28 +821,81 @@
                     }));
                 },
 
-                uploadPhoto(e, cat) {
-                    const file = e.target.files[0];
-                    if (!file) return;
+                localPhotoList: {},
 
-                    const reader = new FileReader();
-                    reader.onload = (event) => {
-                        google.script.run.withSuccessHandler(res => {
-                            if (res && res.status && res.data && res.data.url) {
-                                this.localPhotos[cat] = res.data.url;
-                                this.saveNarasi(cat);
-                            } else {
-                                alert("Gagal mengunggah foto: " + (res?.message || "Error"));
-                            }
-                        }).apiCall('uploadFile', JSON.stringify({
-                            base64: event.target.result,
-                            fileName: `rapor_${this.searchNis}_${cat.replace(/\s+/g, '_')}_${file.name}`
-                        }));
-                    };
-                    reader.readAsDataURL(file);
+                parseFotoField(val) {
+                    if (!val) return [];
+                    if (Array.isArray(val)) return val.filter(Boolean);
+                    const s = String(val).trim();
+                    if (!s) return [];
+                    if (s.startsWith('[')) {
+                        try {
+                            const arr = JSON.parse(s);
+                            if (Array.isArray(arr)) return arr.filter(Boolean);
+                        } catch(e) {}
+                    }
+                    return [s];
+                },
+
+                serializeFotoField(arr) {
+                    const clean = Array.isArray(arr) ? arr.filter(Boolean) : [];
+                    if (clean.length === 0) return '';
+                    if (clean.length === 1) return clean[0];
+                    return JSON.stringify(clean);
+                },
+
+                getPhotosFor(cat) {
+                    const list = this.localPhotoList && this.localPhotoList[cat];
+                    if (Array.isArray(list)) return list;
+                    return this.parseFotoField(this.localPhotos && this.localPhotos[cat]);
+                },
+
+                removePhotoAt(cat, idx) {
+                    const arr = [...this.getPhotosFor(cat)];
+                    arr.splice(idx, 1);
+                    this.localPhotoList[cat] = arr;
+                    this.localPhotos[cat] = arr[0] || '';
+                    this.saveNarasi(cat);
+                },
+
+                clearAllPhotos(cat) {
+                    this.localPhotoList[cat] = [];
+                    this.localPhotos[cat] = '';
+                    this.saveNarasi(cat);
+                },
+
+                async uploadPhoto(e, cat) {
+                    const files = e && e.target && e.target.files ? Array.from(e.target.files) : [];
+                    if (files.length === 0) return;
+
+                    const uploadOne = (file) => new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                            google.script.run.withSuccessHandler(res => {
+                                resolve((res && res.status && res.data && res.data.url) ? res.data.url : '');
+                            }).withFailureHandler(() => resolve('')).apiCall('uploadFile', JSON.stringify({
+                                base64: event.target.result,
+                                fileName: `rapor_${this.searchNis}_${cat.replace(/\s+/g, '_')}_${file.name}`
+                            }));
+                        };
+                        reader.readAsDataURL(file);
+                    });
+
+                    const urls = (await Promise.all(files.map(uploadOne))).filter(Boolean);
+                    if (urls.length === 0) {
+                        alert("Gagal mengunggah foto.");
+                        return;
+                    }
+                    const current = this.getPhotosFor(cat);
+                    const next = [...current, ...urls];
+                    this.localPhotoList[cat] = next;
+                    this.localPhotos[cat] = next[0] || '';
+                    this.saveNarasi(cat);
+                    e.target.value = '';
                 },
 
                 saveNarasi(cat) {
+                    const fotoVal = this.serializeFotoField(this.getPhotosFor(cat));
                     google.script.run.withSuccessHandler(res => {
                         // Success silently
                     }).apiCall('saveTK', JSON.stringify({
@@ -813,7 +903,7 @@
                         semester: this.semester,
                         elemen: this.getCategoryFullLabel(cat),
                         teks_narasi: this.localNarratives[cat],
-                        foto_url: this.localPhotos[cat]
+                        foto_url: fotoVal
                     }));
                 },
 
