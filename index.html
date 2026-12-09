@@ -1843,18 +1843,52 @@
                             </div>
                             <div>
                                 <label class="block font-bold text-slate-700 mb-1">Kategori Karya</label>
-                                <select x-model="portofolioForm.kategori" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-semibold outline-none focus:ring-2 focus:ring-purple-400">
+                                <select x-model="portofolioForm.kategori" @change="onPortofolioKategoriChange()" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-semibold outline-none focus:ring-2 focus:ring-purple-400">
                                     <option value="Seni Kreatif">Seni Kreatif</option>
                                     <option value="STEAM & Rancang Bangun">STEAM &amp; Rancang Bangun</option>
                                     <option value="Sains Eksplorasi">Sains Eksplorasi</option>
                                     <option value="Sensorik Clay">Sensorik Clay</option>
                                     <option value="Bahasa & Literasi">Bahasa &amp; Literasi</option>
                                     <option value="Diniyyah & Adab">Diniyyah &amp; Adab</option>
+                                    <option value="Nilai Agama & Budi Pekerti">Nilai Agama &amp; Budi Pekerti</option>
+                                    <option value="Jati Diri">Sosial &amp; Emosional / Jati Diri</option>
+                                    <option value="Matematika">Matematika</option>
+                                    <option value="English / Bahasa Inggris">English / Bahasa Inggris</option>
+                                    <option value="Kokurikuler">Kokurikuler</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block font-bold text-slate-700 mb-1">Tanggal Karya</label>
                                 <input type="date" x-model="portofolioForm.tanggal" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white outline-none focus:ring-2 focus:ring-purple-400">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs border-t border-purple-200/70 pt-3">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Target Elemen Rapor</label>
+                                <select x-model="portofolioForm.elemenRapor" class="w-full p-2.5 border border-purple-200 rounded-xl bg-white font-semibold text-purple-950 outline-none focus:ring-2 focus:ring-purple-400">
+                                    <option value="Literasi & STEAM">Dasar Literasi &amp; STEAM</option>
+                                    <option value="Agama">Nilai Agama &amp; Budi Pekerti</option>
+                                    <option value="Jati Diri">Jati Diri</option>
+                                    <option value="Kokurikuler">Kokurikuler / Dimensi Profil Lulusan</option>
+                                    <option value="Diniyah">Laporan Perkembangan Diniyyah</option>
+                                    <option value="English">ESL English Program</option>
+                                    <option value="Math">Mathematic</option>
+                                    <option value="Science">Science</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Semester Rapor</label>
+                                <select x-model="portofolioForm.semester" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-semibold outline-none focus:ring-2 focus:ring-purple-400">
+                                    <option value="1">Semester 1</option>
+                                    <option value="2">Semester 2</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end pb-1">
+                                <label class="flex items-center gap-2 p-2.5 w-full rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold cursor-pointer select-none">
+                                    <input type="checkbox" x-model="portofolioForm.syncToRapor" class="w-4 h-4 accent-emerald-600 rounded">
+                                    <span>🔗 Sinkronkan otomatis ke Foto Rapor siswa</span>
+                                </label>
                             </div>
                         </div>
 
@@ -1902,8 +1936,9 @@
                             <div class="bento-card p-5 space-y-3 bg-white border border-slate-200/80 hover:border-purple-300 transition-all flex flex-col justify-between">
                                 <div class="space-y-3">
                                     <div @click="portofolioPreviewItem = item" class="h-48 w-full rounded-2xl bg-slate-100 overflow-hidden relative border border-slate-100 flex items-center justify-center cursor-pointer group">
-                                        <img :src="item.foto_url" :alt="item.judul" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                        <img :src="item.foto_url || window.PORTOFOLIO_FALLBACK_SVG" :alt="item.judul" onerror="this.onerror=null;this.src=window.PORTOFOLIO_FALLBACK_SVG;" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                                         <span class="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-md text-slate-800 text-[10px] font-bold" x-text="item.kategori"></span>
+                                        <span x-show="item.synced_rapor" class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-emerald-600/95 text-white text-[9px] font-extrabold shadow" x-text="'🔗 Rapor ' + (item.elemen_rapor || 'Literasi & STEAM') + ' (Smt ' + (item.semester || '1') + ')'"></span>
                                         <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/50 text-white text-[9px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity">🔍 Perbesar</span>
                                     </div>
                                     <div>
@@ -1919,11 +1954,16 @@
                                     </div>
                                 </div>
 
-                                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
                                     <span class="text-[10px] text-slate-400" x-text="item.tanggal"></span>
-                                    <button type="button" @click="downloadPortofolioSertifikat(item)" class="text-purple-700 hover:text-purple-900 font-bold text-[11px] flex items-center gap-1 cursor-pointer">
-                                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh Sertifikat
-                                    </button>
+                                    <div class="flex items-center gap-2.5">
+                                        <button type="button" x-show="user.role !== 'WALI'" @click="syncSingleCardToRapor(item)" class="text-emerald-700 hover:text-emerald-900 font-bold text-[11px] flex items-center gap-1 cursor-pointer bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200">
+                                            <span>🔄 Sinkron ke Rapor</span>
+                                        </button>
+                                        <button type="button" @click="downloadPortofolioSertifikat(item)" class="text-purple-700 hover:text-purple-900 font-bold text-[11px] flex items-center gap-1 cursor-pointer">
+                                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh Sertifikat
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </template>
@@ -2993,12 +3033,20 @@
                             <input type="file" @change="uploadPhoto($event, cat)" accept="image/*" multiple
                                 class="w-full text-xs text-gray-500 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
                         </div>
-                        <div class="flex-shrink-0 flex items-center gap-2" x-show="getPhotosFor(cat).length > 0">
-                            <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-md" x-text="getPhotosFor(cat).length + ' Foto'"></span>
-                            <button type="button" @click="clearAllPhotos(cat)"
-                                class="bg-rose-50 text-rose-600 text-xs px-2.5 py-1 rounded-md font-bold hover:bg-rose-100 transition-colors border border-rose-100 cursor-pointer">
-                                Hapus Semua
+                        <div class="flex-shrink-0 flex flex-wrap items-center gap-2">
+                            <button type="button" @click="pullFromPortofolioGallery(cat)"
+                                class="bg-purple-50 text-purple-800 text-xs px-2.5 py-1 rounded-md font-bold hover:bg-purple-100 transition-colors border border-purple-200 cursor-pointer">
+                                📥 Ambil dari Galeri Karya
                             </button>
+                            <template x-if="getPhotosFor(cat).length > 0">
+                                <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-md" x-text="getPhotosFor(cat).length + ' Foto'"></span>
+                            </template>
+                            <template x-if="getPhotosFor(cat).length > 0">
+                                <button type="button" @click="clearAllPhotos(cat)"
+                                    class="bg-rose-50 text-rose-600 text-xs px-2.5 py-1 rounded-md font-bold hover:bg-rose-100 transition-colors border border-rose-100 cursor-pointer">
+                                    Hapus Semua
+                                </button>
+                            </template>
                         </div>
                     </div>
                     <div x-show="getPhotosFor(cat).length > 0" class="flex flex-wrap gap-2 pt-1">
@@ -3202,12 +3250,20 @@
                                 <input type="file" @change="uploadPhoto($event, cat)" accept="image/*" multiple
                                     class="w-full text-xs text-gray-500 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
                             </div>
-                            <div class="flex-shrink-0 flex items-center gap-2" x-show="getPhotosFor(cat).length > 0">
-                                <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-md" x-text="getPhotosFor(cat).length + ' Foto'"></span>
-                                <button type="button" @click="clearAllPhotos(cat)"
-                                    class="bg-rose-50 text-rose-600 text-xs px-2.5 py-1 rounded-md font-bold hover:bg-rose-100 transition-colors border border-rose-100 cursor-pointer">
-                                    Hapus Semua
+                            <div class="flex-shrink-0 flex flex-wrap items-center gap-2">
+                                <button type="button" @click="pullFromPortofolioGallery(cat)"
+                                    class="bg-purple-50 text-purple-800 text-xs px-2.5 py-1 rounded-md font-bold hover:bg-purple-100 transition-colors border border-purple-200 cursor-pointer">
+                                    📥 Ambil dari Galeri Karya
                                 </button>
+                                <template x-if="getPhotosFor(cat).length > 0">
+                                    <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-md" x-text="getPhotosFor(cat).length + ' Foto'"></span>
+                                </template>
+                                <template x-if="getPhotosFor(cat).length > 0">
+                                    <button type="button" @click="clearAllPhotos(cat)"
+                                        class="bg-rose-50 text-rose-600 text-xs px-2.5 py-1 rounded-md font-bold hover:bg-rose-100 transition-colors border border-rose-100 cursor-pointer">
+                                        Hapus Semua
+                                    </button>
+                                </template>
                             </div>
                         </div>
                         <div x-show="getPhotosFor(cat).length > 0" class="flex flex-wrap gap-2 pt-1">
@@ -4277,12 +4333,12 @@
                 portofolioNis: '',
                 portofolioModalOpen: false,
                 portofolioPreviewItem: null,
-                portofolioForm: { id: null, nis: '', judul: '', kategori: 'Seni Kreatif', tanggal: '', foto_url: '', fotos: [], catatan: '' },
+                portofolioForm: { id: null, nis: '', judul: '', kategori: 'Seni Kreatif', elemenRapor: 'Literasi & STEAM', semester: '1', syncToRapor: true, tanggal: '', foto_url: '', fotos: [], catatan: '' },
                 listPortofolio: [
-                    { id: 1, nis: '26270024', nama_siswa: 'Aisyah Muhdar', kelas: 'TK B (SIDIQ)', tanggal: '2026-11-03', kategori: 'Seni Kreatif', judul: 'Taman Bunga Ceria & Origami', foto_url: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=600&auto=format&fit=crop&q=80', catatan: 'Ananda sangat teliti mencampur warna pastel dan bangga menceritakan bunganya kepada ustadzah.' },
-                    { id: 2, nis: '26270015', nama_siswa: 'Abdurrahman Abizar Malik (EB)', kelas: 'TK A (KHAIR)', tanggal: '2026-11-02', kategori: 'STEAM & Rancang Bangun', judul: 'Masjid Menara Impian (Balok Kayu)', foto_url: 'https://images.unsplash.com/photo-1587654780291-39c9404d746b?w=600&auto=format&fit=crop&q=80', catatan: 'Konstruksi simetris dengan daya nalar spasial yang sangat tinggi. Ananda bekerja sama dengan rekan di kelas.' },
-                    { id: 3, nis: '26270025', nama_siswa: 'Habibie Alkhaleed Nugraha (G1)', kelas: 'TK B (SIDIQ)', tanggal: '2026-10-30', kategori: 'Sains Eksplorasi', judul: 'Percobaan Pelangi di Atas Air', foto_url: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=600&auto=format&fit=crop&q=80', catatan: 'Antusias bertanya mengapa minyak dan air tidak menyatu. Kritis dan ekspresif.' },
-                    { id: 4, nis: '26270001', nama_siswa: 'Rayqal Asta Shankara', kelas: 'Playgroup (KARIMAH)', tanggal: '2026-10-28', kategori: 'Sensorik Clay', judul: 'Buah Jeruk & Anggur Manis (Dry Clay)', foto_url: 'https://images.unsplash.com/photo-1560421683-680b93811a0b?w=600&auto=format&fit=crop&q=80', catatan: 'Melatih kekuatan motorik halus jemari. Tekstur bulat rapi dan warna sangat cerah.' }
+                    { id: 1, nis: '1080015675', nama_siswa: 'Alesha Syareefa Ridwan', kelas: 'TK B (AMANAH)', tanggal: '2026-11-03', kategori: 'Seni Kreatif', elemen_rapor: 'Literasi & STEAM', semester: '1', synced_rapor: false, judul: 'Taman Bunga Ceria & Origami', foto_url: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=600&auto=format&fit=crop&q=80', catatan: 'Ananda sangat teliti mencampur warna pastel dan bangga menceritakan bunganya kepada ustadzah.' },
+                    { id: 2, nis: '1030011020', nama_siswa: 'Alanna Syafiyyah Alfarizqy', kelas: 'TK A (KHAIR)', tanggal: '2026-11-02', kategori: 'STEAM & Rancang Bangun', elemen_rapor: 'Literasi & STEAM', semester: '1', synced_rapor: false, judul: 'Masjid Menara Impian (Balok Kayu)', foto_url: 'https://images.unsplash.com/photo-1587654780291-39c9404d746b?w=600&auto=format&fit=crop&q=80', catatan: 'Konstruksi simetris dengan daya nalar spasial yang sangat tinggi. Ananda bekerja sama dengan rekan di kelas.' },
+                    { id: 3, nis: '1040011951', nama_siswa: 'Noah Aydin Ahmed', kelas: 'TK A (KHAIR)', tanggal: '2026-10-30', kategori: 'Sains Eksplorasi', elemen_rapor: 'Literasi & STEAM', semester: '1', synced_rapor: false, judul: 'Percobaan Pelangi di Atas Air', foto_url: 'https://images.unsplash.com/photo-1596464716127-f2a82984de30?w=600&auto=format&fit=crop&q=80', catatan: 'Antusias bertanya mengapa minyak dan air tidak menyatu. Kritis dan ekspresif.' },
+                    { id: 4, nis: '1050012882', nama_siswa: 'Reykafeel Shaquille Kurnia', kelas: 'TK A (KHAIR)', tanggal: '2026-10-28', kategori: 'Sensorik Clay', elemen_rapor: 'Literasi & STEAM', semester: '1', synced_rapor: false, judul: 'Buah Jeruk & Anggur Manis (Dry Clay)', foto_url: 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=600&auto=format&fit=crop&q=80', catatan: 'Melatih kekuatan motorik halus jemari. Tekstur bulat rapi dan warna sangat cerah.' }
                 ],
 
                 // 2.5 State Tanda Tangan Digital
@@ -4556,14 +4612,33 @@
                     }
                 },
 
+                getDefaultElemenForKategori(kat) {
+                    const k = String(kat || '').toLowerCase();
+                    if (k.includes('diniyyah')) return 'Diniyah';
+                    if (k.includes('agama') || k.includes('budi pekerti')) return 'Agama';
+                    if (k.includes('jati diri') || k.includes('sosial')) return 'Jati Diri';
+                    if (k.includes('matematika') || k === 'math') return 'Math';
+                    if (k.includes('english') || k.includes('inggris')) return 'English';
+                    if (k.includes('kokurikuler')) return 'Kokurikuler';
+                    return 'Literasi & STEAM';
+                },
+
+                onPortofolioKategoriChange() {
+                    this.portofolioForm.elemenRapor = this.getDefaultElemenForKategori(this.portofolioForm.kategori);
+                },
+
                 openPortofolioForm(item = null) {
                     if (this.user && this.user.role === 'WALI') return;
                     if (item) {
+                        const kat = item.kategori || 'Seni Kreatif';
                         this.portofolioForm = {
                             id: item.id,
                             nis: item.nis || '',
                             judul: item.judul || '',
-                            kategori: item.kategori || 'Seni Kreatif',
+                            kategori: kat,
+                            elemenRapor: item.elemen_rapor || this.getDefaultElemenForKategori(kat),
+                            semester: item.semester || '1',
+                            syncToRapor: item.synced_rapor !== false,
                             tanggal: (item.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(item.tanggal)) ? item.tanggal : new Date().toISOString().split('T')[0],
                             foto_url: item.foto_url || '',
                             fotos: item.foto_url ? [item.foto_url] : [],
@@ -4576,6 +4651,9 @@
                             nis: defaultNis,
                             judul: '',
                             kategori: 'Seni Kreatif',
+                            elemenRapor: 'Literasi & STEAM',
+                            semester: '1',
+                            syncToRapor: true,
                             tanggal: new Date().toISOString().split('T')[0],
                             foto_url: '',
                             fotos: [],
@@ -4599,6 +4677,31 @@
                     e.target.value = '';
                 },
 
+                syncSingleCardToRapor(item) {
+                    if (!item) return;
+                    let nis = String(item.nis || '').trim();
+                    if (!nis && item.nama_siswa) {
+                        const stu = this.listSiswa.find(s => s.nama_lengkap.toLowerCase() === item.nama_siswa.toLowerCase());
+                        if (stu) nis = String(stu.nis).trim();
+                    }
+                    if (!nis) return alert('Siswa tidak ditemukan untuk karya ini.');
+                    const targetCat = item.elemen_rapor || this.getDefaultElemenForKategori(item.kategori);
+                    const sem = String(item.semester || '1');
+                    const stuObj = this.listSiswa.find(s => String(s.nis).trim() === nis);
+                    const added = window.syncPhotosToStudentRapor({
+                        nis,
+                        semester: sem,
+                        cat: targetCat,
+                        fotos: [item.foto_url],
+                        student: stuObj
+                    });
+                    item.elemen_rapor = targetCat;
+                    item.semester = sem;
+                    item.synced_rapor = true;
+                    this.savePortofolioStorage();
+                    showToast(`🔗 Karya "${item.judul}" tersinkron ke Rapor ${targetCat} (Smt ${sem})! (${added} total foto di elemen)`);
+                },
+
                 savePortofolioEntry() {
                     if (!this.portofolioForm.nis || !this.portofolioForm.judul.trim() || !this.portofolioForm.catatan.trim()) {
                         alert('Silakan pilih siswa, isi judul karya, dan isi catatan apresiasi guru.');
@@ -4606,10 +4709,13 @@
                     }
                     const stu = this.visibleSiswas.find(s => String(s.nis).trim() === String(this.portofolioForm.nis).trim());
                     const kelasLabel = stu ? (stu.kelas_id + (stu.Nama_Kelas ? ' (' + stu.Nama_Kelas + ')' : '')) : '-';
-                    const fallbackImg = 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=600&auto=format&fit=crop&q=80';
+                    const fallbackImg = window.PORTOFOLIO_FALLBACK_SVG;
                     const fotoQueue = (this.portofolioForm.fotos && this.portofolioForm.fotos.length > 0)
                         ? this.portofolioForm.fotos
                         : [this.portofolioForm.foto_url || fallbackImg];
+                    const targetCat = this.portofolioForm.elemenRapor || this.getDefaultElemenForKategori(this.portofolioForm.kategori);
+                    const sem = String(this.portofolioForm.semester || '1');
+                    const doSync = !!this.portofolioForm.syncToRapor;
 
                     if (this.portofolioForm.id) {
                         const entry = {
@@ -4619,6 +4725,9 @@
                             kelas: kelasLabel,
                             tanggal: this.portofolioForm.tanggal || new Date().toISOString().split('T')[0],
                             kategori: this.portofolioForm.kategori || 'Seni Kreatif',
+                            elemen_rapor: targetCat,
+                            semester: sem,
+                            synced_rapor: doSync,
                             judul: this.portofolioForm.judul.trim(),
                             foto_url: fotoQueue[0] || fallbackImg,
                             catatan: this.portofolioForm.catatan.trim(),
@@ -4627,7 +4736,12 @@
                         const idx = this.listPortofolio.findIndex(p => p.id === this.portofolioForm.id);
                         if (idx >= 0) this.listPortofolio.splice(idx, 1, entry);
                         else this.listPortofolio.unshift(entry);
-                        showToast('✓ Portofolio karya ' + entry.nama_siswa + ' berhasil diperbarui!');
+                        if (doSync) {
+                            window.syncPhotosToStudentRapor({ nis: entry.nis, semester: sem, cat: targetCat, fotos: [entry.foto_url], student: stu });
+                        }
+                        showToast(doSync
+                            ? `✓ Karya ${entry.nama_siswa} diperbarui & tersinkron ke Rapor (${targetCat})!`
+                            : `✓ Portofolio karya ${entry.nama_siswa} berhasil diperbarui!`);
                     } else {
                         const baseJudul = this.portofolioForm.judul.trim();
                         const baseId = Date.now();
@@ -4639,13 +4753,21 @@
                                 kelas: kelasLabel,
                                 tanggal: this.portofolioForm.tanggal || new Date().toISOString().split('T')[0],
                                 kategori: this.portofolioForm.kategori || 'Seni Kreatif',
+                                elemen_rapor: targetCat,
+                                semester: sem,
+                                synced_rapor: doSync,
                                 judul: fotoQueue.length > 1 ? `${baseJudul} (${i + 1}/${fotoQueue.length})` : baseJudul,
                                 foto_url: fotoQueue[i],
                                 catatan: this.portofolioForm.catatan.trim(),
                                 guru: (this.user && this.user.nama) ? this.user.nama : 'Ustadzah Wali Kelas'
                             });
                         }
-                        showToast(`✓ ${fotoQueue.length} foto portofolio karya ${stu ? stu.nama_lengkap : ''} berhasil disimpan!`);
+                        if (doSync) {
+                            window.syncPhotosToStudentRapor({ nis: String(this.portofolioForm.nis).trim(), semester: sem, cat: targetCat, fotos: fotoQueue, student: stu });
+                        }
+                        showToast(doSync
+                            ? `✓ ${fotoQueue.length} foto tersimpan & langsung tersinkron ke Rapor ${stu ? stu.nama_lengkap : ''} (${targetCat})!`
+                            : `✓ ${fotoQueue.length} foto portofolio karya ${stu ? stu.nama_lengkap : ''} berhasil disimpan!`);
                     }
                     this.savePortofolioStorage();
                     this.portofolioModalOpen = false;
@@ -5297,6 +5419,78 @@
             return m;
         })();
 
+        window.PORTOFOLIO_FALLBACK_SVG = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ede9fe"/><stop offset="100%" stop-color="#d1fae5"/></linearGradient></defs><rect width="600" height="400" fill="url(#g)"/><circle cx="170" cy="140" r="55" fill="#fbbf24" opacity="0.85"/><path d="M80 310 Q200 190 320 280 T520 260 L520 350 L80 350 Z" fill="#10b981" opacity="0.7"/><text x="300" y="378" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#4c1d95">Karya Kreatif PG-TK Al-Imam</text></svg>');
+
+        window.getDefaultNarasiTemplates = function(student, sem) {
+            const affirmation = (student && student.parentAffirmation) ? student.parentAffirmation : 'Ananda tumbuh dengan sangat baik, ceria, mandiri, dan aktif mengikuti seluruh kegiatan pembelajaran.';
+            return [
+                { elemen: 'Nilai Agama & Budi Pekerti', teks_narasi: `Alhamdulillah, selama semester ${sem} ini Ananda menunjukkan perkembangan yang sangat memuaskan dalam pembiasaan adab Islami, hafalan doa harian, dan melafalkan kalimat thayyibah bersama guru dan teman.`, foto_url: '' },
+                { elemen: 'Jati Diri', teks_narasi: `Ananda memiliki rasa percaya diri yang baik, mampu berinteraksi positif dengan teman sebaya, serta menunjukkan kemandirian dalam merawat diri dan lingkungan sekitar. ${affirmation}`, foto_url: '' },
+                { elemen: 'Dasar Literasi & STEAM', teks_narasi: `Ananda aktif dalam kegiatan membaca cerita bergambar, mampu mengekspresikan gagasan melalui karya seni visual, dan memiliki rasa ingin tahu yang tinggi dalam eksplorasi sains sederhana.`, foto_url: '' },
+                { elemen: 'Kokurikuler / Dimensi Profil Lulusan', teks_narasi: `Ananda senantiasa menunjukkan sikap gotong royong, nalar kritis saat bertanya, serta kedisiplinan dalam mengikuti rutinitas sekolah dengan gembira.`, foto_url: '' },
+                { elemen: 'Laporan Perkembangan Diniyyah', teks_narasi: `Alhamdulillah, Ananda antusias dalam menghafal surat-surat pendek (Juz 'Amma) dan mempraktikkan gerakan wudhu serta sholat dengan bimbingan ustadzah.`, foto_url: '' },
+                { elemen: 'ESL English Program', teks_narasi: `Ananda is able to understand simple daily classroom instructions and actively repeats greetings, color names, and numbers in English with confidence.`, foto_url: '' },
+                { elemen: 'Mathematic', teks_narasi: `Ananda can recognize basic geometric shapes, compare sizes, and count objects sequentially up to 20 with good concentration.`, foto_url: '' },
+                { elemen: 'Science', teks_narasi: `Ananda shows great curiosity during hands-on science experiments, observing nature and changes of matter with enthusiasm.`, foto_url: '' }
+            ];
+        };
+
+        window.syncPhotosToStudentRapor = function({ nis, semester, cat, fotos, student }) {
+            const cleanNis = String(nis || '').trim();
+            const sem = String(semester || '1').trim();
+            if (!cleanNis) return 0;
+            const catLabels = {
+                'Agama': 'Nilai Agama & Budi Pekerti',
+                'Jati Diri': 'Jati Diri',
+                'Literasi & STEAM': 'Dasar Literasi & STEAM',
+                'Kokurikuler': 'Kokurikuler / Dimensi Profil Lulusan',
+                'Diniyah': 'Laporan Perkembangan Diniyyah',
+                'English': 'ESL English Program',
+                'Math': 'Mathematic',
+                'Science': 'Science'
+            };
+            const targetElemen = catLabels[cat] || cat || 'Dasar Literasi & STEAM';
+            const storageKey = `alimam_narasi_${cleanNis}_${sem}`;
+            let currentNarasi = window.getDefaultNarasiTemplates(student, sem);
+            try {
+                const stored = localStorage.getItem(storageKey);
+                if (stored) {
+                    const parsed = JSON.parse(stored);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        parsed.forEach(p => {
+                            const ix = currentNarasi.findIndex(d => d.elemen === p.elemen);
+                            if (ix >= 0) currentNarasi[ix] = { ...currentNarasi[ix], ...p };
+                            else currentNarasi.push(p);
+                        });
+                    }
+                }
+            } catch(e) {}
+
+            let row = currentNarasi.find(n => n.elemen === targetElemen);
+            if (!row) {
+                row = { elemen: targetElemen, teks_narasi: 'Alhamdulillah, Ananda menunjukkan perkembangan yang baik pada elemen ini.', foto_url: '' };
+                currentNarasi.push(row);
+            }
+            const parseArr = (v) => {
+                if (!v) return [];
+                const s = String(v).trim();
+                if (s.startsWith('[')) { try { const a = JSON.parse(s); if (Array.isArray(a)) return a.filter(Boolean); } catch(e) {} }
+                return s ? [s] : [];
+            };
+            const existing = parseArr(row.foto_url);
+            const incoming = (Array.isArray(fotos) ? fotos : [fotos]).filter(Boolean);
+            const merged = [...existing];
+            incoming.forEach(url => {
+                if (!merged.includes(url)) merged.push(url);
+            });
+            row.foto_url = merged.length === 0 ? '' : (merged.length === 1 ? merged[0] : JSON.stringify(merged));
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(currentNarasi));
+            } catch(e) {}
+            window.dispatchEvent(new CustomEvent('alimam-rapor-synced', { detail: { nis: cleanNis, semester: sem, cat: cat || 'Literasi & STEAM', elemen: targetElemen, fotos: merged } }));
+            return merged.length;
+        };
+
         window.compressImageFile = function(file, maxDim = 900, quality = 0.78) {
             return new Promise((resolve) => {
                 if (!file) return resolve('');
@@ -5526,23 +5720,18 @@
                     }
                 } catch(e) {}
 
-                let savedNarasi = [];
+                let savedNarasi = window.getDefaultNarasiTemplates(student, sem);
                 try {
                     const storedNarasi = localStorage.getItem(`alimam_narasi_${nis}_${sem}`);
                     if (storedNarasi) {
-                        savedNarasi = JSON.parse(storedNarasi);
-                    } else {
-                        const affirmation = student.parentAffirmation || 'Ananda tumbuh dengan sangat baik, ceria, mandiri, dan aktif mengikuti seluruh kegiatan pembelajaran.';
-                        savedNarasi = [
-                            { elemen: 'Nilai Agama & Budi Pekerti', teks_narasi: `Alhamdulillah, selama semester ${sem} ini Ananda menunjukkan perkembangan yang sangat memuaskan dalam pembiasaan adab Islami, hafalan doa harian, dan melafalkan kalimat thayyibah bersama guru dan teman.`, foto_url: '' },
-                            { elemen: 'Jati Diri', teks_narasi: `Ananda memiliki rasa percaya diri yang baik, mampu berinteraksi positif dengan teman sebaya, serta menunjukkan kemandirian dalam merawat diri dan lingkungan sekitar. ${affirmation}`, foto_url: '' },
-                            { elemen: 'Dasar Literasi & STEAM', teks_narasi: `Ananda aktif dalam kegiatan membaca cerita bergambar, mampu mengekspresikan gagasan melalui karya seni visual, dan memiliki rasa ingin tahu yang tinggi dalam eksplorasi sains sederhana.`, foto_url: '' },
-                            { elemen: 'Kokurikuler / Dimensi Profil Lulusan', teks_narasi: `Ananda senantiasa menunjukkan sikap gotong royong, nalar kritis saat bertanya, serta kedisiplinan dalam mengikuti rutinitas sekolah dengan gembira.`, foto_url: '' },
-                            { elemen: 'Laporan Perkembangan Diniyyah', teks_narasi: `Alhamdulillah, Ananda antusias dalam menghafal surat-surat pendek (Juz 'Amma) dan mempraktikkan gerakan wudhu serta sholat dengan bimbingan ustadzah.`, foto_url: '' },
-                            { elemen: 'ESL English Program', teks_narasi: `Ananda is able to understand simple daily classroom instructions and actively repeats greetings, color names, and numbers in English with confidence.`, foto_url: '' },
-                            { elemen: 'Mathematic', teks_narasi: `Ananda can recognize basic geometric shapes, compare sizes, and count objects sequentially up to 20 with good concentration.`, foto_url: '' },
-                            { elemen: 'Science', teks_narasi: `Ananda shows great curiosity during hands-on science experiments, observing nature and changes of matter with enthusiasm.`, foto_url: '' }
-                        ];
+                        const parsedNarasi = JSON.parse(storedNarasi);
+                        if (Array.isArray(parsedNarasi) && parsedNarasi.length > 0) {
+                            parsedNarasi.forEach(p => {
+                                const ix = savedNarasi.findIndex(d => d.elemen === p.elemen);
+                                if (ix >= 0) savedNarasi[ix] = { ...savedNarasi[ix], ...p };
+                                else savedNarasi.push(p);
+                            });
+                        }
                     }
                 } catch(e) {}
 
@@ -6036,6 +6225,15 @@
                         }
                     }
                     this.loadSiswa();
+                    window.addEventListener('alimam-rapor-synced', (e) => {
+                        const d = e.detail || {};
+                        if (this.reportReady && String(this.searchNis).trim() === String(d.nis || '').trim() && String(this.semester) === String(d.semester || '')) {
+                            if (d.cat && Array.isArray(d.fotos)) {
+                                this.localPhotoList[d.cat] = [...d.fotos];
+                                this.localPhotos[d.cat] = d.fotos[0] || '';
+                            }
+                        }
+                    });
                     if (this.isParent && this.parentNis) {
                         this.$nextTick(() => {
                             this.searchNis = this.parentNis;
@@ -6247,7 +6445,7 @@
                         semester: this.semester,
                         elemen: this.getCategoryFullLabel(cat),
                         teks_narasi: this.diknasNarratives[cat],
-                        foto_url: this.localPhotos[cat] || ''
+                        foto_url: this.serializeFotoField(this.getPhotosFor(cat))
                     }));
                 },
 
@@ -6349,6 +6547,47 @@
                     this.localPhotos[cat] = '';
                     this.saveNarasi(cat);
                     showToast('✓ Semua foto kegiatan (' + cat + ') dihapus.');
+                },
+
+                pullFromPortofolioGallery(cat) {
+                    const targetNis = String(this.searchNis || '').trim();
+                    if (!targetNis) return alert('Pilih siswa terlebih dahulu.');
+                    let allPortfolio = [];
+                    try {
+                        const savedP = localStorage.getItem('alimam_pgtk_portofolio_v1');
+                        if (savedP) allPortfolio = JSON.parse(savedP);
+                    } catch(e) {}
+                    if (!Array.isArray(allPortfolio) || allPortfolio.length === 0) {
+                        try {
+                            const root = (typeof Alpine !== 'undefined' && document.body) ? Alpine.$data(document.body) : null;
+                            if (root && Array.isArray(root.listPortofolio)) allPortfolio = root.listPortofolio;
+                        } catch(e) {}
+                    }
+                    const sName = (this.siswa && this.siswa.nama_lengkap) ? this.siswa.nama_lengkap.toLowerCase() : '';
+                    const stuWorks = allPortfolio.filter(p => {
+                        if (p.nis && String(p.nis).trim() === targetNis) return true;
+                        const pn = (p.nama_siswa || '').toLowerCase();
+                        return sName && pn && (pn.includes(sName) || sName.includes(pn));
+                    });
+                    if (stuWorks.length === 0) {
+                        showToast('Belum ada foto di Galeri Karya untuk siswa ini.');
+                        return;
+                    }
+                    const matched = stuWorks.filter(p => !p.elemen_rapor || p.elemen_rapor === cat);
+                    const chosen = matched.length > 0 ? matched : stuWorks;
+                    const newUrls = chosen.map(p => p.foto_url).filter(Boolean);
+                    const current = this.getPhotosFor(cat);
+                    const merged = [...current];
+                    let added = 0;
+                    newUrls.forEach(u => {
+                        if (!merged.includes(u)) { merged.push(u); added++; }
+                    });
+                    this.localPhotoList[cat] = merged;
+                    this.localPhotos[cat] = merged[0] || '';
+                    this.saveNarasi(cat);
+                    showToast(added > 0
+                        ? `✓ ${added} foto dari Galeri Karya berhasil disinkronkan ke Rapor (${cat})!`
+                        : `Semua foto Galeri (${stuWorks.length}) sudah ada di elemen ${cat}.`);
                 },
 
                 async uploadPhoto(e, cat) {
