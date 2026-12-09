@@ -1,8 +1,50 @@
-nis,nisn,nama_lengkap,kelas_id,jenis_kelamin,tempat_lahir,tanggal_lahir,nama_ayah,password_wali,wali_kelas
-24001,0012021001,Abdullah bin Umar,Playgroup,L,Bogor,2021-03-15,Umar Faruq,wali24001,Bu Nurlaela
-24002,0012021002,Khadijah Al-Kubro,Playgroup,P,Jakarta,2021-05-20,Ahmad Fauzi,wali24002,Bu Nurlaela
-24003,0012020001,Muhammad Al-Fatih,TK A,L,Depok,2020-01-10,Ridwan Malik,wali24003,Ustadzah Dian
-24004,0012020002,Aisyah Humaira,TK A,P,Bogor,2020-04-12,Zulkifli,wali24004,Ustadzah Sahla
-24005,0012019001,Zaid bin Haritsah,TK B,L,Jakarta,2019-06-25,Harits,wali24005,Ustadzah Nur Hikmah
-24006,0012019002,Fathimah Az-Zahra,TK B,P,Bekasi,2019-08-18,Ali Usman,wali24006,Ustadzah Halizah
-24007,0012019003,Thoriq bin Ziyad,TK B,L,Bogor,2019-11-03,Ziyad,wali24007,Ustadzah Muttia Ghina
+nis,nisn,nama_lengkap,kelas_id,Nama_Kelas,Nama_Wali_Kelas,jenis_kelamin,tempat_lahir,tanggal_lahir,nama_ayah,password_wali
+1030011020,,Alanna Syafiyyah Alfarizqy,TK A,KHAIR,Ms. Sahla,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1040011951,,Noah Aydin Ahmed,TK A,KHAIR,Ms. Sahla,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1050012882,,Reykafeel Shaquille Kurnia,TK A,KHAIR,Ms. Sahla,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1070014744,,Atidhira Kalandra Nouckyansyah,TK B,AMANAH,Ms. Dian,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1080015675,,Alesha Syareefa Ridwan,TK B,AMANAH,Ms. Dian,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1090016606,,Aretha Azalea Rif’an,TK B,AMANAH,Ms. Dian,p,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1100017537,,Ezio Atharrazka Punggara,TK B,AMANAH,Ms. Dian,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1110018468,,Gilby Shaquille Shagufta Gatha,TK B,AMANAH,Ms. Dian,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1120019399,,Maryam Ayudia Inara,TK B,AMANAH,Ms. Dian,,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1130020330,,Muhammad Arsyad Hazmi Hermawan,TK B,AMANAH,Ms. Dian,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1140021261,,Muhammad Zayn Ambari,TK B,AMANAH,Ms. Dian,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1150022192,,Aryaduta Ranendra Wardhana,TK B,FATONAH,Ms. Ghina,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1160023123,,Atthallah Elfathan Kautsarrazky,TK B,FATONAH,Ms. Ghina,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1170024054,,Mafaza Lubna Khadijah,TK B,FATONAH,Ms. Ghina,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1190025916,,Rahsya Daneshwara,TK B,FATONAH,Ms. Ghina,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1200026847,,Ramadhani Almahyra,TK B,FATONAH,Ms. Ghina,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1210027778,,Sultan Bhumyamalaki Jayusman,TK B,FATONAH,Ms. Ghina,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1220028709,,Yuqa Jazlyn,TK B,FATONAH,Ms. Ghina,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+1320038019,,Zhafran Fatih Elrumi,TK B,SIDIQ,Ms. Halizah,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270030,,Marzia Aisyah Almahyra,TK B,AMANAH,Ms. Dian,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270029,,Muhammad Reza Hidayatullah,TK B,SIDIQ,Ms. Halizah,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270028,,Kayyesi Azkadina Ishak,TK A,KHAIR,Ms. Sahla,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270027,,Kayyesa Azkadina Ishak,TK A,LATIF,Ms. Hikmah,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270026,,Shalahuddin Al Ayyubi (G1),TK B,SIDIQ,Ms. Halizah,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270025,,Habibie Alkhaleed Nugraha (G1),TK B,SIDIQ,Ms. Halizah,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270024,,Aisyah Muhdar,TK B,SIDIQ,Ms. Halizah,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270023,,Athaya Nashwa Maheswari,TK B,SIDIQ,Ms. Halizah,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270022,,Clemira aiza Faraza,TK B,SIDIQ,Ms. Halizah,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270021,,Yahya Assyafiq Saputra,TK B,SIDIQ,Ms. Halizah,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270020,,Benjamin Elonio Zulkarnaen,TK B,SIDIQ,Ms. Halizah,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270019,,Chelsea Almeera,TK B,FATONAH,Ms. Ghina,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270018,,Arsyifa Abisha Firdaus,TK B,FATONAH,Ms. Ghina,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270016,,M. Diphda Umar Alhafidz (EB),TK A,LATIF,Ms. Hikmah,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270015,,Abdurrahman Abizar Malik (EB),TK A,KHAIR,Ms. Sahla,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270013,,Arzam Hafy Atharrazka,TK A,LATIF,Ms. Hikmah,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270012,,Ansel Rayyan Wibowo,TK A,LATIF,Ms. Hikmah,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270011,,Arsen Rayyan Wibowo,TK A,KHAIR,Ms. Sahla,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270010,,Muhammad Zayn Agra Arkana,TK A,LATIF,Ms. Hikmah,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270009,,Shelma Alsahmira Wicaksono,TK A,LATIF,Ms. Hikmah,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270008,,Shanum Almahyra Wicaksono,TK A,KHAIR,Ms. Sahla,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270007,,Mouretta Putri Felycita,TK A,KHAIR,Ms. Sahla,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270006,,Rafa Atharrazka Wiranata,TK A,LATIF,Ms. Hikmah,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270005,,HAYYIN ABDULLAH UTOMO,Playgroup,KARIMAH,Ms. Lela,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270004,,Fathima Mafaza Khalisa,Playgroup,KARIMAH,Ms. Lela,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270003,,Sangkala Ebrahim,Playgroup,KARIMAH,Ms. Lela,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270002,,Shankara Kalandra Darmawan,Playgroup,KARIMAH,Ms. Lela,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270001,,Rayqal Asta Shankara,Playgroup,KARIMAH,Ms. Lela,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+26270014,,Segoro Banyu Negara,TK B,FATONAH,Ms. Ghina,L,Jakarta,1 Juli 2026,Bapak,Pass Wali
+106,,Shakila Naura Isnani,TK A,LATIF,Ms. Hikmah,P,Jakarta,1 Juli 2026,Bapak,Pass Wali
