@@ -202,6 +202,22 @@
         color: #1e293b;
     }
 
+    .diknas-page-container {
+        width: 210mm;
+        min-height: 297mm;
+        height: auto;
+        padding: 18mm 18mm 20mm 18mm !important;
+        box-sizing: border-box !important;
+        position: relative;
+        background-color: white;
+        margin: 0 auto 2rem auto;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
     @media print {
         @page {
             size: A4;
@@ -221,7 +237,7 @@
         .no-print {
             display: none !important;
         }
-        .page-container {
+        .page-container, .diknas-page-container {
             border: none !important;
             box-shadow: none !important;
             margin: 0 !important;
@@ -2464,11 +2480,14 @@
                 <div x-show="view==='tk_out'" class="space-y-6">
 <div x-data="tkReportView()">
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6 no-print space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-gray-100 pb-3">
-            <h2 class="text-xl font-bold text-gray-800">Cetak Rapor PG-TK</h2>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-100 pb-3">
+            <div>
+                <h2 class="text-xl font-bold text-gray-800">Cetak Rapor PG-TK</h2>
+                <p class="text-[11px] text-gray-500">Pilih format cetak: Rapor Wali Murid (8 Elemen + Checklist) atau Rapor Diknas Kurikulum Merdeka (Full Deskripsi + TP)</p>
+            </div>
             <!-- Quick Filter Kelas (Khusus Admin) -->
-            <div x-show="!isParent && !isGuruLimited" class="flex items-center gap-2">
-                <select x-model="filterKelas" class="p-1.5 border border-gray-200 rounded-lg text-xs bg-gray-50 font-semibold text-gray-700 outline-none">
+            <div class="flex flex-wrap items-center gap-2">
+                <select x-show="!isParent && !isGuruLimited" x-model="filterKelas" class="p-1.5 border border-gray-200 rounded-lg text-xs bg-gray-50 font-semibold text-gray-700 outline-none">
                     <option value="">Semua Kelas</option>
                     <option value="Playgroup">Playgroup</option>
                     <option value="TK A">TK A</option>
@@ -2479,6 +2498,28 @@
                     <option value="2">Semester 2</option>
                 </select>
             </div>
+        </div>
+
+        <!-- Switcher 2 Versi Rapor -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" @click="reportVersion = 'wali'"
+                    class="px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+                    :class="reportVersion === 'wali' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'">
+                    <span>📘</span>
+                    <span>Rapor Wali Murid (Versi Sekarang)</span>
+                </button>
+                <button x-show="!isParent" type="button" @click="switchToDiknas()"
+                    class="px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+                    :class="reportVersion === 'diknas' ? 'bg-indigo-700 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'">
+                    <span>🏛️</span>
+                    <span>Rapor Diknas (Kurikulum Merdeka)</span>
+                </button>
+            </div>
+            <button x-show="reportVersion === 'diknas' && reportReady && !isParent" type="button" @click="generateAllDiknasNarratives()"
+                class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-1.5">
+                <span>✨ Generate Semua Deskripsi Full A4</span>
+            </button>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
@@ -2537,8 +2578,8 @@
         </div>
     </div>
 
-    <!-- Area Kertas Rapor TK (Wrapper Preview) -->
-    <div x-show="reportReady" class="mx-auto" style="width: 210mm; color: black;">
+    <!-- VERSI 1: AREA KERTAS RAPOR WALI MURID (VERSI SEKARANG - 8 HALAMAN + CHECKLIST) -->
+    <div x-show="reportReady && reportVersion === 'wali'" class="mx-auto" style="width: 210mm; color: black;">
         <template
             x-for="(cat, idx) in ['Agama', 'Jati Diri', 'Literasi & STEAM', 'Kokurikuler', 'Diniyah', 'English', 'Math', 'Science']"
             :key="cat">
@@ -2764,6 +2805,232 @@
                 </div>
             </div>
             </div> <!-- Closes wrapper div -->
+        </template>
+    </div>
+
+    <!-- VERSI 2: RAPOR DIKNAS KURIKULUM MERDEKA (FULL DESKRIPSI + TUJUAN PEMBELAJARAN TANPA INDIKATOR RINCIAN) -->
+    <div x-show="reportReady && reportVersion === 'diknas'" class="mx-auto" style="width: 210mm; color: black;">
+        <template x-for="(cat, idx) in diknasCategories" :key="'diknas_' + cat">
+            <div :class="idx > 0 ? 'print-page-break' : ''">
+                <!-- Full A4 Page Card (Minimal 1 Halaman Full A4) -->
+                <div :style="getBgStyle(idx)" class="diknas-page-container" style="color: black;">
+                    <div>
+                        <!-- Halaman 1: KOP & Identitas Lengkap Kurikulum Merdeka -->
+                        <template x-if="idx === 0">
+                            <div>
+                                <div class="text-center mb-4 border-b-4 border-double border-emerald-900 pb-2">
+                                    <div class="text-[9px] font-bold tracking-widest text-emerald-700 uppercase">Kurikulum Merdeka • Pendidikan Anak Usia Dini (Fase Fondasi)</div>
+                                    <h1 class="text-lg font-extrabold uppercase tracking-tight text-slate-900 mt-0.5">Laporan Pencapaian Perkembangan Peserta Didik</h1>
+                                    <h2 class="text-xs font-bold text-emerald-800">PG-TK AL-IMAM ISLAMIC SCHOOL</h2>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3 mb-4 text-[9.5px] bg-white/95 p-3 rounded-xl border border-slate-300 shadow-2xs">
+                                    <div class="space-y-1">
+                                        <p><span class="inline-block w-28 font-bold text-slate-700">Nama Peserta Didik</span>: <strong x-text="siswa.nama_lengkap || '-'"></strong></p>
+                                        <p><span class="inline-block w-28 font-bold text-slate-700">NIS / NISN</span>: <span x-text="(siswa.nis || '-') + (siswa.nisn ? ' / ' + siswa.nisn : '')"></span></p>
+                                        <p><span class="inline-block w-28 font-bold text-slate-700">Kelompok / Kelas</span>: <strong x-text="(siswa.kelas_id || '-') + (siswa.Nama_Kelas ? ' — ' + siswa.Nama_Kelas : '')"></strong></p>
+                                    </div>
+                                    <div class="space-y-1">
+                                        <p><span class="inline-block w-28 font-bold text-slate-700">Fase / Semester</span>: Fase Fondasi / Semester <span x-text="semester"></span></p>
+                                        <p><span class="inline-block w-28 font-bold text-slate-700">Tahun Pelajaran</span>: 2026 / 2027</p>
+                                        <p><span class="inline-block w-28 font-bold text-slate-700">Guru Wali Kelas</span>: <span x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id)"></span></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- Halaman 2..4: Header Ringkas -->
+                        <template x-if="idx > 0">
+                            <div class="flex justify-between items-center text-[8.5px] text-slate-600 border-b border-slate-300 pb-1.5 mb-3 bg-white/80 px-2 py-1 rounded">
+                                <div><strong class="text-slate-800">Rapor Kurikulum Merdeka (PG-TK Al-Imam)</strong></div>
+                                <div>Nama: <strong x-text="siswa.nama_lengkap"></strong> | Kelompok: <span x-text="(siswa.kelas_id || '-') + (siswa.Nama_Kelas ? ' ' + siswa.Nama_Kelas : '')"></span></div>
+                                <div>Semester <span x-text="semester"></span> • TP 2026/2027</div>
+                            </div>
+                        </template>
+
+                        <!-- Banner Elemen Resmi -->
+                        <div class="bg-emerald-900 text-white px-3.5 py-2 rounded-lg mb-3 flex items-center justify-between">
+                            <h3 class="font-extrabold text-[11px] tracking-wide uppercase" x-text="getDiknasElemenInfo(cat).title"></h3>
+                            <span class="text-[8.5px] font-bold bg-white/15 px-2 py-0.5 rounded uppercase">Kurikulum Merdeka</span>
+                        </div>
+
+                        <!-- Blok Tujuan Pembelajaran (HANYA Tujuan Pembelajaran tanpa Indikator Rincian / Tabel Checklist) -->
+                        <div class="bg-white/95 border border-slate-300 rounded-xl p-3 mb-3 space-y-2 shadow-2xs">
+                            <div class="border-b border-slate-200 pb-1.5">
+                                <div class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-800">Capaian Pembelajaran (CP):</div>
+                                <p class="text-[8.5px] text-slate-700 italic leading-snug mt-0.5" x-text="getDiknasElemenInfo(cat).cp"></p>
+                            </div>
+                            <div>
+                                <div class="text-[9px] font-extrabold uppercase tracking-wider text-slate-800 mb-1">Tujuan Pembelajaran (TP) yang Dikembangkan:</div>
+                                <div class="space-y-1.5">
+                                    <template x-for="(sub, sIdx) in getDiknasElemenInfo(cat).sub" :key="sub.lingkup + '_' + sIdx">
+                                        <div class="bg-slate-50/90 border border-slate-200 rounded-lg p-2">
+                                            <div class="text-[8.5px] font-extrabold text-emerald-900 uppercase" x-text="'• ' + sub.lingkup"></div>
+                                            <div class="text-[8px] text-slate-700 leading-snug mt-0.5"
+                                                 x-text="sub.tps.map((tp, ti) => (ti + 1) + '. ' + tp).join(' ')">
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Blok Full Deskripsi Multi-Paragraf (Hasil Generate dari Indikator Terpilih) -->
+                        <div class="bg-white/95 border border-slate-300 rounded-xl p-4 shadow-2xs space-y-3">
+                            <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                                <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-900">Deskripsi Capaian Perkembangan Peserta Didik</span>
+                                <span class="text-[8px] text-slate-500 font-semibold">Uraian Narasi Holistik Semester <span x-text="semester"></span></span>
+                            </div>
+
+                            <div class="flex gap-4 items-start">
+                                <div class="flex-1 text-[10px] leading-[1.65] text-justify text-slate-800 font-normal whitespace-pre-wrap font-sans"
+                                     x-text="diknasNarratives[cat]">
+                                </div>
+                                <div x-show="localPhotos[cat]" class="w-40 h-32 bg-slate-100 rounded-lg overflow-hidden border border-slate-300 flex-shrink-0">
+                                    <img :src="localPhotos[cat]" class="w-full h-full object-cover">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tambahan Resmi Halaman Terakhir Diknas: Mulok, Pertumbuhan, Kehadiran, Refleksi & TTD -->
+                        <template x-if="idx === 3">
+                            <div class="mt-3 space-y-2.5">
+                                <!-- Muatan Lokal -->
+                                <div class="bg-white/95 border border-slate-300 rounded-xl p-3">
+                                    <div class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-900 mb-1">Program Kekhasan &amp; Muatan Lokal (Diniyyah &amp; Bilingual)</div>
+                                    <p class="text-[9px] text-slate-700 leading-relaxed text-justify" x-text="diknasMeta.mulok"></p>
+                                </div>
+
+                                <!-- Pertumbuhan Fisik, Kehadiran & Refleksi Orang Tua -->
+                                <div class="grid grid-cols-3 gap-2.5 text-[8.5px]">
+                                    <div class="bg-white/95 border border-slate-300 rounded-xl p-2.5">
+                                        <div class="font-extrabold uppercase text-slate-800 border-b border-slate-200 pb-1 mb-1">Pertumbuhan Fisik</div>
+                                        <div class="flex justify-between"><span>Berat Badan</span><strong x-text="diknasMeta.berat || '-'"></strong></div>
+                                        <div class="flex justify-between"><span>Tinggi Badan</span><strong x-text="diknasMeta.tinggi || '-'"></strong></div>
+                                        <div class="flex justify-between"><span>Lingkar Kepala</span><strong x-text="diknasMeta.lingkar || '-'"></strong></div>
+                                    </div>
+                                    <div class="bg-white/95 border border-slate-300 rounded-xl p-2.5">
+                                        <div class="font-extrabold uppercase text-slate-800 border-b border-slate-200 pb-1 mb-1">Ketidakhadiran</div>
+                                        <div class="flex justify-between"><span>Sakit</span><strong><span x-text="diknasMeta.sakit || 0"></span> hari</strong></div>
+                                        <div class="flex justify-between"><span>Izin</span><strong><span x-text="diknasMeta.izin || 0"></span> hari</strong></div>
+                                        <div class="flex justify-between"><span>Tanpa Ket.</span><strong><span x-text="diknasMeta.alpha || 0"></span> hari</strong></div>
+                                    </div>
+                                    <div class="bg-white/95 border border-slate-300 rounded-xl p-2.5">
+                                        <div class="font-extrabold uppercase text-slate-800 border-b border-slate-200 pb-1 mb-1">Refleksi Orang Tua</div>
+                                        <p class="text-[8px] text-slate-600 italic leading-snug" x-text="diknasMeta.refleksi || '-'"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Footer Halaman Diknas (TTD 3 Kolom hanya di Halaman Terakhir) -->
+                    <div>
+                        <template x-if="idx === 3">
+                            <div class="grid grid-cols-3 gap-4 mt-4 pt-3 border-t border-slate-300 text-[9.5px] text-center bg-white/90 rounded-lg p-2">
+                                <div class="flex flex-col items-center">
+                                    <p class="leading-tight">Mengetahui,<br>Orang Tua / Wali Murid</p>
+                                    <div class="h-12 flex items-center justify-center my-1">
+                                        <template x-if="signatures && signatures.wali">
+                                            <img :src="signatures.wali" class="max-h-11 max-w-full object-contain">
+                                        </template>
+                                    </div>
+                                    <p class="font-bold underline">( .............................. )</p>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <p class="leading-tight">Mengetahui,<br>Kepala PG-TK Al-Imam</p>
+                                    <div class="h-12 flex items-center justify-center my-1">
+                                        <template x-if="signatures && signatures.kepsek">
+                                            <img :src="signatures.kepsek" class="max-h-11 max-w-full object-contain">
+                                        </template>
+                                    </div>
+                                    <p class="font-bold underline">( Kepala Sekolah PG-TK )</p>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <p class="leading-tight">Bogor, <span x-text="new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})"></span><br>Guru Wali Kelas</p>
+                                    <div class="h-12 flex items-center justify-center my-1">
+                                        <template x-if="signatures && signatures.guru">
+                                            <img :src="signatures.guru" class="max-h-11 max-w-full object-contain">
+                                        </template>
+                                    </div>
+                                    <p class="font-bold underline" x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id) || 'Ustadzah Wali Kelas'"></p>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Control Box Editor Diknas (No-Print) -->
+                <div x-show="!isParent" class="p-4 bg-white border border-indigo-200 rounded-xl shadow-sm no-print max-w-[210mm] mx-auto mb-10 mt-2 flex flex-col gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-indigo-900 uppercase tracking-wide">Editor Deskripsi Diknas Kurikulum Merdeka (<span x-text="cat"></span>)</span>
+                        <button type="button" @click="generateDiknasNarrative(cat)" :disabled="aiLoading['diknas_' + cat]"
+                            class="bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white text-xs px-3.5 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 shadow-sm cursor-pointer">
+                            <span x-show="!aiLoading['diknas_' + cat]">✨ Generate Deskripsi Full A4 (Dari Indikator)</span>
+                            <span x-show="aiLoading['diknas_' + cat]" class="animate-pulse">Menyusun Deskripsi...</span>
+                        </button>
+                    </div>
+
+                    <textarea x-model="diknasNarratives[cat]" @change="saveDiknasNarasi(cat)"
+                        class="w-full p-3 text-xs border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-gray-50/50 leading-relaxed"
+                        rows="8" placeholder="Deskripsi multi-paragraf Kurikulum Merdeka akan otomatis disusun dari hasil checklist indikator..."></textarea>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex-1">
+                            <label class="block text-xs text-gray-500 font-bold mb-1">Unggah / Ganti Foto Kegiatan:</label>
+                            <input type="file" @change="uploadPhoto($event, cat)" accept="image/*"
+                                class="w-full text-xs text-gray-500 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                        </div>
+                        <div class="flex-shrink-0" x-show="localPhotos[cat]">
+                            <button type="button" @click="localPhotos[cat] = ''; saveNarasi(cat);"
+                                class="bg-rose-50 text-rose-600 text-xs px-2.5 py-1 rounded-md font-bold hover:bg-rose-100 transition-colors border border-rose-100">
+                                Hapus Foto
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Data Tambahan Resmi Diknas pada halaman terakhir -->
+                    <template x-if="idx === 3">
+                        <div class="border-t border-slate-200 pt-3 mt-1 space-y-2.5 text-xs">
+                            <div class="font-bold text-slate-700">Data Pendukung Diknas (Muatan Lokal, Pertumbuhan, Absensi &amp; Refleksi):</div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Ringkasan Program Kekhasan / Muatan Lokal (Diniyyah &amp; Bilingual):</label>
+                                <textarea x-model="diknasMeta.mulok" @change="saveDiknasMeta()" rows="2" class="w-full p-2 border rounded-lg bg-slate-50 text-xs"></textarea>
+                            </div>
+                            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Berat</label>
+                                    <input type="text" x-model="diknasMeta.berat" @change="saveDiknasMeta()" class="w-full p-1.5 border rounded-lg text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Tinggi</label>
+                                    <input type="text" x-model="diknasMeta.tinggi" @change="saveDiknasMeta()" class="w-full p-1.5 border rounded-lg text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Lingkar K.</label>
+                                    <input type="text" x-model="diknasMeta.lingkar" @change="saveDiknasMeta()" class="w-full p-1.5 border rounded-lg text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Sakit (hr)</label>
+                                    <input type="number" x-model="diknasMeta.sakit" @change="saveDiknasMeta()" class="w-full p-1.5 border rounded-lg text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Izin (hr)</label>
+                                    <input type="number" x-model="diknasMeta.izin" @change="saveDiknasMeta()" class="w-full p-1.5 border rounded-lg text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500">Alpha (hr)</label>
+                                    <input type="number" x-model="diknasMeta.alpha" @change="saveDiknasMeta()" class="w-full p-1.5 border rounded-lg text-xs">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Refleksi Orang Tua / Wali:</label>
+                                <input type="text" x-model="diknasMeta.refleksi" @change="saveDiknasMeta()" class="w-full p-2 border rounded-lg bg-slate-50 text-xs">
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
         </template>
     </div>
 </div>
@@ -4360,6 +4627,82 @@
             });
         }
 
+        const DIKNAS_TP_BY_ELEMEN = {"Agama": {"title": "ELEMEN 1: NILAI AGAMA DAN BUDI PEKERTI", "cp": "Murid mengenal konsep Tuhan Yang Maha Esa, mengenal kebiasaan praktik ibadah agama atau kepercayaannya, menghargai diri, sesama manusia, dan alam sebagai bentuk Syukur terhadap Tuhan Yang Maha Esa", "sub": [{"lingkup": "Nilai Agama", "sub_elemen": "Murid percaya kepada Tuhan Yang Maha Esa. Mulai mengenal dan mempraktikkan ajaran pokok sesuai dengan agama dan kepercayaannya", "tps": ["Murid mengenal nama Tuhannya dan agama yang dianutnya.", "Murid mengenal Tuhan Yang Maha Esa melalui makhluk hidup dan alam ciptaan-Nya.", "Murid mengenal adanya Tuhan Yang Maha Esa melalui sifat-sifat-Nya.", "Murid menunjukkan ketertarikan dengan menirukan kegiatan ibadah yang dilakukan orang terdekatnya.", "Murid mengenal/ mengidentifikasi kegiatan ibadah sesuai agama dan kepercayaannya.", "Murid ikut serta dalam kegiatan ibadah sesuai agama dan kepercayaannya dengan bimbingan.", "Murid mempraktikkan kegiatan ibadah sesuai agama dan kepercayaannya"]}, {"lingkup": "Budi Pekerti", "sub_elemen": "Murid menghargai sesama manusia dengan berbagai perbedaannya dan mempraktikkan perilaku baik dan berakhlak mulia.", "tps": ["Murid mengetahui persamaan dan perbedaan ciri fisik dengan teman sebaya.", "Murid mengetahui persamaan dan perbedaan ciri non fisik antara diri dengan teman sebaya.", "Murid dapat berinteraksi dengan semua orang meskipun berbeda.", "Murid mengenal contoh perilaku baik.", "Murid mempraktikkan perilaku baik dengan bimbingan.", "Murid mempraktikkan perilaku baik secara mandiri dan konsisten."]}, {"lingkup": "Rasa Syukur terhadap Tuhan Yang Maha Esa", "sub_elemen": "Murid berpartisipasi aktif dalam menjaga kebersihan, kesehatan, dan keselamatan diri sebagai bentuk rasa sayang terhadap dirinya dan rasa syukur kepada Tuhan Yang Maha Esa; Murid menghargai alam dengan cara merawatnya dan menunjukkan rasa sayang terhadap makhluk hidup yang merupakan ciptaan Tuhan Yang Maha Esa;", "tps": ["Murid menyadari kondisi tubuhnya saat bersih dan kotor.", "Murid melakukan kegiatan bina diri dengan bantuan orang dewasa.", "Murid melakukan kegiatan bina diri secara mandiri.", "Murid berinisiatif membersihkan diri sendiri.", "Murid mengenali kebutuhan dasar diri.", "Murid menyampaikan kebutuhan dasar diri.", "Murid mengetahui cara memenuhi kebutuhan dasar diri.", "Murid menyampaikan cara menjaga kesehatan diri.", "Murid mengetahui makanan dan minuman sehat.", "Murid membedakan makanan dan minuman yang sehat dan tidak sehat.", "Murid memilih makanan dan minuman sehat untuk dikonsumsi.", "Murid terbiasa mengkonsumsi makanan dan minuman sehat.", "Murid memahami bahwa menjaga kesehatan diri adalah bentuk rasa syukur kepada Tuhan Yang Maha Esa.", "Murid mengetahui hal-hal yang dapat mengancam keselamatan diri.", "Murid mengetahui hal-hal yang mendukung keselamatan diri.", "Murid memahami tindakan yang mendukung keselamatan diri.", "Murid memahami bahwa menjaga keselamatan dirinya adalah bentuk rasa syukur kepada Tuhan Yang Maha Esa.", "Murid mengenal alam melalui interaksi dengan makhluk hidup di sekitarnya.", "Murid mengenal cara merawat alam sebagai bentuk rasa sayang terhadap ciptaan Tuhan.", "Murid mengenal dampak dari kerusakan alam serta memahami cara mencegahnya, sebagai bentuk rasa sayang terhadap ciptaan Tuhan."]}]}, "Jati Diri": {"title": "ELEMEN 2: JATI DIRI", "cp": "Murid mengenali identitas diri, mampu menggunakan fungsi gerak, memiliki kematangan emosi dan sosial untuk berkegiatan di lingkungan belajar.", "sub": [{"lingkup": "Identitas Diri", "sub_elemen": "Murid memahami identitas dirinya yang terbentuk oleh ragam minat, kebutuhan, karakteristik gender, agama, dan sosial budaya.", "tps": ["Murid mampu menyebutkan identitas diri terkait namanya.", "Murid mampu menyebutkan identitas diri terkait nama, umur dan alamat rumahnya.", "Murid mampu menyebutkan identitas diri terkait nama, umur, alamat, dan agamanya.", "Murid mampu menyebutkan identitas diri terkait nama, umur, alamat, agama dan suku/adatnya.", "Murid mampu menyampaikan dan memilih hal yang ia sukai.", "Murid mulai memahami kebiasaan tertentu dalam keluarga.", "Murid mulai memahami peran dan norma sosial yang berlaku dilingkungannya, mulai mengenali pakaian adat, budaya daerahnya.", "Murid mulai menginternalisasi nilai-nilai agama dan sosial yang diajarkan oleh keluarga dan lingkungan sekitarnya, serta mulai menunjukkan perilaku yang sesuai dengan nilai-nilai tersebut."]}, {"lingkup": "Sosial Emosional", "sub_elemen": "Murid mengenali, mengekspresikan, dan mengelola emosi diri, serta membangun hubungan sosial secara sehat.", "tps": ["Murid mengekspresikan emosi dengan berbagai cara tanpa mengaitkan dengan nama emosi tertentu.", "Murid membedakan ciri dari ragam emosi dasar menggunakan objek konkret.", "Murid mengidentifikasi nama emosi yang ia rasakan dari ekspresi dan respon tubuhnya.", "Murid mampu menunjukkan respon positif ketika ditenangkan oleh orang lain.", "Murid mengenali beberapa strategi untuk menenangkan diri.", "Murid memilih dan menggunakan strategi pengelolaan emosi yang diperkenalkan oleh guru.", "Murid mempraktikkan strategi pengelolaan emosi diri yang dapat diterima oleh lingkungannya, dengan tujuan menyelesaikan masalah.", "Murid mampu bermain berdampingan bersama teman (parallel play).", "Murid dapat bermain bersama 1-2 teman dengan bantuan guru.", "Murid dapat menerima ajakan dan ikut bermain bersama beberapa teman.", "Murid dapat menginisiasi permainan, meminta terlibat dalam permainan, atau mengajak teman bermain bersama.", "Murid dapat menyelesaikan konflik ketika bermain bersama dengan bantuan guru."]}, {"lingkup": "Sosial Emosional", "sub_elemen": "Murid mengenal dan memiliki perilaku positif terhadap identitas dan perannya sebagai bagian dari keluarga, sekolah, masyarakat, dan Murid Indonesia sehingga dapat menyesuaikan diri dengan lingkungan, aturan, dan norma yang berlaku.", "tps": ["Murid mengenali hal-hal yang disukai tentang dirinya", "Murid menunjukkan rasa bangga atas karya atau usahanya.", "Murid menerima keberadaaan dan keunikan dirinya.", "Murid menunjukkan keinginan untuk mencoba hal baru.", "Murid tidak mudah menyerah saat dihadapkan dengan tantangan.(gigih, sabar)", "Murid mengenal dirinya sebagai bagian dari kelompok (dalam keluarga atau di lingkungan sekolah).", "Murid menunjukkan rasa senang menjadi bagian dari kelompok (dalam keluarga atau di lingkungan sekolah).", "Murid memahami peran dirinya dan orang lain di lingkungan.", "Murid menjalankan peran dirinya di lingkungan.", "Murid mengenali rutinitas yang ada di sekolah.", "Murid dapat memahami aturan-aturan sederhana yang berlaku di sekolah.", "Murid menyepakati aturan di sekolah.", "Murid menjalankan aturan yang telah disepakati di sekolah."]}, {"lingkup": "Fisik Motorik", "sub_elemen": "Murid menggunakan fungsi gerak (motorik kasar, halus, dan taktil) untuk mengeksplorasi dan memanipulasi berbagai objek dan lingkungan sekitar sebagai bentuk pengembangan diri.", "tps": ["Murid bersedia berpartisipasi dalam aktivitas fisik yang melibatkan pergerakan otot besar (kaki, tangan, dan kepala).", "Murid melakukan aktivitas menggunakan objek yang melibatkan pergerakan otot besar (kaki, tangan, dan kepala).", "Murid menunjukkan kesadaran spasial dalam aktivitas yang melibatkan pergerakan otot besar (kaki, tangan, dan kepala).", "Murid menunjukkan kemampuan mengontrol pergerakan otot besar (kaki, tangan, dan kepala) dengan dan tanpa menggunakan objek.", "Murid dapat mengarahkan gerakan tangan dan jari sesuai dengan apa yang mereka lihat dan rencMuridan.", "Murid melakukan koordinasi mata dan tangan dengan mengarahkan tangan mereka untuk mencapai dan memanipulasi objek dengan bantuan penglihatan.", "Murid dapat mengarahkan gerakan tangan dan jari sesuai dengan apa yang mereka lihat dan rencMuridan.", "Murid melakukan koordinasi mata dan tangan dengan mengarahkan tangan mereka untuk mencapai dan memanipulasi objek dengan bantuan penglihatan.", "Murid bisa menjaga stabilitas tangan dan jari saat melakukan gerakan halus", "Murid mampu merasakan dan membedakan berbagai tekstur.", "Murid dapat mengidentifikasi tekstur tertentu ketika diminta.", "Murid mampu membedakan benda berdasarkan ukuran, bentuk, dan berat hanya dengan menggunakan sentuhan, tanpa melihatnya.", "Murid dapat mengelompokkan benda yang memiliki tekstur serupa setelah menyentuhnya.", "Murid dapat mengontrol kekuatan sentuhan sesuai kebutuhan."]}]}, "Literasi & STEAM": {"title": "ELEMEN 3: DASAR-DASAR LITERASI, MATEMATIKA, SAINS, TEKNOLOGI, REKAYASA, DAN SENI", "cp": "Murid memiliki kemampuan literasi dasar, matematika dasar, dan sains, mampu memanfaatkan teknologi dan rekayasa sederhana, serta menciptakan dan mengapresiasi karya seni.", "sub": [{"lingkup": "Literasi", "sub_elemen": "Murid mengenali dan memahami berbagai informasi, mengomunikasikan perasaan dan pikiran secara lisan, tulisan, atau menggunakan berbagai media serta membangun percakapan", "tps": ["Murid bersedia memberikan perhatian terhadap pesan yang disampaikan.", "Murid mengikuti instruksi sederhana dengan atau tanpa bantuan visual.", "Murid mengikuti rangkaian instruksi sederhana dengan atau tanpa bantuan visual.", "Murid menunjukkan ketertarikan terhadap pesan dari berbagai media.", "Murid menunjukkan pemahaman terhadap pesan yang disampaikan.", "Murid menyampaikan perasaan dan pikirannya menggunakan gestur.", "Murid menyampaikan perasaan dan pikirannya menggunakan kata maupun frasa sederhana.", "Murid menyampaikan perasaan dan pikirannya menggunakan kalimat sederhana.", "Murid menyampaikan pendapatnya dalam kata atau frasa dengan suara yang dapat didengar oleh lawan bicara.", "Murid mengekspresikan kebutuhan, perasaan, dan ide menggunakan kalimat sederhana.", "Murid bercakapcakap secara bergantian menggunakan kalimat yang lebih kompleks, menggunakan kata depan dan kata sambung yang lebih beragam.", "Murid bercakap-cakap secara bergantian dalam kelompok sosial dengan suara, sikap, gestur, dan ekspresi yang dapat diterima lingkungan."]}, {"lingkup": "Literasi", "sub_elemen": "Murid menunjukkan minat, kegemaran, dan berpartisipasi dalam kegiatan pramembaca dan pramenulis.", "tps": ["Murid menunjukkan minat terhadap gambar menggunakan gestur.", "Murid menunjukkan atensi yang lebih lama pada teks.", "Murid menunjukkan atensi yang lebih lama terhadap teks dan menyampaikan pendapat yang diambil dari pengalamannya.", "Murid menunjukkan minatnya melalui komentar, pertanyaan tentang teks menggunakan kosakata yang diingatnya dari bacaan.", "Murid memahami bahwa simbol memiliki makna dan mengomunikasikan pemahaman akan simbol-simbol yang dilihatnya.", "Murid menunjukkan minat pada bentuk-bentuk dan huruf-huruf, menamainya dan mengasosiasikan nama huruf dengan simbolnya.", "Murid mengenal bunyi huruf (fonetik) dan atau mulai merangkai beberapa bunyi huruf.", "Murid membaca kata-kata sederhana yang bermakna.", "Murid merespons pertanyaan terkait teks secara nonverbal melalui gestur, ekspresi, dan tindakan.", "Murid menceritakan isi teks secara verbal dengan bimbingan.", "Murid dapat menceritakan kembali isi teks secara runut menggunakan bantuan ilustrasi.", "Murid menunjukkan minat untuk menyampaikan ide-idenya menggunakan media tulis.", "Murid meniru bentuk/simbol menggunakan media tulis.", "Murid menuangkan pikiran dan/ atau perasaan dalam bentuk coretan untuk menyampaikan pesan.", "Murid membuat rangkaian bentuk sederhana yang bermakna bagi dirinya untuk menyampaikan pesan.", "Murid membuat simbol dan huruf yang bermakna bagi dirinya dan dapat dipahami orang lain.", "Murid mampu menuliskan rangkaian huruf dengan lebih baik untuk menyampaikan pesan."]}, {"lingkup": "Matematika", "sub_elemen": "Murid memiliki kemampuan menyatakan hubungan antar bilangan dengan berbagai cara (kesadaran bilangan), mengidentifikasi pola, mengenali bentuk dan karakteristik benda di sekitar yang dapat dibandingkan dan diukur, mengklasifikasi objek, dan kesadaran mengenai waktu melalui proses eksplorasi dan pengalaman langsung dengan benda-benda konkret di lingkungan.", "tps": ["Murid menyebutkan bilangan secara berurutan (membilang/rote counting).", "Murid membandingkan jumlah (banyak - sedikit) benda yang ada di sekitarnya tanpa membilang (subitasi).", "Murid menunjukkan pemahaman korespondensi satu ke satu menggunakan benda konkret.", "Murid memahami bilangan terakhir yang disebut menunjukkan jumlah benda yang dihitung.", "Murid memahami representasi bilangan dalam simbol yang berbeda (termasuk simbol angka).", "Murid memahami penjumlahan sebagai menggabungkan dan pengurangan sebagai memisahkan.", "Murid mulai melakukan penjumlahan atau pengurangan sederhana menggunakan alat bantu konkret.", "Murid melakukan penjumlahan atau pengurangan sederhana menggunakan alat bantu visual.", "Murid mengenali bentuk geometri sederhana dua dimensi (segitiga, lingkaran, dan persegi) dan tiga dimensi (kubus, bola, dan tabung) yang dilihat.", "Murid mengenali benda-benda sekitar yang memiliki persamaan bentuk dengan bentuk geometri sederhana secara visual.", "Murid menggabungkan bentuk geometri menjadi bentuk baru (tidak harus menjadi bentuk yang memiliki nama khusus).", "Murid menunjukkan jalur yang perlu dilalui untuk mencapai sebuah benda pada gambar.", "Murid menyebutkan posisi dari benda yang dilihat, dibandingkan benda lainnya (atas, bawah, belakang, samping, depan).", "Murid membedakan arah kiri dan kanan.", "Murid membedakan kiri dan kanan, dan dapat menentukan arah dan langkah yang dibutuhkan dari satu lokasi ke lokasi lain pada petak.", "Murid mengenal beberapa atribut pengukuran, seperti panjang, tinggi, dan berat, dan membandingkan mana yang \"sama\" atau \"berbeda,\" mana yang \"lebih ..\" atau \"kurang ...\"", "Murid membandingkan benda berdasarkan atribut secara langsung dan tidak langsung (menggunakan benda lain).", "Murid melakukan pengukuran dengan menggunakan satuan tidak baku untuk membandingkan atribut benda.", "Murid menggunakan bilangan untuk menyatakan ukuran atribut benda dengan satuan tidak baku.", "Murid mengenal konsep pagi, siang, dan malam hari.", "Murid mengenal hari ini, besok, dan kemarin.", "Murid membandingkan kegiatan yang membutuhkan waktu lebih lama atau lebih cepat.", "Murid mengenal istilah satuan waktu baku dengan alat bantuan visual.", "Murid mulai terbiasa menggunakan istilah satuan waktu baku dalam menjelaskan suatu informasi.", "Murid mengenali dan mencontoh pola berulang sederhana. (Contoh. merah - hijau - merah - hijau; A-B-A-B).", "Murid mengidentifikasi, melengkapi, mencontoh, dan melanjutkan pola sederhana. (Contoh. merah - ? - merah - hijau; Murid mampu menjawab hijau untuk melanjutkan pola sederhana).", "Murid mengembangkan pola secara mandiri.", "Murid mengamati dan mulai mampu menjelaskan pola bilangan.", "Murid menyortir dan menggolongkan benda berdasarkan satu atribut tertentu, dan menghitung ada berapa benda di masing-masing kategori.", "Murid menyortir ulang benda yang sudah disortir dengan atribut tertentu dengan menggunakan atribut baru.", "Murid mengumpulkan dan mengelompokkan data dan menginterpretasi (mengambil kesimpulan) dari data."]}, {"lingkup": "Sains", "sub_elemen": "Murid mampu menyebutkan alasan, pilihan atau keputusannya, mampu memecahkan masalah sederhana, serta mengetahui hubungan sebab akibat dari suatu kondisi atau situasi yang dipengaruhi oleh hukum alam; Murid menunjukkan rasa ingin tahu melalui observasi, eksplorasi, dan eksperimen dengan menggunakan lingkungan sekitar dan media sebagai sumber belajar untuk mendapatkan gagasan mengenai fenomena alam dan social.", "tps": ["Murid mengeksplorasi peristiwa terkait alam di lingkungan sekitarnya.", "Murid mengenal contoh-contoh sederhana hubungan sebab akibat dari peristiwa alam di sekitarnya.", "Murid menyelesaikan masalah sederhana menggunakan informasi terkait peristiwa alam yang sudah dipelajari.", "Murid mengomunikasikan alasan dari pilihan atau keputusannya dengan berbagai cara.", "Murid menunjukkan ketertarikan akan objek, fenomena alam, atau fenomena sosial melalui pengamatannya.", "Murid menunjukkan ketertarikan akan objek, fenomena alam, atau fenomena sosial melalui pengamatan dan eksplorasi dalam waktu yang berkelanjutan.", "Murid terlibat aktif dalam kegiatan eksplorasi, eksperimen, atau penelitian akan objek, fenomena alam, atau fenomena sosial dalam waktu berkelanjutan.", "Murid mengomunikasikan pengetahuan yang didapat dari kegiatan yang dilakukan melalui berbagai media."]}, {"lingkup": "Teknologi Rekayasa", "sub_elemen": "Murid menunjukkan kemampuan awal menggunakan dan merekayasa teknologi serta untuk mencari informasi, gagasan, dan keterampilan secara aman dan bertanggung jawab", "tps": ["Murid mengenal beberapa teknologi sederhana dalam kehidupan sehari-hari.", "Murid menggunakan berbagai teknologi sederhana sehari-hari sesuai fungsinya.", "Murid mengenal beberapa teknologi untuk mencari informasi, gagasan, dan keterampilan.", "Murid menggunakan teknologi secara aman dan bertanggungjawab, baik secara mandiri, maupun dalam kelompok.", "Murid melakukan metode coba ralat (trial-error) untuk memecahkan masalah sederhana dengan bimbingan.", "Murid menggunakan alat dan bahan yang tersedia di sekitarnya untuk memecahkan masalah sederhana.", "Murid berbagi strategi pemecahan masalah dengan merekayasa teknologi kepada atau bersama orang lain."]}, {"lingkup": "Seni", "sub_elemen": "Murid mengeksplorasi berbagai proses seni, mengekspresikannya, serta mengapresiasi karya seni", "tps": ["Murid menikmati mengeksplorasi berbagai media seni (visual, drama dan digital).", "Murid mengungkapkan pikiran dan perasaannya melalui berbagai media seni (visual, drama, dan digital).", "Murid mengungkapkan pikiran dan perasaannya menggunakan lebih dari 1 jenis media seni dan atau teknik.", "Murid mengomunikasikan karya seni yang dibuat kepada orang lain."]}]}, "Kokurikuler": {"title": "KOKURIKULER / DIMENSI PROFIL LULUSAN", "cp": "Murid mengembangkan delapan dimensi profil lulusan melalui pembelajaran kokurikuler terpadu yang berkesadaran, bermakna, dan menggembirakan.", "sub": [{"lingkup": "Dimensi Profil Lulusan", "sub_elemen": "Delapan Dimensi Profil Lulusan Fase Fondasi", "tps": ["Keimanan dan Ketaqwaan terhadap Tuhan Yang Maha Esa dalam pembiasaan adab serta syukur sehari-hari.", "Kewarganegaraan: mengenal identitas diri, keluarga, toleransi, dan kepedulian terhadap lingkungan.", "Penalaran Kritis: menunjukkan rasa ingin tahu, bertanya, dan memecahkan masalah sederhana.", "Kreatifitas: menghasilkan gagasan dan karya orisinal melalui berbagai media bermain.", "Kolaborasi: bekerja sama, berbagi peran, dan bersikap empatik saat berkegiatan bersama teman.", "Kemandirian: mengurus kebutuhan diri serta bertanggung jawab atas tugas yang dimulai.", "Kesehatan: menjaga kebersihan, keamanan diri, keseimbangan gerak, dan kebiasaan hidup sehat.", "Komunikasi: menyimak dan menyampaikan pikiran serta perasaan secara santun dan jelas."]}]}};
+
+        window.buildDiknasFullNarrative = function(payload) {
+            const nama = (payload && payload.nama) ? String(payload.nama).trim() : 'Ananda';
+            const cat = (payload && payload.cat) ? String(payload.cat).trim() : '';
+            const elemen = (payload && payload.elemen) ? String(payload.elemen).trim() : (cat || 'Perkembangan');
+            const sem = (payload && payload.semester) ? String(payload.semester) : '1';
+            const kelas = (payload && payload.kelas) ? String(payload.kelas) : 'PG-TK';
+            const wali = (payload && payload.wali) ? String(payload.wali) : 'Guru Kelas';
+            const list = Array.isArray(payload && payload.list_iktp) ? payload.list_iktp : [];
+            const tpInfo = (typeof DIKNAS_TP_BY_ELEMEN !== 'undefined' && DIKNAS_TP_BY_ELEMEN[cat]) ? DIKNAS_TP_BY_ELEMEN[cat] : null;
+            const cpText = tpInfo && tpInfo.cp ? tpInfo.cp.trim().replace(/\.$/, '') : '';
+            const subNames = tpInfo && Array.isArray(tpInfo.sub) ? tpInfo.sub.map(s => s.lingkup).filter(Boolean) : [];
+
+            const cleanPhrase = (txt) => {
+                let s = String(txt || '').trim().replace(/^\d+[\.\)]\s*/, '').replace(/\.$/, '').trim();
+                if (!s) return '';
+                return s.charAt(0).toLowerCase() + s.slice(1);
+            };
+            const joinNatural = (arr) => {
+                if (!arr || arr.length === 0) return '';
+                if (arr.length === 1) return arr[0];
+                if (arr.length === 2) return arr[0] + ' serta ' + arr[1];
+                return arr.slice(0, -1).join(', ') + ', dan ' + arr[arr.length - 1];
+            };
+
+            const bsb = list.filter(i => i.nilai === 'BSB' || i.nilai === 'E').map(i => cleanPhrase(i.indikator)).filter(Boolean);
+            const bsh = list.filter(i => i.nilai === 'BSH' || i.nilai === 'G').map(i => cleanPhrase(i.indikator)).filter(Boolean);
+            const mb = list.filter(i => i.nilai === 'MB' || i.nilai === 'NI').map(i => cleanPhrase(i.indikator)).filter(Boolean);
+            const bb = list.filter(i => i.nilai === 'BB').map(i => cleanPhrase(i.indikator)).filter(Boolean);
+            const needSupport = [...mb, ...bb];
+
+            const p1 = `Alhamdulillah, sepanjang Semester ${sem} Tahun Pelajaran 2026/2027 di kelas ${kelas} (Fase Fondasi), Ananda ${nama} menunjukkan perkembangan capaian pembelajaran yang sangat menggembirakan pada elemen ${elemen}. ${cpText ? 'Mengacu pada capaian pembelajaran yakni ' + cpText.charAt(0).toLowerCase() + cpText.slice(1) + ', ' : ''}Ananda mengikuti setiap rangkaian kegiatan pembelajaran terpadu dengan penuh semangat, keceriaan, serta keterlibatan aktif bersama teman sebaya di bawah bimbingan ${wali}.${subNames.length > 0 ? ' Lingkup perkembangan yang diobservasi meliputi aspek ' + joinNatural(subNames) + '.' : ''}`;
+
+            let p2 = '';
+            if (bsb.length > 0) {
+                const topA = bsb.slice(0, 4);
+                const topB = bsb.slice(4, 9);
+                p2 = `Pada tingkat capaian Berkembang Sangat Baik (BSB), Ananda ${nama} tampil sangat menonjol, konsisten, dan mandiri dalam menguasai kompetensi inti elemen ini. Teramati secara nyata melalui kesehariannya di kelas, Ananda mampu ${joinNatural(topA)}.`;
+                if (topB.length > 0) {
+                    p2 += ` Kemampuan unggul tersebut juga tercermin pada berbagai aktivitas pembelajaran bermakna ketika Ananda dapat ${joinNatural(topB)}, sehingga kerap menjadi teladan positif bagi rekan-rekan sekelasnya.`;
+                } else {
+                    p2 += ` Sikap percaya diri, inisiatif positif, serta ketekunan yang ditunjukkan Ananda selama berkegiatan memberikan kontribusi nyata bagi suasana belajar yang aktif dan menyenangkan.`;
+                }
+            } else {
+                const fallbackTop = bsh.slice(0, 4);
+                p2 = `Dalam pelaksanaan pembelajaran sehari-hari, Ananda ${nama} menunjukkan kemajuan yang stabil dan adaptif dalam mengikuti tujuan pembelajaran yang ditetapkan. Ananda mulai menunjukkan kemandirian serta ketelitian yang baik ${fallbackTop.length > 0 ? 'terutama saat ' + joinNatural(fallbackTop) : 'dalam kegiatan rutin kelas dan interaksi bersama teman'}, sekaligus aktif merespons pertanyaan dan instruksi yang diberikan oleh guru.`;
+            }
+
+            let p3 = '';
+            if (bsh.length > 0) {
+                const midA = bsh.slice(0, 4);
+                const midB = bsh.slice(4, 9);
+                p3 = `Sementara itu, pada capaian Berkembang Sesuai Harapan (BSH), Ananda menunjukkan kematangan perilaku dan keterampilan yang selaras dengan tahapan usianya. Dalam berbagai proyek dan permainan edukatif, Ananda secara baik telah mampu ${joinNatural(midA)}.`;
+                if (midB.length > 0) {
+                    p3 += ` Di samping itu, Ananda juga konsisten memperlihatkan perkembangan positif saat ${joinNatural(midB)} dengan sikap antusias, tertib, dan kooperatif selama proses belajar berlangsung.`;
+                } else {
+                    p3 += ` Perkembangan ini menunjukkan bahwa fondasi kompetensi dasar Ananda telah terbentuk dengan baik dan siap diperkaya ke level pemahaman berikutnya.`;
+                }
+            } else {
+                p3 = `Secara keseluruhan dalam aktivitas harian kelas, Ananda berpartisipasi aktif dalam kegiatan pembiasaan, bermain kolaboratif, serta eksplorasi media belajar di sentra. Ananda mampu mengikuti alur kegiatan dengan bimbingan terarah, berkomunikasi dengan sopan, serta berusaha menyelesaikan setiap aktivitas yang dimulai dengan penuh kegembiraan.`;
+            }
+
+            let p4 = '';
+            if (needSupport.length > 0) {
+                const supSample = needSupport.slice(0, 5);
+                p4 = `Adapun beberapa aspek yang saat ini berada pada tahap pembiasaan dan memerlukan penguatan lanjutan agar berkembang semakin optimal meliputi kemampuan untuk ${joinNatural(supSample)}. Untuk mendukung kemajuan Ananda pada area tersebut, guru di sekolah memberikan pendampingan bertahap melalui pendekatan bermain yang menyenangkan, pengulangan pembiasaan positif, serta keteladanan langsung. Sinergi Ayah dan Bunda di rumah melalui ajakan bercerita santai, pembiasaan mandiri dalam aktivitas harian, serta apresiasi tulus atas setiap usaha kecil Ananda akan sangat membantu menumbuhkan kepercayaan diri Ananda.`;
+            } else {
+                p4 = `Untuk terus memelihara dan memperluas potensi yang telah dimiliki Ananda pada elemen ${elemen}, sekolah merancang kegiatan pengayaan kontekstual yang menantang rasa ingin tahu serta daya pikir kritisnya. Ayah dan Bunda di rumah dapat terus mendampingi melalui diskusi hangat seputar kegiatan harian Ananda, membiasakan kemandirian serta tanggung jawab ringan di rumah, dan memberikan ruang eksplorasi kreatif yang aman agar tumbuh kembang Ananda senantiasa optimal.`;
+            }
+
+            const p5 = `Sebagai penutup pada elemen ${elemen}, seluruh tujuan pembelajaran Fase Fondasi di Semester ${sem} ini telah diupayakan dan diikuti oleh Ananda ${nama} dengan capaian yang membanggakan. Dengan dukungan hangat dari keluarga dan lingkungan sekolah yang kondusif, InsyaAllah Ananda semakin siap melangkah pada tahap perkembangan berikutnya sebagai pembelajar sepanjang hayat yang berakhlak mulia, ceria, dan mandiri.`;
+
+            return [p1, p2, p3, p4, p5].join('\n\n');
+        };
+
         function handleGASApi(action, data) {
             let siswas = (typeof SEED_SISWAS !== 'undefined') ? SEED_SISWAS : [];
             try {
@@ -4497,11 +4840,18 @@
                     }
                 } catch(e) {}
 
+                let savedDiknasNarasi = [];
+                try {
+                    const storedDiknas = localStorage.getItem(`alimam_narasi_diknas_${nis}_${sem}`);
+                    if (storedDiknas) savedDiknasNarasi = JSON.parse(storedDiknas);
+                } catch(e) {}
+
                 return {
                     status: true,
                     data: {
                         observasi: [],
                         narasi: savedNarasi,
+                        diknasNarasi: savedDiknasNarasi,
                         iktp: allIktp,
                         checklist: savedChecklist
                     }
@@ -4512,9 +4862,12 @@
                 const nis = String(data.nis || '').trim();
                 const sem = String(data.semester || '1').trim();
                 const elemen = data.elemen;
+                const storageKey = data.mode === 'diknas'
+                    ? `alimam_narasi_diknas_${nis}_${sem}`
+                    : `alimam_narasi_${nis}_${sem}`;
                 let currentNarasi = [];
                 try {
-                    const stored = localStorage.getItem(`alimam_narasi_${nis}_${sem}`);
+                    const stored = localStorage.getItem(storageKey);
                     if (stored) currentNarasi = JSON.parse(stored);
                 } catch(e) {}
                 
@@ -4529,7 +4882,7 @@
                         foto_url: data.foto_url || ''
                     });
                 }
-                localStorage.setItem(`alimam_narasi_${nis}_${sem}`, JSON.stringify(currentNarasi));
+                localStorage.setItem(storageKey, JSON.stringify(currentNarasi));
                 return { status: true, message: 'Narasi berhasil disimpan' };
             }
 
@@ -4538,6 +4891,12 @@
             }
 
             if (action === 'genAI') {
+                if (data && data.mode === 'diknas' && typeof window.buildDiknasFullNarrative === 'function') {
+                    return {
+                        status: true,
+                        data: window.buildDiknasFullNarrative(data)
+                    };
+                }
                 const nama = data.nama || 'Ananda';
                 const elemen = data.elemen || 'Perkembangan';
                 return {
@@ -4970,6 +5329,10 @@
                 localNarratives: {},
                 localPhotos: {},
                 aiLoading: {},
+                reportVersion: 'wali',
+                diknasCategories: ['Agama', 'Jati Diri', 'Literasi & STEAM', 'Kokurikuler'],
+                diknasNarratives: {},
+                diknasMeta: { berat: '', tinggi: '', lingkar: '', sakit: 0, izin: 0, alpha: 0, mulok: '', refleksi: '' },
 
                 bgImages: [
                     'https://lh3.googleusercontent.com/d/1aeMhaJhIsROMLVZ-gu09P2FuGlwITGC2',
@@ -5005,11 +5368,12 @@
                         }
 
                         google.script.run.withSuccessHandler(rep => {
-                            this.dataRapor = rep.data || { narasi: [], checklist: [] };
+                            this.dataRapor = rep.data || { narasi: [], diknasNarasi: [], checklist: [] };
 
                             this.localNarratives = {};
                             this.localPhotos = {};
                             this.aiLoading = {};
+                            this.diknasNarratives = {};
 
                             ['Agama', 'Jati Diri', 'Literasi & STEAM', 'Kokurikuler', 'Diniyah', 'English', 'Math', 'Science'].forEach(cat => {
                                 const fullLabel = this.getCategoryFullLabel(cat);
@@ -5019,10 +5383,138 @@
                                 this.aiLoading[cat] = false;
                             });
 
+                            this.loadDiknasMeta();
+                            this.diknasCategories.forEach(cat => {
+                                const fullLabel = this.getCategoryFullLabel(cat);
+                                const existingDiknas = (this.dataRapor.diknasNarasi || []).find(n => n.elemen === fullLabel);
+                                if (existingDiknas && existingDiknas.teks_narasi) {
+                                    this.diknasNarratives[cat] = existingDiknas.teks_narasi;
+                                } else {
+                                    this.diknasNarratives[cat] = this.composeDiknasNarrative(cat);
+                                }
+                                this.aiLoading['diknas_' + cat] = false;
+                            });
+
                             this.reportReady = true;
                             this.loading = false;
                         }).apiCall('getReportTK', JSON.stringify({ nis: this.searchNis, semester: this.semester }));
                     }).apiCall('getSiswa');
+                },
+
+                switchToDiknas() {
+                    this.reportVersion = 'diknas';
+                    if (this.reportReady) {
+                        this.diknasCategories.forEach(cat => {
+                            if (!this.diknasNarratives[cat]) {
+                                this.diknasNarratives[cat] = this.composeDiknasNarrative(cat);
+                            }
+                        });
+                    }
+                },
+
+                getDiknasElemenInfo(cat) {
+                    if (typeof DIKNAS_TP_BY_ELEMEN !== 'undefined' && DIKNAS_TP_BY_ELEMEN[cat]) {
+                        return DIKNAS_TP_BY_ELEMEN[cat];
+                    }
+                    return { title: this.getCategoryTitle(cat), cp: '', sub: [] };
+                },
+
+                composeDiknasNarrative(cat) {
+                    const listIndicators = this.getIndicatorsFor(cat);
+                    const listRatings = listIndicators.map(i => ({
+                        indikator: i.indikator || i.id_iktp,
+                        nilai: this.getRating(i.id_iktp) || 'BSH'
+                    }));
+                    if (typeof window.buildDiknasFullNarrative === 'function') {
+                        return window.buildDiknasFullNarrative({
+                            nama: this.siswa.nama_lengkap || 'Ananda',
+                            kelas: (this.siswa.kelas_id || 'PG-TK') + (this.siswa.Nama_Kelas ? ' (' + this.siswa.Nama_Kelas + ')' : ''),
+                            wali: this.siswa.wali_kelas || this.getAssignedWali(this.siswa.kelas_id),
+                            semester: this.semester,
+                            cat: cat,
+                            elemen: this.getCategoryFullLabel(cat),
+                            list_iktp: listRatings
+                        });
+                    }
+                    return '';
+                },
+
+                generateDiknasNarrative(cat) {
+                    this.aiLoading['diknas_' + cat] = true;
+                    const listIndicators = this.getIndicatorsFor(cat);
+                    const listRatings = listIndicators.map(i => ({
+                        indikator: i.indikator || i.id_iktp,
+                        nilai: this.getRating(i.id_iktp) || 'BSH'
+                    }));
+                    google.script.run.withSuccessHandler(res => {
+                        this.aiLoading['diknas_' + cat] = false;
+                        if (res && res.status && res.data) {
+                            this.diknasNarratives[cat] = res.data;
+                            this.saveDiknasNarasi(cat);
+                        } else {
+                            this.diknasNarratives[cat] = this.composeDiknasNarrative(cat);
+                            this.saveDiknasNarasi(cat);
+                        }
+                    }).apiCall('genAI', JSON.stringify({
+                        mode: 'diknas',
+                        cat: cat,
+                        nama: this.siswa.nama_lengkap,
+                        kelas: (this.siswa.kelas_id || 'PG-TK') + (this.siswa.Nama_Kelas ? ' (' + this.siswa.Nama_Kelas + ')' : ''),
+                        wali: this.siswa.wali_kelas || this.getAssignedWali(this.siswa.kelas_id),
+                        semester: this.semester,
+                        gender: this.siswa.jenis_kelamin,
+                        elemen: this.getCategoryFullLabel(cat),
+                        list_iktp: listRatings
+                    }));
+                },
+
+                generateAllDiknasNarratives() {
+                    if (!this.reportReady) return;
+                    this.diknasCategories.forEach(cat => this.generateDiknasNarrative(cat));
+                    if (typeof showToast === 'function') showToast('✨ Seluruh deskripsi Full A4 Diknas berhasil disusun dari rincian indikator!');
+                },
+
+                saveDiknasNarasi(cat) {
+                    google.script.run.withSuccessHandler(() => {}).apiCall('saveTK', JSON.stringify({
+                        mode: 'diknas',
+                        nis: this.searchNis,
+                        semester: this.semester,
+                        elemen: this.getCategoryFullLabel(cat),
+                        teks_narasi: this.diknasNarratives[cat],
+                        foto_url: this.localPhotos[cat] || ''
+                    }));
+                },
+
+                loadDiknasMeta() {
+                    const nis = String(this.searchNis || '').trim();
+                    const sem = String(this.semester || '1').trim();
+                    try {
+                        const saved = localStorage.getItem(`alimam_diknas_meta_${nis}_${sem}`);
+                        if (saved) {
+                            this.diknasMeta = JSON.parse(saved);
+                            return;
+                        }
+                    } catch(e) {}
+                    const s = this.siswa || {};
+                    const nama = s.nama_lengkap || 'Ananda';
+                    this.diknasMeta = {
+                        berat: s.berat || '16.5 kg',
+                        tinggi: s.tinggi || '104 cm',
+                        lingkar: s.lingkar_kepala || '49 cm',
+                        sakit: 0,
+                        izin: 0,
+                        alpha: 0,
+                        mulok: `Pada program kekhasan sekolah (Diniyyah & Bilingual), Ananda ${nama} aktif mengikuti pembiasaan hafalan doa sehari-hari, surat-surat pendek Juz 'Amma, adab Islami, serta pengenalan kosakata dasar Bahasa Inggris, Matematika konkret, dan Sains sederhana dengan antusias.`,
+                        refleksi: s.parentFeedback || 'Alhamdulillah, kami melihat perkembangan positif pada kemandirian, adab, dan semangat belajar ananda di rumah.'
+                    };
+                },
+
+                saveDiknasMeta() {
+                    const nis = String(this.searchNis || '').trim();
+                    const sem = String(this.semester || '1').trim();
+                    try {
+                        localStorage.setItem(`alimam_diknas_meta_${nis}_${sem}`, JSON.stringify(this.diknasMeta));
+                    } catch(e) {}
                 },
 
                 generateAINarrative(cat) {

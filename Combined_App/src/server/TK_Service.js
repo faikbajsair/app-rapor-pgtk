@@ -55,18 +55,19 @@ const TK_Service = {
     },
 
     saveNarasi: function (data) {
-        // data: { nis, semester, elemen, teks_narasi, foto_url }
+        // data: { nis, semester, elemen, teks_narasi, foto_url, mode }
         const ss = getSpreadsheet();
         const sheet = ss.getSheetByName(CONFIG.SHEET_NAME.TK_NARASI);
         const rows = sheet.getDataRange().getValues();
-        const idNarasi = `${data.nis}_${data.semester}_${data.elemen.replace(/\s+/g, '_')}`;
+        const elemenKey = data.mode === 'diknas' ? `[DIKNAS] ${data.elemen}` : data.elemen;
+        const idNarasi = `${data.nis}_${data.semester}_${elemenKey.replace(/\s+/g, '_')}`;
 
         let targetRow = -1;
         for (let i = 1; i < rows.length; i++) {
             if (rows[i][0] === idNarasi) { targetRow = i + 1; break; }
         }
 
-        const rowData = [idNarasi, data.nis, data.semester, data.elemen, data.teks_narasi, data.foto_url];
+        const rowData = [idNarasi, data.nis, data.semester, elemenKey, data.teks_narasi, data.foto_url];
         if (targetRow !== -1) {
             sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData]);
         } else {
@@ -126,9 +127,13 @@ const TK_Service = {
         const sheetO = ss.getSheetByName(CONFIG.SHEET_NAME.TK_OBSERVASI);
         const obs = Utils.sheetParamsToObjects(sheetO.getDataRange().getValues()).filter(o => String(o.nis).trim() === String(nis).trim());
 
-        // 2. Get Narasi
+        // 2. Get Narasi (Wali Murid & Diknas terpisah via prefix [DIKNAS])
         const sheetN = ss.getSheetByName(CONFIG.SHEET_NAME.TK_NARASI);
-        const narasi = Utils.sheetParamsToObjects(sheetN.getDataRange().getValues()).filter(n => String(n.nis).trim() === String(nis).trim() && String(n.semester).trim() === String(sem).trim());
+        const rawNarasi = Utils.sheetParamsToObjects(sheetN.getDataRange().getValues()).filter(n => String(n.nis).trim() === String(nis).trim() && String(n.semester).trim() === String(sem).trim());
+        const narasi = rawNarasi.filter(n => !String(n.elemen || '').startsWith('[DIKNAS] '));
+        const diknasNarasi = rawNarasi
+            .filter(n => String(n.elemen || '').startsWith('[DIKNAS] '))
+            .map(n => Object.assign({}, n, { elemen: String(n.elemen || '').replace(/^\[DIKNAS\]\s*/, '') }));
 
         // 3. Get IKTP info for lookup
         const iktp = this.getIKTP();
@@ -139,6 +144,7 @@ const TK_Service = {
         return {
             observasi: obs,
             narasi: narasi,
+            diknasNarasi: diknasNarasi,
             iktp: iktp,
             checklist: checklist
         };
