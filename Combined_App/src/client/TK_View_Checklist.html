@@ -35,9 +35,9 @@
 
             <div>
                 <label class="block text-sm font-bold text-gray-700 mb-2">Semester</label>
-                <select x-model="semester" @change="loadRatings()" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50">
-                    <option value="1">Semester 1 (Satu)</option>
-                    <option value="2">Semester 2 (Dua)</option>
+                <select x-model="semester" @change="onSemesterChange()" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50 font-semibold text-slate-800">
+                    <option value="1">Semester 1 (Putih + Oranye)</option>
+                    <option value="2">Semester 2 (Putih + Oranye + Tambahan Kuning)</option>
                 </select>
             </div>
 
@@ -59,14 +59,19 @@
 
     <!-- Rating Grid / Indicators Panel -->
     <div x-show="selectedNis && category" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 min-h-[300px]" x-cloak>
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-6 pb-4 border-b border-gray-100">
-            <h4 class="text-lg font-bold text-gray-800" x-text="'Indikator Perkembangan - ' + getCategoryLabel()"></h4>
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-4 pb-4 border-b border-gray-100">
+            <div>
+                <h4 class="text-lg font-bold text-gray-800" x-text="'Indikator Perkembangan - ' + getCategoryLabel()"></h4>
+                <p class="text-[11px] mt-1 font-semibold"
+                   :class="String(semester) === '1' ? 'text-amber-700' : 'text-emerald-700'"
+                   x-text="semesterFilterSummary"></p>
+            </div>
             <div class="flex flex-wrap items-center gap-2">
                 <select x-model="filterHighlight" class="p-1.5 border border-amber-300 rounded-lg text-xs bg-amber-50 font-bold text-amber-900 outline-none">
-                    <option value="all">Semua Indikator</option>
-                    <option value="priority">⭐ Hanya Prioritas Stabilo (Smt 1 &amp; 2)</option>
-                    <option value="orange">🟠 Stabilo Oranye (Smt 1)</option>
-                    <option value="yellow">🟡 Stabilo Kuning (Smt 2)</option>
+                    <option value="all" x-text="String(semester) === '1' ? 'Semua Aktif Smt 1 (Putih + Oranye)' : 'Semua Aktif Smt 2 (Putih + Oranye + Kuning)'"></option>
+                    <option value="orange">🟠 Stabilo Oranye (Aktif Smt 1 &amp; 2)</option>
+                    <option value="white">⚪ Tanpa Stabilo / Putih (Aktif Smt 1 &amp; 2)</option>
+                    <option value="yellow" x-show="String(semester) === '2'">🟡 Stabilo Kuning (Tambahan Smt 2)</option>
                 </select>
                 <div class="text-xs text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg font-semibold">
                     Skala Penilaian: <span x-text="isEnglishMathScience() ? 'NI, G, E' : 'BB, MB, BSH, BSB'"></span>
@@ -106,8 +111,8 @@
                                 <td class="p-4">
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="font-bold text-gray-800 text-sm" x-text="item.indikator || item.id_iktp"></span>
-                                        <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">🟠 Smt 1 • Prioritas</span>
-                                        <span x-show="getHighlightType(item.id_iktp) === 'yellow'" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-yellow-100 text-yellow-800 border border-yellow-300">🟡 Smt 2 • Prioritas</span>
+                                        <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">🟠 Smt 1 &amp; 2</span>
+                                        <span x-show="getHighlightType(item.id_iktp) === 'yellow'" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-yellow-100 text-yellow-800 border border-yellow-300">🟡 Tambahan Smt 2</span>
                                     </div>
                                     <div class="text-xs text-gray-400 mt-1" x-text="item.tujuan_pembelajaran || ''"></div>
                                 </td>
@@ -307,16 +312,48 @@
                 return (typeof window.getIktpHighlight === 'function') ? window.getIktpHighlight(idIktp) : '';
             },
 
-            get filteredIndicators() {
+            isIndicatorActiveForSemester(idIktp) {
+                const hl = this.getHighlightType(idIktp);
+                if (String(this.semester) === '1') {
+                    return hl !== 'yellow';
+                }
+                return true;
+            },
+
+            onSemesterChange() {
+                if (String(this.semester) === '1' && this.filterHighlight === 'yellow') {
+                    this.filterHighlight = 'all';
+                }
+                this.loadRatings();
+            },
+
+            get classIndicators() {
                 const sClass = this.getStudentClass();
                 return (this.listIndicators || []).filter(i => {
-                    if (sClass) {
-                        const itemKelas = i.kelas || i.tujuan_pembelajaran || '';
-                        if (itemKelas && itemKelas.trim() !== '' && !sClass.toUpperCase().includes(itemKelas.toUpperCase())) return false;
-                    }
+                    if (!sClass) return true;
+                    const itemKelas = i.kelas || i.tujuan_pembelajaran || '';
+                    return !itemKelas || itemKelas.trim() === '' || sClass.toUpperCase().includes(itemKelas.toUpperCase());
+                });
+            },
+
+            get semesterFilterSummary() {
+                const base = this.classIndicators;
+                const yellowCount = base.filter(i => this.getHighlightType(i.id_iktp) === 'yellow').length;
+                const orangeCount = base.filter(i => this.getHighlightType(i.id_iktp) === 'orange').length;
+                const whiteCount = base.length - yellowCount - orangeCount;
+                if (String(this.semester) === '1') {
+                    return `Semester 1: ${whiteCount + orangeCount} indikator aktif (${whiteCount} Putih + ${orangeCount} 🟠 Oranye)` + (yellowCount > 0 ? ` • ${yellowCount} indikator 🟡 Kuning baru ditambahkan di Semester 2.` : '.');
+                }
+                return `Semester 2: ${base.length} indikator aktif (${whiteCount} Putih + ${orangeCount} 🟠 Oranye` + (yellowCount > 0 ? ` + ${yellowCount} 🟡 Tambahan Smt 2).` : ').');
+            },
+
+            get filteredIndicators() {
+                return this.classIndicators.filter(i => {
+                    if (!this.isIndicatorActiveForSemester(i.id_iktp)) return false;
                     if (this.filterHighlight !== 'all') {
                         const hl = this.getHighlightType(i.id_iktp);
                         if (this.filterHighlight === 'priority' && !hl) return false;
+                        if (this.filterHighlight === 'white' && hl) return false;
                         if (this.filterHighlight === 'orange' && hl !== 'orange') return false;
                         if (this.filterHighlight === 'yellow' && hl !== 'yellow') return false;
                     }

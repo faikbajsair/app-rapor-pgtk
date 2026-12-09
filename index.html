@@ -2329,9 +2329,9 @@
 
             <div>
                 <label class="block text-sm font-bold text-gray-700 mb-2">Semester</label>
-                <select x-model="semester" @change="loadRatings()" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50">
-                    <option value="1">Semester 1 (Satu)</option>
-                    <option value="2">Semester 2 (Dua)</option>
+                <select x-model="semester" @change="onSemesterChange()" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50 font-semibold text-slate-800">
+                    <option value="1">Semester 1 (Putih + Oranye)</option>
+                    <option value="2">Semester 2 (Putih + Oranye + Tambahan Kuning)</option>
                 </select>
             </div>
 
@@ -2353,14 +2353,19 @@
 
     <!-- Rating Grid / Indicators Panel -->
     <div x-show="selectedNis && category" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 min-h-[300px]" x-cloak>
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-6 pb-4 border-b border-gray-100">
-            <h4 class="text-lg font-bold text-gray-800" x-text="'Indikator Perkembangan - ' + getCategoryLabel()"></h4>
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-4 pb-4 border-b border-gray-100">
+            <div>
+                <h4 class="text-lg font-bold text-gray-800" x-text="'Indikator Perkembangan - ' + getCategoryLabel()"></h4>
+                <p class="text-[11px] mt-1 font-semibold"
+                   :class="String(semester) === '1' ? 'text-amber-700' : 'text-emerald-700'"
+                   x-text="semesterFilterSummary"></p>
+            </div>
             <div class="flex flex-wrap items-center gap-2">
                 <select x-model="filterHighlight" class="p-1.5 border border-amber-300 rounded-lg text-xs bg-amber-50 font-bold text-amber-900 outline-none">
-                    <option value="all">Semua Indikator</option>
-                    <option value="priority">⭐ Hanya Prioritas Stabilo (Smt 1 &amp; 2)</option>
-                    <option value="orange">🟠 Stabilo Oranye (Smt 1)</option>
-                    <option value="yellow">🟡 Stabilo Kuning (Smt 2)</option>
+                    <option value="all" x-text="String(semester) === '1' ? 'Semua Aktif Smt 1 (Putih + Oranye)' : 'Semua Aktif Smt 2 (Putih + Oranye + Kuning)'"></option>
+                    <option value="orange">🟠 Stabilo Oranye (Aktif Smt 1 &amp; 2)</option>
+                    <option value="white">⚪ Tanpa Stabilo / Putih (Aktif Smt 1 &amp; 2)</option>
+                    <option value="yellow" x-show="String(semester) === '2'">🟡 Stabilo Kuning (Tambahan Smt 2)</option>
                 </select>
                 <div class="text-xs text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg font-semibold">
                     Skala Penilaian: <span x-text="isEnglishMathScience() ? 'NI, G, E' : 'BB, MB, BSH, BSB'"></span>
@@ -2400,8 +2405,8 @@
                                 <td class="p-4">
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="font-bold text-gray-800 text-sm" x-text="item.indikator || item.id_iktp"></span>
-                                        <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">🟠 Smt 1 • Prioritas</span>
-                                        <span x-show="getHighlightType(item.id_iktp) === 'yellow'" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-yellow-100 text-yellow-800 border border-yellow-300">🟡 Smt 2 • Prioritas</span>
+                                        <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">🟠 Smt 1 &amp; 2</span>
+                                        <span x-show="getHighlightType(item.id_iktp) === 'yellow'" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-yellow-100 text-yellow-800 border border-yellow-300">🟡 Tambahan Smt 2</span>
                                     </div>
                                     <div class="text-xs text-gray-400 mt-1" x-text="item.tujuan_pembelajaran || ''"></div>
                                 </td>
@@ -2670,7 +2675,7 @@
                                         <td class="border border-gray-300 text-gray-800">
                                             <div class="flex flex-wrap items-center gap-1">
                                                 <span class="indicator-title" x-text="item.indikator || item.id_iktp"></span>
-                                                <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-1 rounded text-[6px] font-extrabold bg-amber-200 text-amber-900">Smt 1</span>
+                                                <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-1 rounded text-[6px] font-extrabold bg-amber-200 text-amber-900">Smt 1 &amp; 2</span>
                                                 <span x-show="getHighlightType(item.id_iktp) === 'yellow'" class="px-1 rounded text-[6px] font-extrabold bg-yellow-200 text-yellow-900">Smt 2</span>
                                             </div>
                                             <template x-if="item.tujuan_pembelajaran && item.tujuan_pembelajaran.trim() !== ''">
@@ -2720,7 +2725,7 @@
                                         <td class="border border-gray-300 text-gray-800">
                                             <div class="flex flex-wrap items-center gap-1">
                                                 <span class="indicator-title" x-text="item.indikator || item.id_iktp"></span>
-                                                <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-1 rounded text-[6px] font-extrabold bg-amber-200 text-amber-900">Smt 1</span>
+                                                <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-1 rounded text-[6px] font-extrabold bg-amber-200 text-amber-900">Smt 1 &amp; 2</span>
                                                 <span x-show="getHighlightType(item.id_iktp) === 'yellow'" class="px-1 rounded text-[6px] font-extrabold bg-yellow-200 text-yellow-900">Smt 2</span>
                                             </div>
                                             <template x-if="item.tujuan_pembelajaran && item.tujuan_pembelajaran.trim() !== ''">
@@ -4656,28 +4661,29 @@
             };
             // Nilai Agama (PG)
             addRange(1, 4, 'orange'); addRange(5, 9, 'yellow');
-            // Budi Pekerti
+            // Budi Pekerti (PG 1-4 orange; TK A 1-4 yellow; TK B 1-4 yellow)
             addRange(36, 39, 'orange'); addRange(44, 47, 'yellow'); addRange(51, 54, 'yellow');
-            // Rasa Syukur
+            // Rasa Syukur (PG 1-7 orange; TK A 1-9 orange, 10 yellow)
             addRange(57, 63, 'orange'); addRange(67, 75, 'orange'); m['IKTP_076'] = 'yellow';
-            // Identitas Diri
-            addRange(90, 92, 'orange'); m['IKTP_094'] = 'yellow'; m['IKTP_096'] = 'yellow';
-            // Sosial Emosional
-            addRange(97, 100, 'orange'); addRange(101, 108, 'yellow'); addRange(109, 114, 'yellow');
+            // Identitas Diri (PG 1-2 orange; TK A 1 orange; TK B 1-3 yellow)
+            addRange(90, 92, 'orange'); addRange(94, 96, 'yellow');
+            // Sosial Emosional 1 (PG 1-4, TK A 1-4, TK B 1-4 -> semua orange) & SosEm 2 (PG 1-3,6 yellow; TK B 1,3,5 yellow)
+            addRange(97, 108, 'orange'); addRange(109, 111, 'yellow'); m['IKTP_114'] = 'yellow';
             m['IKTP_123'] = 'yellow'; m['IKTP_125'] = 'yellow'; m['IKTP_127'] = 'yellow';
-            // Fisik Motorik
-            addRange(131, 144, 'orange'); m['IKTP_145'] = 'yellow'; addRange(146, 149, 'orange'); m['IKTP_150'] = 'yellow';
-            addRange(151, 156, 'orange'); addRange(160, 165, 'yellow');
-            // Literasi
-            addRange(169, 171, 'orange'); addRange(172, 184, 'yellow');
-            addRange(185, 187, 'orange'); addRange(188, 200, 'yellow');
-            // Matematika
-            addRange(201, 207, 'yellow'); addRange(214, 227, 'yellow'); addRange(240, 251, 'orange');
-            // Sains
-            addRange(269, 282, 'yellow'); addRange(283, 293, 'orange');
-            // Teknologi & Rekayasa (PG 1-2, TK A 1-4, TK B 1-5 -> Semua Oranye / Smt 1)
+            // Fisik Motorik (PG 1-14 orange, 15 yellow, 16 orange, 17-20 yellow; TK A 1-6 orange; TK B 1-5 orange)
+            addRange(131, 144, 'orange'); m['IKTP_145'] = 'yellow'; m['IKTP_146'] = 'orange'; addRange(147, 150, 'yellow');
+            addRange(151, 156, 'orange'); addRange(160, 164, 'orange');
+            // Literasi 1 & 2 (TK A sub1 1-3 yellow; semua lainnya orange)
+            addRange(169, 171, 'orange'); addRange(172, 174, 'yellow'); addRange(175, 200, 'orange');
+            // Matematika (PG 1-7 orange; TK A 1-14 orange; TK B 1-12 orange)
+            addRange(201, 207, 'orange'); addRange(214, 227, 'orange'); addRange(240, 251, 'orange');
+            // Sains (PG 1-4 orange, 5-7 yellow; TK A 1-4 orange, 5-7 yellow; TK B 1-11 orange)
+            addRange(269, 272, 'orange'); addRange(273, 275, 'yellow');
+            addRange(276, 279, 'orange'); addRange(280, 282, 'yellow');
+            addRange(283, 293, 'orange');
+            // Teknologi & Rekayasa (PG 1-2, TK A 1-4, TK B 1-5 -> Semua Oranye / Smt 1 & 2)
             addRange(294, 304, 'orange');
-            // Seni (PG 1-12, TK A 1-11, TK B 1-11 -> Semua Oranye / Smt 1)
+            // Seni (PG 1-12, TK A 1-11, TK B 1-11 -> Semua Oranye / Smt 1 & 2)
             addRange(305, 338, 'orange');
             return m;
         })();
@@ -5183,16 +5189,48 @@
                     return (typeof window.getIktpHighlight === 'function') ? window.getIktpHighlight(idIktp) : '';
                 },
 
-                get filteredIndicators() {
+                isIndicatorActiveForSemester(idIktp) {
+                    const hl = this.getHighlightType(idIktp);
+                    if (String(this.semester) === '1') {
+                        return hl !== 'yellow';
+                    }
+                    return true;
+                },
+
+                onSemesterChange() {
+                    if (String(this.semester) === '1' && this.filterHighlight === 'yellow') {
+                        this.filterHighlight = 'all';
+                    }
+                    this.loadRatings();
+                },
+
+                get classIndicators() {
                     const sClass = this.getStudentClass();
                     return (this.listIndicators || []).filter(i => {
-                        if (sClass) {
-                            const itemKelas = i.kelas || i.tujuan_pembelajaran || '';
-                            if (itemKelas && itemKelas.trim() !== '' && !sClass.toUpperCase().includes(itemKelas.toUpperCase())) return false;
-                        }
+                        if (!sClass) return true;
+                        const itemKelas = i.kelas || i.tujuan_pembelajaran || '';
+                        return !itemKelas || itemKelas.trim() === '' || sClass.toUpperCase().includes(itemKelas.toUpperCase());
+                    });
+                },
+
+                get semesterFilterSummary() {
+                    const base = this.classIndicators;
+                    const yellowCount = base.filter(i => this.getHighlightType(i.id_iktp) === 'yellow').length;
+                    const orangeCount = base.filter(i => this.getHighlightType(i.id_iktp) === 'orange').length;
+                    const whiteCount = base.length - yellowCount - orangeCount;
+                    if (String(this.semester) === '1') {
+                        return `Semester 1: ${whiteCount + orangeCount} indikator aktif (${whiteCount} Putih + ${orangeCount} 🟠 Oranye)` + (yellowCount > 0 ? ` • ${yellowCount} indikator 🟡 Kuning baru ditambahkan di Semester 2.` : '.');
+                    }
+                    return `Semester 2: ${base.length} indikator aktif (${whiteCount} Putih + ${orangeCount} 🟠 Oranye` + (yellowCount > 0 ? ` + ${yellowCount} 🟡 Tambahan Smt 2).` : ').');
+                },
+
+                get filteredIndicators() {
+                    return this.classIndicators.filter(i => {
+                        if (!this.isIndicatorActiveForSemester(i.id_iktp)) return false;
                         if (this.filterHighlight !== 'all') {
                             const hl = this.getHighlightType(i.id_iktp);
                             if (this.filterHighlight === 'priority' && !hl) return false;
+                            if (this.filterHighlight === 'white' && hl) return false;
                             if (this.filterHighlight === 'orange' && hl !== 'orange') return false;
                             if (this.filterHighlight === 'yellow' && hl !== 'yellow') return false;
                         }
@@ -5699,12 +5737,15 @@
                 getIndicatorsFor(cat) {
                     if (!this.dataRapor.iktp) return [];
                     const targetElemen = this.getCategoryFullLabel(cat).trim().toLowerCase();
+                    const isSmt1 = String(this.semester) === '1';
                     return this.dataRapor.iktp.filter(i => {
                         const itemElemen = String(i.elemen || '').trim().toLowerCase();
                         if (itemElemen !== targetElemen) return false;
                         const sClass = this.siswa.kelas_id || '';
                         const itemKelas = i.kelas || i.tujuan_pembelajaran || '';
-                        return !itemKelas || itemKelas.trim() === '' || sClass.toUpperCase().includes(itemKelas.toUpperCase());
+                        if (itemKelas && itemKelas.trim() !== '' && !sClass.toUpperCase().includes(itemKelas.toUpperCase())) return false;
+                        if (isSmt1 && this.getHighlightType(i.id_iktp) === 'yellow' && !this.getRating(i.id_iktp)) return false;
+                        return true;
                     });
                 },
 

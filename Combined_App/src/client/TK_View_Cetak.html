@@ -238,7 +238,7 @@
                                         <td class="border border-gray-300 text-gray-800">
                                             <div class="flex flex-wrap items-center gap-1">
                                                 <span class="indicator-title" x-text="item.indikator || item.id_iktp"></span>
-                                                <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-1 rounded text-[6px] font-extrabold bg-amber-200 text-amber-900">Smt 1</span>
+                                                <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-1 rounded text-[6px] font-extrabold bg-amber-200 text-amber-900">Smt 1 &amp; 2</span>
                                                 <span x-show="getHighlightType(item.id_iktp) === 'yellow'" class="px-1 rounded text-[6px] font-extrabold bg-yellow-200 text-yellow-900">Smt 2</span>
                                             </div>
                                             <template x-if="item.tujuan_pembelajaran && item.tujuan_pembelajaran.trim() !== ''">
@@ -288,7 +288,7 @@
                                         <td class="border border-gray-300 text-gray-800">
                                             <div class="flex flex-wrap items-center gap-1">
                                                 <span class="indicator-title" x-text="item.indikator || item.id_iktp"></span>
-                                                <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-1 rounded text-[6px] font-extrabold bg-amber-200 text-amber-900">Smt 1</span>
+                                                <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-1 rounded text-[6px] font-extrabold bg-amber-200 text-amber-900">Smt 1 &amp; 2</span>
                                                 <span x-show="getHighlightType(item.id_iktp) === 'yellow'" class="px-1 rounded text-[6px] font-extrabold bg-yellow-200 text-yellow-900">Smt 2</span>
                                             </div>
                                             <template x-if="item.tujuan_pembelajaran && item.tujuan_pembelajaran.trim() !== ''">
@@ -852,12 +852,15 @@
                 getIndicatorsFor(cat) {
                     if (!this.dataRapor.iktp) return [];
                     const targetElemen = this.getCategoryFullLabel(cat).trim().toLowerCase();
+                    const isSmt1 = String(this.semester) === '1';
                     return this.dataRapor.iktp.filter(i => {
                         const itemElemen = String(i.elemen || '').trim().toLowerCase();
                         if (itemElemen !== targetElemen) return false;
                         const sClass = this.siswa.kelas_id || '';
                         const itemKelas = i.kelas || i.tujuan_pembelajaran || '';
-                        return !itemKelas || itemKelas.trim() === '' || sClass.toUpperCase().includes(itemKelas.toUpperCase());
+                        if (itemKelas && itemKelas.trim() !== '' && !sClass.toUpperCase().includes(itemKelas.toUpperCase())) return false;
+                        if (isSmt1 && this.getHighlightType(i.id_iktp) === 'yellow' && !this.getRating(i.id_iktp)) return false;
+                        return true;
                     });
                 },
 
