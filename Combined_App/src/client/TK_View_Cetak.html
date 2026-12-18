@@ -216,7 +216,7 @@
                 <!-- Table Checklist -->
                 <div class="mb-4 overflow-x-auto">
                     <!-- General Scale Table (BB, MB, BSH, BSB) -->
-                    <template x-if="!isEnglishScale(cat)">
+                    <template x-if="!isEnglishScale(cat) && !isKokurikulerScale(cat)">
                         <table class="w-full border-collapse border border-gray-300 bg-white"
                                :class="getIndicatorsFor(cat).length > 12 ? 'compact-table' : 'normal-table'">
                             <thead>
@@ -260,6 +260,35 @@
                                         <td colspan="6"
                                             class="border border-gray-300 p-3 text-center text-gray-400 italic">Belum
                                             ada indikator checklist yang terisi.</td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </template>
+
+                    <!-- Kokurikuler Scale Table (Berkembang, Cakap, Mahir) -->
+                    <template x-if="isKokurikulerScale(cat)">
+                        <table class="w-full border-collapse border border-gray-300 bg-white normal-table">
+                            <thead>
+                                <tr class="bg-emerald-50 text-center font-bold text-emerald-950">
+                                    <th class="border border-gray-300 w-8">No</th>
+                                    <th class="border border-gray-300 text-left">Dimensi &amp; Tujuan Pembelajaran</th>
+                                    <th class="border border-gray-300 w-20">Berkembang</th>
+                                    <th class="border border-gray-300 w-16">Cakap</th>
+                                    <th class="border border-gray-300 w-16">Mahir</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="(item, itemIdx) in getIndicatorsFor(cat)" :key="item.id_iktp">
+                                    <tr class="hover:bg-gray-50/30">
+                                        <td class="border border-gray-300 text-center font-semibold text-gray-500" x-text="itemIdx + 1"></td>
+                                        <td class="border border-gray-300 text-gray-800">
+                                            <div class="font-bold text-emerald-900" x-text="item.dimensi || item.indikator"></div>
+                                            <div class="indicator-title mt-0.5" x-text="item.indikator || item.id_iktp"></div>
+                                        </td>
+                                        <td class="border border-gray-300 text-center text-xs font-bold text-amber-600" x-text="getRating(item.id_iktp) === 'Berkembang' ? '✓' : ''"></td>
+                                        <td class="border border-gray-300 text-center text-xs font-bold text-blue-600" x-text="getRating(item.id_iktp) === 'Cakap' ? '✓' : ''"></td>
+                                        <td class="border border-gray-300 text-center text-xs font-bold text-emerald-700" x-text="getRating(item.id_iktp) === 'Mahir' ? '✓' : ''"></td>
                                     </tr>
                                 </template>
                             </tbody>
@@ -923,6 +952,9 @@
 
                 isEnglishScale(cat) {
                     return ['English', 'Math', 'Science'].includes(cat);
+                },
+                isKokurikulerScale(cat) {
+                    return cat === 'Kokurikuler';
                 },
 
                 getCategoryFullLabel(cat) {
