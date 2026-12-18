@@ -947,8 +947,15 @@
                         const itemElemen = String(i.elemen || '').trim().toLowerCase();
                         if (itemElemen !== targetElemen) return false;
                         const sClass = this.siswa.kelas_id || '';
-                        const itemKelas = i.kelas || i.tujuan_pembelajaran || '';
-                        if (itemKelas && itemKelas.trim() !== '' && !sClass.toUpperCase().includes(itemKelas.toUpperCase())) return false;
+                        const itemKelas = String(i.kelas || i.tujuan_pembelajaran || '').trim();
+                        if (itemKelas && sClass) {
+                            const sc = sClass.toUpperCase();
+                            const ok = itemKelas.split(',').some(p => {
+                                const t = p.trim().toUpperCase();
+                                return t && ((t === 'PLAYGROUP' || t === 'PG') ? (sc.includes('PLAYGROUP') || sc === 'PG') : sc.includes(t));
+                            });
+                            if (!ok) return false;
+                        }
                         if (isSmt1 && this.getHighlightType(i.id_iktp) === 'yellow' && !this.getRating(i.id_iktp)) return false;
                         return true;
                     });

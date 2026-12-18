@@ -331,8 +331,13 @@
                 const sClass = this.getStudentClass();
                 return (this.listIndicators || []).filter(i => {
                     if (!sClass) return true;
-                    const itemKelas = i.kelas || i.tujuan_pembelajaran || '';
-                    return !itemKelas || itemKelas.trim() === '' || sClass.toUpperCase().includes(itemKelas.toUpperCase());
+                    const itemKelas = String(i.kelas || i.tujuan_pembelajaran || '').trim();
+                    if (!itemKelas) return true;
+                    const sc = sClass.toUpperCase();
+                    return itemKelas.split(',').some(p => {
+                        const t = p.trim().toUpperCase();
+                        return t && ((t === 'PLAYGROUP' || t === 'PG') ? (sc.includes('PLAYGROUP') || sc === 'PG') : sc.includes(t));
+                    });
                 });
             },
 

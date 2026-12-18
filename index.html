@@ -2836,6 +2836,7 @@
                                 <td class="p-4 font-semibold text-gray-400" x-text="index + 1"></td>
                                 <td class="p-4">
                                     <div class="flex flex-wrap items-center gap-1.5">
+                                        <span x-show="item.skill" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200" x-text="item.skill"></span>
                                         <span class="font-bold text-gray-800 text-sm" x-text="item.indikator || item.id_iktp"></span>
                                         <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">🟠 Smt 1 &amp; 2</span>
                                         <span x-show="getHighlightType(item.id_iktp) === 'yellow'" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-yellow-100 text-yellow-800 border border-yellow-300">🟡 Tambahan Smt 2</span>
@@ -3142,7 +3143,7 @@
                             <thead>
                                 <tr class="bg-gray-50 text-center font-bold text-gray-700">
                                     <th class="border border-gray-300 w-8">No</th>
-                                    <th class="border border-gray-300 text-left">Skills</th>
+                                    <th class="border border-gray-300 text-left" x-text="cat === 'English' ? 'Skills &amp; Learning Objectives' : 'Skills'"></th>
                                     <th class="border border-gray-300 w-24">Need Improvement</th>
                                     <th class="border border-gray-300 w-20">Good</th>
                                     <th class="border border-gray-300 w-20">Excellent</th>
@@ -3156,6 +3157,7 @@
                                             x-text="itemIdx + 1"></td>
                                         <td class="border border-gray-300 text-gray-800">
                                             <div class="flex flex-wrap items-center gap-1">
+                                                <span x-show="item.skill" class="px-1 rounded text-[6.5px] font-extrabold bg-indigo-100 text-indigo-900 border border-indigo-200" x-text="item.skill"></span>
                                                 <span class="indicator-title" x-text="item.indikator || item.id_iktp"></span>
                                                 <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-1 rounded text-[6px] font-extrabold bg-amber-200 text-amber-900">Smt 1 &amp; 2</span>
                                                 <span x-show="getHighlightType(item.id_iktp) === 'yellow'" class="px-1 rounded text-[6px] font-extrabold bg-yellow-200 text-yellow-900">Smt 2</span>
@@ -5724,7 +5726,78 @@
 
     <!-- GOOGLE APPS SCRIPT CLIENT-SIDE POLYFILL (STANDALONE VERCEL ADAPTER) -->
     <script>
-        const ADDITIONAL_IKTP = [{"id_iktp":"IKTP_DINIYAH_01","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mampu melafalkan doa sebelum dan sesudah makan dengan tertib dan benar"},{"id_iktp":"IKTP_DINIYAH_02","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mampu melafalkan doa sebelum dan bangun tidur dengan bimbingan"},{"id_iktp":"IKTP_DINIYAH_03","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mampu melafalkan doa masuk dan keluar kamar mandi serta membiasakan adabnya"},{"id_iktp":"IKTP_DINIYAH_04","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mengenal dan melafalkan kalimat thayyibah (Basmalah, Hamdalah, Tasbih, Takbir)"},{"id_iktp":"IKTP_DINIYAH_05","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Hafalan Surat Al-Fatihah, An-Nas, Al-Falaq, dan Al-Ikhlas"},{"id_iktp":"IKTP_DINIYAH_06","elemen":"Laporan Perkembangan Diniyyah","kelas":"TK A","indikator":"Hafalan Surat Al-Lahab, An-Nashr, dan Al-Kafirun"},{"id_iktp":"IKTP_DINIYAH_07","elemen":"Laporan Perkembangan Diniyyah","kelas":"TK B","indikator":"Hafalan Surat Al-Kautsar, Al-Ma'un, dan Quraisy"},{"id_iktp":"IKTP_DINIYAH_08","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mampu mempraktikkan gerakan berwudhu dengan urutan yang benar"},{"id_iktp":"IKTP_DINIYAH_09","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mampu mempraktikkan gerakan sholat fardhu secara tertib bersama teman"},{"id_iktp":"IKTP_DINIYAH_10","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mengenal huruf Hijaiyah tunggal dan melafalkannya sesuai makhraj sederhana"},{"id_iktp":"IKTP_DINIYAH_11","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Menunjukkan adab Islami: makan dan minum dengan tangan kanan sambil duduk"},{"id_iktp":"IKTP_ENG_01","elemen":"ESL English Program","kelas":"","indikator":"Listening: Responds appropriately to daily classroom greetings (Good morning, Hello)"},{"id_iktp":"IKTP_ENG_02","elemen":"ESL English Program","kelas":"","indikator":"Listening: Follows simple classroom commands (Sit down, Stand up, Line up, Listen)"},{"id_iktp":"IKTP_ENG_03","elemen":"ESL English Program","kelas":"","indikator":"Speaking: Verbally expresses basic courtesies (Thank you, Please, Excuse me)"},{"id_iktp":"IKTP_ENG_04","elemen":"ESL English Program","kelas":"","indikator":"Speaking: Able to state own name and feelings (I am happy / hungry / thirsty)"},{"id_iktp":"IKTP_ENG_05","elemen":"ESL English Program","kelas":"","indikator":"Vocabulary: Recognizes and names basic primary and secondary colors in English"},{"id_iktp":"IKTP_ENG_06","elemen":"ESL English Program","kelas":"","indikator":"Vocabulary: Names common animals, fruits, and classroom objects"},{"id_iktp":"IKTP_ENG_07","elemen":"ESL English Program","kelas":"TK A","indikator":"Phonics: Recognizes initial letter sounds from A to M"},{"id_iktp":"IKTP_ENG_08","elemen":"ESL English Program","kelas":"TK B","indikator":"Phonics: Recognizes initial letter sounds from N to Z and blends simple CVC words"},{"id_iktp":"IKTP_ENG_09","elemen":"ESL English Program","kelas":"","indikator":"Counting: Counts numbers 1 to 20 aloud in English sequentially"},{"id_iktp":"IKTP_ENG_10","elemen":"ESL English Program","kelas":"","indikator":"Singing: Actively participates in English nursery rhymes and action songs"},{"id_iktp":"IKTP_MATH_01","elemen":"Mathematic","kelas":"","indikator":"Recognizing number symbols and counting concrete objects 1 to 10"},{"id_iktp":"IKTP_MATH_02","elemen":"Mathematic","kelas":"TK B","indikator":"Recognizing number symbols and counting concrete objects 11 to 20"},{"id_iktp":"IKTP_MATH_03","elemen":"Mathematic","kelas":"","indikator":"Identifying basic geometric 2D shapes (Circle, Square, Triangle, Rectangle)"},{"id_iktp":"IKTP_MATH_04","elemen":"Mathematic","kelas":"","indikator":"Comparing objects by size (Big - Small, Long - Short, Tall - Short)"},{"id_iktp":"IKTP_MATH_05","elemen":"Mathematic","kelas":"","indikator":"Comparing objects by weight and capacity (Heavy - Light, Full - Empty)"},{"id_iktp":"IKTP_MATH_06","elemen":"Mathematic","kelas":"","indikator":"Sorting and grouping items by color, size, and type"},{"id_iktp":"IKTP_MATH_07","elemen":"Mathematic","kelas":"","indikator":"Understanding and completing simple repeating patterns (AB, AABB, ABC)"},{"id_iktp":"IKTP_MATH_08","elemen":"Mathematic","kelas":"TK B","indikator":"Basic concept of addition and subtraction using concrete objects"},{"id_iktp":"IKTP_MATH_09","elemen":"Mathematic","kelas":"","indikator":"Spatial awareness: Understanding positions (In, On, Under, Beside, In front, Behind)"},{"id_iktp":"IKTP_SCI_01","elemen":"Science","kelas":"","indikator":"Sensory exploration: Distinguishing tastes, smells, textures, and sounds"},{"id_iktp":"IKTP_SCI_02","elemen":"Science","kelas":"","indikator":"Identifying parts of human body and describing their functions"},{"id_iktp":"IKTP_SCI_03","elemen":"Science","kelas":"","indikator":"Differentiating living things (plants, animals, people) and non-living objects"},{"id_iktp":"IKTP_SCI_04","elemen":"Science","kelas":"","indikator":"Observing plant growth and understanding needs of plants (water, sunlight, soil)"},{"id_iktp":"IKTP_SCI_05","elemen":"Science","kelas":"","indikator":"Hands-on water exploration: floating vs sinking, mixing colors, water flow"},{"id_iktp":"IKTP_SCI_06","elemen":"Science","kelas":"","indikator":"Observing weather phenomena (Sunny, Rainy, Cloudy, Windy) and daily changes"},{"id_iktp":"IKTP_SCI_07","elemen":"Science","kelas":"","indikator":"Exploring magnet attraction, shadows, and reflection of light"},{"id_iktp":"IKTP_SCI_08","elemen":"Science","kelas":"","indikator":"Demonstrating curiosity by asking 'why' and 'how' during classroom experiments"},{"id_iktp":"IKTP_SCI_09","elemen":"Science","kelas":"","indikator":"Caring for living creatures and environment through green habits"}];
+        window.matchIktpClass = function(itemKelas, sClass) {
+            const ik = String(itemKelas || '').trim();
+            const sc = String(sClass || '').trim().toUpperCase();
+            if (!ik || !sc) return true;
+            return ik.split(',').some(part => {
+                const p = part.trim().toUpperCase();
+                if (!p) return false;
+                if (p === 'PLAYGROUP' || p === 'PG') return sc.includes('PLAYGROUP') || sc === 'PG';
+                return sc.includes(p);
+            });
+        };
+
+        const ADDITIONAL_IKTP = [
+            {"id_iktp":"IKTP_DINIYAH_01","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mampu melafalkan doa sebelum dan sesudah makan dengan tertib dan benar"},
+            {"id_iktp":"IKTP_DINIYAH_02","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mampu melafalkan doa sebelum dan bangun tidur dengan bimbingan"},
+            {"id_iktp":"IKTP_DINIYAH_03","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mampu melafalkan doa masuk dan keluar kamar mandi serta membiasakan adabnya"},
+            {"id_iktp":"IKTP_DINIYAH_04","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mengenal dan melafalkan kalimat thayyibah (Basmalah, Hamdalah, Tasbih, Takbir)"},
+            {"id_iktp":"IKTP_DINIYAH_05","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Hafalan Surat Al-Fatihah, An-Nas, Al-Falaq, dan Al-Ikhlas"},
+            {"id_iktp":"IKTP_DINIYAH_06","elemen":"Laporan Perkembangan Diniyyah","kelas":"TK A","indikator":"Hafalan Surat Al-Lahab, An-Nashr, dan Al-Kafirun"},
+            {"id_iktp":"IKTP_DINIYAH_07","elemen":"Laporan Perkembangan Diniyyah","kelas":"TK B","indikator":"Hafalan Surat Al-Kautsar, Al-Ma'un, dan Quraisy"},
+            {"id_iktp":"IKTP_DINIYAH_08","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mampu mempraktikkan gerakan berwudhu dengan urutan yang benar"},
+            {"id_iktp":"IKTP_DINIYAH_09","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mampu mempraktikkan gerakan sholat fardhu secara tertib bersama teman"},
+            {"id_iktp":"IKTP_DINIYAH_10","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Mengenal huruf Hijaiyah tunggal dan melafalkannya sesuai makhraj sederhana"},
+            {"id_iktp":"IKTP_DINIYAH_11","elemen":"Laporan Perkembangan Diniyyah","kelas":"","indikator":"Menunjukkan adab Islami: makan dan minum dengan tangan kanan sambil duduk"},
+            {"id_iktp":"IKTP_ENG_01","elemen":"ESL English Program","kelas":"Playgroup, TK A","indikator":"Listening: Responds appropriately to daily classroom greetings (Good morning, Hello)"},
+            {"id_iktp":"IKTP_ENG_02","elemen":"ESL English Program","kelas":"Playgroup, TK A","indikator":"Listening: Follows simple classroom commands (Sit down, Stand up, Line up, Listen)"},
+            {"id_iktp":"IKTP_ENG_03","elemen":"ESL English Program","kelas":"Playgroup, TK A","indikator":"Speaking: Verbally expresses basic courtesies (Thank you, Please, Excuse me)"},
+            {"id_iktp":"IKTP_ENG_04","elemen":"ESL English Program","kelas":"Playgroup, TK A","indikator":"Speaking: Able to state own name and feelings (I am happy / hungry / thirsty)"},
+            {"id_iktp":"IKTP_ENG_05","elemen":"ESL English Program","kelas":"Playgroup, TK A","indikator":"Vocabulary: Recognizes and names basic primary and secondary colors in English"},
+            {"id_iktp":"IKTP_ENG_06","elemen":"ESL English Program","kelas":"Playgroup, TK A","indikator":"Vocabulary: Names common animals, fruits, and classroom objects"},
+            {"id_iktp":"IKTP_ENG_07","elemen":"ESL English Program","kelas":"TK A","indikator":"Phonics: Recognizes initial letter sounds from A to M"},
+            {"id_iktp":"IKTP_ENG_09","elemen":"ESL English Program","kelas":"Playgroup, TK A","indikator":"Counting: Counts numbers 1 to 20 aloud in English sequentially"},
+            {"id_iktp":"IKTP_ENG_10","elemen":"ESL English Program","kelas":"Playgroup, TK A","indikator":"Singing: Actively participates in English nursery rhymes and action songs"},
+            {"id_iktp":"IKTP_ENG_TKB_01","elemen":"ESL English Program","kelas":"TK B","skill":"Pre-Reading","semester_label":"1st Semester","indikator":"The student can recognize some words related to the theme."},
+            {"id_iktp":"IKTP_ENG_TKB_02","elemen":"ESL English Program","kelas":"TK B","skill":"Pre-Reading","semester_label":"1st Semester","indikator":"The student can mention words starting with the letters in the alphabet."},
+            {"id_iktp":"IKTP_ENG_TKB_03","elemen":"ESL English Program","kelas":"TK B","skill":"Pre-Reading","semester_label":"1st Semester","indikator":"The student can repeat a sentence of 5-6 words."},
+            {"id_iktp":"IKTP_ENG_TKB_04","elemen":"ESL English Program","kelas":"TK B","skill":"Pre-Reading","semester_label":"1st Semester","indikator":"The student remembers 3 objects from a given picture."},
+            {"id_iktp":"IKTP_ENG_TKB_05","elemen":"ESL English Program","kelas":"TK B","skill":"Pre-Reading","semester_label":"1st Semester","indikator":"The student can identify his/her first name."},
+            {"id_iktp":"IKTP_ENG_TKB_06","elemen":"ESL English Program","kelas":"TK B","skill":"Pre-Reading","semester_label":"1st Semester","indikator":"The student can identify other children by name."},
+            {"id_iktp":"IKTP_ENG_TKB_07","elemen":"ESL English Program","kelas":"TK B","skill":"Listening","semester_label":"1st Semester","indikator":"The student can follow simple instructions."},
+            {"id_iktp":"IKTP_ENG_TKB_08","elemen":"ESL English Program","kelas":"TK B","skill":"Listening","semester_label":"1st Semester","indikator":"The student can listen to the alphabet sounds and words."},
+            {"id_iktp":"IKTP_ENG_TKB_09","elemen":"ESL English Program","kelas":"TK B","skill":"Listening","semester_label":"1st Semester","indikator":"The student can repeat a sequence of sounds."},
+            {"id_iktp":"IKTP_ENG_TKB_10","elemen":"ESL English Program","kelas":"TK B","skill":"Listening","semester_label":"1st Semester","indikator":"The student can listen to a short story attentively."},
+            {"id_iktp":"IKTP_ENG_TKB_11","elemen":"ESL English Program","kelas":"TK B","skill":"Speaking","semester_label":"1st Semester","indikator":"The student is able to greet his/her teacher and friend."},
+            {"id_iktp":"IKTP_ENG_TKB_12","elemen":"ESL English Program","kelas":"TK B","skill":"Speaking","semester_label":"1st Semester","indikator":"The student is able to say and identify some simple shapes and colours."},
+            {"id_iktp":"IKTP_ENG_TKB_13","elemen":"ESL English Program","kelas":"TK B","skill":"Speaking","semester_label":"1st Semester","indikator":"The student is able to say and identify common types of transportation."},
+            {"id_iktp":"IKTP_ENG_TKB_14","elemen":"ESL English Program","kelas":"TK B","skill":"Speaking","semester_label":"1st Semester","indikator":"The student is able to say and identify things we can see at the beach."},
+            {"id_iktp":"IKTP_ENG_TKB_15","elemen":"ESL English Program","kelas":"TK B","skill":"Speaking","semester_label":"1st Semester","indikator":"The student is able to say and identify common jobs."},
+            {"id_iktp":"IKTP_ENG_TKB_16","elemen":"ESL English Program","kelas":"TK B","skill":"Pre-Writing","semester_label":"1st Semester","indikator":"The student can control a pencil and crayons well."},
+            {"id_iktp":"IKTP_ENG_TKB_17","elemen":"ESL English Program","kelas":"TK B","skill":"Pre-Writing","semester_label":"1st Semester","indikator":"The student can draw and color beyond a simple scribble."},
+            {"id_iktp":"IKTP_ENG_TKB_18","elemen":"ESL English Program","kelas":"TK B","skill":"Pre-Writing","semester_label":"1st Semester","indikator":"The student can cut simple shapes with scissors (handle scissors well)."},
+            {"id_iktp":"IKTP_ENG_TKB_19","elemen":"ESL English Program","kelas":"TK B","skill":"Pre-Writing","semester_label":"1st Semester","indikator":"The student can copy simple shapes."},
+            {"id_iktp":"IKTP_ENG_TKB_20","elemen":"ESL English Program","kelas":"TK B","skill":"Pre-Writing","semester_label":"1st Semester","indikator":"The student can paste objects."},
+            {"id_iktp":"IKTP_MATH_01","elemen":"Mathematic","kelas":"","indikator":"Recognizing number symbols and counting concrete objects 1 to 10"},
+            {"id_iktp":"IKTP_MATH_02","elemen":"Mathematic","kelas":"TK B","indikator":"Recognizing number symbols and counting concrete objects 11 to 20"},
+            {"id_iktp":"IKTP_MATH_03","elemen":"Mathematic","kelas":"","indikator":"Identifying basic geometric 2D shapes (Circle, Square, Triangle, Rectangle)"},
+            {"id_iktp":"IKTP_MATH_04","elemen":"Mathematic","kelas":"","indikator":"Comparing objects by size (Big - Small, Long - Short, Tall - Short)"},
+            {"id_iktp":"IKTP_MATH_05","elemen":"Mathematic","kelas":"","indikator":"Comparing objects by weight and capacity (Heavy - Light, Full - Empty)"},
+            {"id_iktp":"IKTP_MATH_06","elemen":"Mathematic","kelas":"","indikator":"Sorting and grouping items by color, size, and type"},
+            {"id_iktp":"IKTP_MATH_07","elemen":"Mathematic","kelas":"","indikator":"Understanding and completing simple repeating patterns (AB, AABB, ABC)"},
+            {"id_iktp":"IKTP_MATH_08","elemen":"Mathematic","kelas":"TK B","indikator":"Basic concept of addition and subtraction using concrete objects"},
+            {"id_iktp":"IKTP_MATH_09","elemen":"Mathematic","kelas":"","indikator":"Spatial awareness: Understanding positions (In, On, Under, Beside, In front, Behind)"},
+            {"id_iktp":"IKTP_SCI_01","elemen":"Science","kelas":"","indikator":"Sensory exploration: Distinguishing tastes, smells, textures, and sounds"},
+            {"id_iktp":"IKTP_SCI_02","elemen":"Science","kelas":"","indikator":"Identifying parts of human body and describing their functions"},
+            {"id_iktp":"IKTP_SCI_03","elemen":"Science","kelas":"","indikator":"Differentiating living things (plants, animals, people) and non-living objects"},
+            {"id_iktp":"IKTP_SCI_04","elemen":"Science","kelas":"","indikator":"Observing plant growth and understanding needs of plants (water, sunlight, soil)"},
+            {"id_iktp":"IKTP_SCI_05","elemen":"Science","kelas":"","indikator":"Hands-on water exploration: floating vs sinking, mixing colors, water flow"},
+            {"id_iktp":"IKTP_SCI_06","elemen":"Science","kelas":"","indikator":"Observing weather phenomena (Sunny, Rainy, Cloudy, Windy) and daily changes"},
+            {"id_iktp":"IKTP_SCI_07","elemen":"Science","kelas":"","indikator":"Exploring magnet attraction, shadows, and reflection of light"},
+            {"id_iktp":"IKTP_SCI_08","elemen":"Science","kelas":"","indikator":"Demonstrating curiosity by asking 'why' and 'how' during classroom experiments"},
+            {"id_iktp":"IKTP_SCI_09","elemen":"Science","kelas":"","indikator":"Caring for living creatures and environment through green habits"}
+        ];
         if (typeof SEED_IKTP !== 'undefined') {
             ADDITIONAL_IKTP.forEach(item => {
                 if (!SEED_IKTP.find(i => i.id_iktp === item.id_iktp)) {
@@ -5991,7 +6064,7 @@
                         const defaultRatings = ['BSH', 'BSB', 'BSH', 'BSB', 'MB'];
                         savedChecklist = allIktp.filter(i => {
                             const iClass = i.kelas || i.tujuan_pembelajaran || '';
-                            return !iClass || !sClass || sClass.toUpperCase().includes(iClass.toUpperCase());
+                            return window.matchIktpClass(iClass, sClass);
                         }).map((item, idx) => {
                             const isEng = ['ESL English Program', 'Mathematic', 'Science'].includes(item.elemen);
                             const val = isEng ? (idx % 3 === 0 ? 'E' : (idx % 3 === 1 ? 'G' : 'G')) : defaultRatings[idx % defaultRatings.length];
@@ -6056,7 +6129,7 @@
                         const sClass = student.kelas_id || '';
                         savedChecklist = allIktp.filter(i => {
                             const iClass = i.kelas || i.tujuan_pembelajaran || '';
-                            return !iClass || !sClass || sClass.toUpperCase().includes(iClass.toUpperCase());
+                            return window.matchIktpClass(iClass, sClass);
                         }).map((item, idx) => {
                             const isEng = ['ESL English Program', 'Mathematic', 'Science'].includes(item.elemen);
                             const val = isEng ? (idx % 3 === 0 ? 'E' : (idx % 3 === 1 ? 'G' : 'G')) : defaultRatings[idx % defaultRatings.length];
@@ -6385,7 +6458,7 @@
                     return (this.listIndicators || []).filter(i => {
                         if (!sClass) return true;
                         const itemKelas = i.kelas || i.tujuan_pembelajaran || '';
-                        return !itemKelas || itemKelas.trim() === '' || sClass.toUpperCase().includes(itemKelas.toUpperCase());
+                        return window.matchIktpClass(itemKelas, sClass);
                     });
                 },
 
@@ -7030,7 +7103,7 @@
                         if (itemElemen !== targetElemen) return false;
                         const sClass = this.siswa.kelas_id || '';
                         const itemKelas = i.kelas || i.tujuan_pembelajaran || '';
-                        if (itemKelas && itemKelas.trim() !== '' && !sClass.toUpperCase().includes(itemKelas.toUpperCase())) return false;
+                        if (!window.matchIktpClass(itemKelas, sClass)) return false;
                         if (isSmt1 && this.getHighlightType(i.id_iktp) === 'yellow' && !this.getRating(i.id_iktp)) return false;
                         return true;
                     });
