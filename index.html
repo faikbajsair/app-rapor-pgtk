@@ -218,6 +218,31 @@
         justify-content: space-between;
     }
 
+    .resmi-cover-container {
+        width: 210mm;
+        height: 297mm;
+        box-sizing: border-box !important;
+        position: relative;
+        background-color: white;
+        overflow: hidden;
+        margin: 0 auto 2rem auto;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+
+    .resmi-page-container {
+        width: 210mm;
+        min-height: 297mm;
+        height: auto;
+        padding: 18mm 14mm 36mm 14mm !important;
+        box-sizing: border-box !important;
+        position: relative;
+        background-color: white;
+        margin: 0 auto 2rem auto;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+
     @media print {
         @page {
             size: A4;
@@ -237,7 +262,7 @@
         .no-print {
             display: none !important;
         }
-        .page-container, .diknas-page-container {
+        .page-container, .diknas-page-container, .resmi-cover-container, .resmi-page-container {
             border: none !important;
             box-shadow: none !important;
             margin: 0 !important;
@@ -3062,58 +3087,29 @@
     <!-- VERSI RESMI (FORMAT BARU SESUAI TEMPLATE RESMI PG-TK AL IMAM) -->
     <div x-show="reportReady && reportVersion === 'resmi'" class="mx-auto space-y-6" style="width: 210mm; color: #111827;">
 
-        <!-- HALAMAN 1: COVER RESMI -->
-        <div class="page-container flex flex-col justify-between relative overflow-hidden"
-             style="background-image: url('./assets/rapor/cover.jpg'); background-size: 100% 100%; background-repeat: no-repeat; padding: 22mm 18mm;">
-            <div class="text-center pt-4">
-                <div class="inline-block bg-white/90 backdrop-blur-xs px-6 py-4 rounded-2xl border-2 border-emerald-700/30 shadow-sm">
-                    <div class="text-[11px] font-extrabold tracking-[0.2em] text-emerald-700 uppercase">PG – TK Al Imam Islamic School</div>
-                    <h1 class="text-xl font-black text-slate-900 uppercase tracking-tight mt-1 leading-snug">
-                        Laporan Penilaian Perkembangan<br>Anak Didik
-                    </h1>
-                    <div class="mt-2 inline-block px-3 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-bold tracking-wide">
-                        KURIKULUM MERDEKA • FASE FONDASI
+        <!-- HALAMAN 1: COVER RESMI (Kartu Identitas Anak ditempatkan presisi di celah bersih antara pita coklat & kertas bergaris agar tidak menimpa teks background) -->
+        <div class="resmi-cover-container relative overflow-hidden"
+             style="background-image: url('./assets/rapor/cover.jpg'); background-size: 100% 100%; background-repeat: no-repeat;">
+            <div style="position: absolute; top: 30.0%; left: 10%; right: 10%;" class="text-center">
+                <div class="bg-white border-2 border-amber-400 rounded-2xl px-5 py-2.5 shadow-md mx-auto">
+                    <div class="text-[8.5px] font-extrabold tracking-[0.18em] text-emerald-700 uppercase">
+                        Identitas Peserta Didik • Kurikulum Merdeka (Fase Fondasi)
                     </div>
-                </div>
-            </div>
-
-            <div class="my-auto mx-auto w-full max-w-[140mm]">
-                <div class="bg-white/95 border-2 border-emerald-800/40 rounded-2xl p-6 shadow-md text-center space-y-3">
-                    <div class="text-[10px] uppercase tracking-widest font-bold text-emerald-700">Identitas Peserta Didik</div>
-                    <div class="text-2xl font-black text-slate-900 border-b border-emerald-200 pb-2" x-text="siswa.nama_lengkap || '-'"></div>
-                    <div class="grid grid-cols-2 gap-3 text-left text-xs pt-1">
-                        <div>
-                            <div class="text-[10px] text-slate-500 font-semibold">Nomor Induk / NISN</div>
-                            <div class="font-bold text-slate-900" x-text="(siswa.nis || '-') + (siswa.nisn ? ' / ' + siswa.nisn : '')"></div>
-                        </div>
-                        <div>
-                            <div class="text-[10px] text-slate-500 font-semibold">Kelompok / Kelas</div>
-                            <div class="font-bold text-slate-900" x-text="(siswa.kelas_id || '-') + (siswa.Nama_Kelas ? ' • ' + siswa.Nama_Kelas : '')"></div>
-                        </div>
-                        <div>
-                            <div class="text-[10px] text-slate-500 font-semibold">Semester</div>
-                            <div class="font-bold text-slate-900" x-text="'Semester ' + semester + (semester === '1' ? ' (Ganjil)' : ' (Genap)')"></div>
-                        </div>
-                        <div>
-                            <div class="text-[10px] text-slate-500 font-semibold">Tahun Pelajaran</div>
-                            <div class="font-bold text-slate-900">2026 / 2027</div>
-                        </div>
+                    <div class="text-lg font-black text-slate-900 leading-tight mt-0.5 truncate" x-text="siswa.nama_lengkap || '-'"></div>
+                    <div class="text-[10px] font-bold text-slate-700 mt-0.5 flex flex-wrap items-center justify-center gap-x-2">
+                        <span>NIS: <strong class="text-emerald-900" x-text="(siswa.nis || '-') + (siswa.nisn ? ' / ' + siswa.nisn : '')"></strong></span>
+                        <span class="text-slate-300">•</span>
+                        <span>Kelompok: <strong class="text-emerald-900" x-text="(siswa.kelas_id || '-') + (siswa.Nama_Kelas ? ' ' + siswa.Nama_Kelas : '')"></strong></span>
+                        <span class="text-slate-300">•</span>
+                        <span x-text="'Semester ' + semester + (semester === '1' ? ' (Ganjil)' : ' (Genap)') + ' • TP 2026/2027'"></span>
                     </div>
-                </div>
-            </div>
-
-            <div class="text-center pb-2">
-                <div class="inline-block bg-white/92 px-6 py-3 rounded-xl border border-slate-200 shadow-xs text-[10px] text-slate-800 leading-relaxed">
-                    <div class="font-black text-emerald-900 text-xs">PG – TK AL IMAM ISLAMIC SCHOOL</div>
-                    <div class="font-bold text-slate-700">NSS : 00202050746 &nbsp;|&nbsp; NPSN : 69868509</div>
-                    <div>Jl. Palem Raya Blok M/5 Limus Pratama Regency, Limus Nunggal, Cileungsi, Kab. Bogor, Jawa Barat</div>
                 </div>
             </div>
         </div>
 
         <!-- HALAMAN 2: IDENTITAS ANAK DIDIK -->
         <div class="print-page-break">
-            <div class="page-container" style="background-image: url('./assets/rapor/bg1.jpg'); background-size: 100% 100%; background-repeat: no-repeat; padding: 14mm 15mm;">
+            <div class="resmi-page-container" style="background-image: url('./assets/rapor/bg1.jpg'); background-size: 100% 100%; background-repeat: no-repeat;">
                 <div class="bg-white/95 rounded-xl border border-slate-300 p-5 shadow-xs">
                     <div class="text-center border-b-2 border-emerald-800 pb-2 mb-3">
                         <h2 class="text-base font-black uppercase tracking-wide text-emerald-950">Identitas Anak Didik</h2>
@@ -3168,7 +3164,7 @@
 
         <!-- HALAMAN 3: PETUNJUK PENGGUNAAN -->
         <div class="print-page-break">
-            <div class="page-container" style="background-image: url('./assets/rapor/bg2.jpg'); background-size: 100% 100%; background-repeat: no-repeat; padding: 14mm 15mm;">
+            <div class="resmi-page-container" style="background-image: url('./assets/rapor/bg2.jpg'); background-size: 100% 100%; background-repeat: no-repeat;">
                 <div class="bg-white/95 rounded-xl border border-slate-300 p-6 shadow-xs space-y-4">
                     <div class="flex flex-col items-center text-center">
                         <img src="./assets/rapor/bismillah.png" alt="Bismillah" class="h-12 object-contain mb-2">
@@ -3219,7 +3215,7 @@
 
         <!-- HALAMAN 4: LAPORAN PENILAIAN PERKEMBANGAN ANAK DIDIK (KURIKULUM MERDEKA + KOKURIKULER) -->
         <div class="print-page-break">
-            <div class="page-container" style="background-image: url('./assets/rapor/bg3.jpg'); background-size: 100% 100%; background-repeat: no-repeat; padding: 11mm 13mm;">
+            <div class="resmi-page-container" style="background-image: url('./assets/rapor/bg3.jpg'); background-size: 100% 100%; background-repeat: no-repeat;">
                 <div class="bg-white/96 rounded-xl border border-slate-300 p-4 shadow-xs space-y-3">
                     <div class="text-center border-b-2 border-emerald-800 pb-1.5">
                         <h2 class="text-sm font-black uppercase text-emerald-950">Laporan Penilaian Perkembangan Anak Didik</h2>
@@ -3342,7 +3338,7 @@
 
         <!-- HALAMAN 5: LAPORAN PERKEMBANGAN DINIYYAH -->
         <div class="print-page-break">
-            <div class="page-container" style="background-image: url('./assets/rapor/bg4.jpg'); background-size: 100% 100%; background-repeat: no-repeat; padding: 13mm 15mm;">
+            <div class="resmi-page-container" style="background-image: url('./assets/rapor/bg4.jpg'); background-size: 100% 100%; background-repeat: no-repeat;">
                 <div class="bg-white/95 rounded-xl border border-slate-300 p-5 shadow-xs space-y-3">
                     <div class="text-center border-b-2 border-emerald-800 pb-2">
                         <h2 class="text-base font-black uppercase text-emerald-950">Laporan Perkembangan Diniyyah</h2>
@@ -3418,7 +3414,7 @@
 
         <!-- HALAMAN 6: STUDENT'S PROGRESS REPORT (ESL / MATH / SCIENCE) -->
         <div class="print-page-break">
-            <div class="page-container" style="background-image: url('./assets/rapor/bg5.jpg'); background-size: 100% 100%; background-repeat: no-repeat; padding: 12mm 14mm;">
+            <div class="resmi-page-container" style="background-image: url('./assets/rapor/bg5.jpg'); background-size: 100% 100%; background-repeat: no-repeat;">
                 <div class="bg-white/95 rounded-xl border border-slate-300 p-4 shadow-xs space-y-3">
                     <div class="text-center border-b-2 border-indigo-900 pb-1.5">
                         <h2 class="text-base font-black uppercase text-indigo-950">Student's Progress Report</h2>
@@ -3466,7 +3462,7 @@
         <!-- HALAMAN 7+: LAMPIRAN DOKUMENTASI KEGIATAN ANAK DIDIK (3 ELEMEN) -->
         <template x-for="(lCat, lIdx) in ['Agama', 'Jati Diri', 'Literasi & STEAM']" :key="'lampiran_' + lCat">
             <div class="print-page-break">
-                <div class="page-container" style="background-image: url('./assets/rapor/bg6.jpg'); background-size: 100% 100%; background-repeat: no-repeat; padding: 14mm 15mm;">
+                <div class="resmi-page-container" style="background-image: url('./assets/rapor/bg6.jpg'); background-size: 100% 100%; background-repeat: no-repeat;">
                     <div class="bg-white/95 rounded-xl border border-slate-300 p-5 shadow-xs space-y-4">
                         <div class="text-center border-b-2 border-emerald-800 pb-2">
                             <h2 class="text-sm font-black uppercase text-emerald-950">Lampiran Dokumentasi Kegiatan Anak Didik</h2>
@@ -3526,7 +3522,7 @@
                         <div class="flex flex-wrap gap-1.5 items-center">
                             <input type="file" multiple accept="image/*" @change="uploadPhoto($event, fCat)" class="text-[10px] w-full">
                             <button type="button" @click="pullFromPortofolioGallery(fCat)" class="px-2 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold cursor-pointer">🔄 Tarik dari Galeri</button>
-                            <button type="button" x-show="getPhotosFor(fCat).length > 0" @click="removePhoto(fCat)" class="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer">Hapus Foto</button>
+                            <button type="button" x-show="getPhotosFor(fCat).length > 0" @click="clearAllPhotos(fCat)" class="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer">Hapus Foto</button>
                         </div>
                     </div>
                 </template>
