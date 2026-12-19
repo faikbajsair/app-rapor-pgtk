@@ -2983,7 +2983,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-100 pb-3">
             <div>
                 <h2 class="text-xl font-bold text-gray-800">Cetak Rapor PG-TK</h2>
-                <p class="text-[11px] text-gray-500">Pilih format cetak: Rapor Resmi Format Baru (Cover, Identitas, LPPA, Kokurikuler, Diniyyah, ESL &amp; Lampiran Foto), Rapor Wali Murid, atau Rapor Diknas</p>
+                <p class="text-[11px] text-gray-500">Pilih versi rapor: <strong>Rapor Detail Checklist (8 Elemen)</strong> atau <strong>Rapor Diknas (Full A4 Deskripsi)</strong> — keduanya diawali lembaran resmi (Cover, Identitas Anak Didik, &amp; Petunjuk Penggunaan)</p>
             </div>
             <!-- Quick Filter Kelas (Khusus Admin) -->
             <div class="flex flex-wrap items-center gap-2">
@@ -3003,12 +3003,6 @@
         <!-- Switcher 2 Versi Rapor -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" @click="reportVersion = 'resmi'"
-                    class="px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-                    :class="reportVersion === 'resmi' ? 'bg-teal-700 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'">
-                    <span>📄</span>
-                    <span>Rapor Resmi (Format Baru)</span>
-                </button>
                 <button type="button" @click="reportVersion = 'wali'"
                     class="px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
                     :class="reportVersion === 'wali' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'">
@@ -3084,8 +3078,8 @@
         </div>
     </div>
 
-    <!-- VERSI RESMI (FORMAT BARU SESUAI TEMPLATE RESMI PG-TK AL IMAM) -->
-    <div x-show="reportReady && reportVersion === 'resmi'" class="mx-auto space-y-6" style="width: 210mm; color: #111827;">
+    <!-- LEMBARAN AWAL RESMI (COVER, IDENTITAS ANAK DIDIK & PETUNJUK PENGGUNAAN) UNTUK KEDUA VERSI RAPOR -->
+    <div x-show="reportReady && (reportVersion === 'wali' || reportVersion === 'diknas')" class="mx-auto space-y-6 mb-6" style="width: 210mm; color: #111827;">
 
         <!-- HALAMAN 1: COVER RESMI (Kartu Identitas Anak ditempatkan presisi di celah bersih antara pita coklat & kertas bergaris agar tidak menimpa teks background) -->
         <div class="resmi-cover-container relative overflow-hidden"
@@ -3213,329 +3207,14 @@
             </div>
         </div>
 
-        <!-- HALAMAN 4: LAPORAN PENILAIAN PERKEMBANGAN ANAK DIDIK (KURIKULUM MERDEKA + KOKURIKULER) -->
-        <div class="print-page-break">
-            <div class="resmi-page-container" style="background-image: url('./assets/rapor/bg3.jpg'); background-size: 100% 100%; background-repeat: no-repeat;">
-                <div class="bg-white/96 rounded-xl border border-slate-300 p-4 shadow-xs space-y-3">
-                    <div class="text-center border-b-2 border-emerald-800 pb-1.5">
-                        <h2 class="text-sm font-black uppercase text-emerald-950">Laporan Penilaian Perkembangan Anak Didik</h2>
-                        <div class="text-[9.5px] font-bold text-slate-600">PG – TK AL IMAM ISLAMIC SCHOOL • TAHUN PELAJARAN 2026 / 2027</div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-x-4 gap-y-0.5 text-[9.5px] bg-emerald-50/60 border border-emerald-200 rounded-lg px-3 py-2">
-                        <div><span class="inline-block w-24 font-bold">NAMA ANAK</span>: <strong x-text="siswa.nama_lengkap"></strong></div>
-                        <div><span class="inline-block w-24 font-bold">KELOMPOK</span>: <strong x-text="(siswa.kelas_id || '-') + (siswa.Nama_Kelas ? ' ' + siswa.Nama_Kelas : '')"></strong></div>
-                        <div><span class="inline-block w-24 font-bold">NOMOR INDUK</span>: <span x-text="siswa.nis"></span></div>
-                        <div><span class="inline-block w-24 font-bold">FASE / SEMESTER</span>: Fondasi / <span x-text="semester"></span></div>
-                        <div><span class="inline-block w-24 font-bold">USIA</span>: <span x-text="siswa.ageAtExam || '4-6 Tahun'"></span></div>
-                        <div><span class="inline-block w-24 font-bold">GURU KELAS</span>: <span x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id)"></span></div>
-                    </div>
-
-                    <!-- 3 ELEMEN KURIKULUM MERDEKA -->
-                    <template x-for="(el, elIdx) in ['Agama', 'Jati Diri', 'Literasi & STEAM']" :key="el">
-                        <div class="space-y-1">
-                            <table class="w-full border-collapse border border-slate-400 text-[9px] bg-white">
-                                <thead>
-                                    <tr class="bg-emerald-900 text-white font-bold">
-                                        <th class="border border-slate-400 px-2 py-1 text-left" colspan="2" x-text="(elIdx === 0 ? 'A. NILAI AGAMA DAN BUDI PEKERTI' : (elIdx === 1 ? 'B. JATI DIRI' : 'C. DASAR-DASAR LITERASI, MATEMATIKA, SAINS, TEKNOLOGI, REKAYASA, DAN SENI'))"></th>
-                                        <th class="border border-slate-400 w-9 text-center">BB</th>
-                                        <th class="border border-slate-400 w-9 text-center">MB</th>
-                                        <th class="border border-slate-400 w-9 text-center">BSH</th>
-                                        <th class="border border-slate-400 w-9 text-center">BSB</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <template x-for="(tpRow, tIdx) in getResmiElemenRows(el)" :key="tIdx">
-                                        <tr>
-                                            <td class="border border-slate-400 w-6 text-center font-semibold text-slate-600" x-text="tIdx + 1"></td>
-                                            <td class="border border-slate-400 px-1.5 py-0.5 leading-snug" x-text="tpRow.tp"></td>
-                                            <td class="border border-slate-400 text-center font-black text-rose-600" x-text="tpRow.nilai === 'BB' ? '√' : ''"></td>
-                                            <td class="border border-slate-400 text-center font-black text-amber-600" x-text="tpRow.nilai === 'MB' ? '√' : ''"></td>
-                                            <td class="border border-slate-400 text-center font-black text-emerald-600" x-text="tpRow.nilai === 'BSH' ? '√' : ''"></td>
-                                            <td class="border border-slate-400 text-center font-black text-teal-800" x-text="tpRow.nilai === 'BSB' ? '√' : ''"></td>
-                                        </tr>
-                                    </template>
-                                    <tr class="bg-slate-50">
-                                        <td colspan="6" class="border border-slate-400 px-2 py-1.5">
-                                            <div class="text-[8.5px] font-bold text-emerald-950 uppercase">Deskripsi Capaian:</div>
-                                            <div class="text-[9px] text-justify leading-snug text-slate-700 whitespace-pre-wrap" x-text="localNarratives[el] || '-'"></div>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </template>
-
-                    <!-- D. KOKURIKULER (RUBRIK SEMESTER 1 2026/2027) -->
-                    <table class="w-full border-collapse border border-slate-400 text-[9px] bg-white">
-                        <thead>
-                            <tr class="bg-teal-900 text-white font-bold">
-                                <th class="border border-slate-400 px-2 py-1 text-left" colspan="2">D. KOKURIKULER (DIMENSI PROFIL LULUSAN — USIA 4–6 TAHUN)</th>
-                                <th class="border border-slate-400 w-16 text-center">Berkembang</th>
-                                <th class="border border-slate-400 w-14 text-center">Cakap</th>
-                                <th class="border border-slate-400 w-14 text-center">Mahir</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <template x-for="(kItem, kIdx) in getIndicatorsFor('Kokurikuler')" :key="kItem.id_iktp">
-                                <tr>
-                                    <td class="border border-slate-400 w-6 text-center font-semibold text-slate-600" x-text="kIdx + 1"></td>
-                                    <td class="border border-slate-400 px-1.5 py-1 leading-snug">
-                                        <span class="font-bold text-teal-900" x-text="kItem.dimensi || 'Dimensi'"></span>: <span x-text="kItem.indikator"></span>
-                                        <template x-if="kItem.rubrik && getRating(kItem.id_iktp) && kItem.rubrik[getRating(kItem.id_iktp)]">
-                                            <div class="text-[8px] text-teal-800 italic mt-0.5" x-text="'→ ' + kItem.rubrik[getRating(kItem.id_iktp)]"></div>
-                                        </template>
-                                    </td>
-                                    <td class="border border-slate-400 text-center font-black text-amber-600" x-text="getRating(kItem.id_iktp) === 'Berkembang' ? '√' : ''"></td>
-                                    <td class="border border-slate-400 text-center font-black text-blue-600" x-text="getRating(kItem.id_iktp) === 'Cakap' ? '√' : ''"></td>
-                                    <td class="border border-slate-400 text-center font-black text-emerald-700" x-text="getRating(kItem.id_iktp) === 'Mahir' ? '√' : ''"></td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
-
-                    <!-- E. REFLEKSI ORANG TUA + F. PERTUMBUHAN & KEHADIRAN -->
-                    <div class="grid grid-cols-12 gap-2 text-[9px]">
-                        <div class="col-span-6 border border-slate-400 rounded p-2 bg-amber-50/40">
-                            <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">E. Refleksi Orang Tua:</div>
-                            <div class="text-slate-700 leading-snug" x-text="diknasMeta.refleksi || siswa.parentFeedback || 'Alhamdulillah, ananda antusias menceritakan kegiatan di sekolah dan aktif beribadah di rumah.'"></div>
-                        </div>
-                        <div class="col-span-3 border border-slate-400 rounded p-2 bg-white">
-                            <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">F. Pertumbuhan:</div>
-                            <div>Tinggi Badan: <strong x-text="(diknasMeta.tinggi || siswa.tinggi || '-') + ' cm'"></strong></div>
-                            <div>Berat Badan: <strong x-text="(diknasMeta.berat || siswa.berat || '-') + ' kg'"></strong></div>
-                            <div>Lingkar Kepala: <strong x-text="(diknasMeta.lingkar || '-') + ' cm'"></strong></div>
-                        </div>
-                        <div class="col-span-3 border border-slate-400 rounded p-2 bg-white">
-                            <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">G. Kehadiran:</div>
-                            <div>Sakit: <strong x-text="(diknasMeta.sakit || 0) + ' hari'"></strong></div>
-                            <div>Izin: <strong x-text="(diknasMeta.izin || 0) + ' hari'"></strong></div>
-                            <div>Tanpa Ket.: <strong x-text="(diknasMeta.alpha || 0) + ' hari'"></strong></div>
-                        </div>
-                    </div>
-
-                    <!-- TTD 3 KOLOM -->
-                    <div class="grid grid-cols-3 gap-3 text-center text-[9.5px] pt-2">
-                        <div>
-                            <div>Mengetahui,<br>Orang Tua / Wali</div>
-                            <div class="h-11 flex items-center justify-center"><template x-if="signatures && signatures.wali"><img :src="signatures.wali" class="max-h-10 object-contain"></template></div>
-                            <div class="font-bold underline">( ............................... )</div>
-                        </div>
-                        <div>
-                            <div>Mengetahui,<br>Kepala PG – TK</div>
-                            <div class="h-11 flex items-center justify-center"><template x-if="signatures && signatures.kepsek"><img :src="signatures.kepsek" class="max-h-10 object-contain"></template></div>
-                            <div class="font-bold underline">Rosi Selly Sandiah, S.Sos, M.Pd</div>
-                        </div>
-                        <div>
-                            <div>Bogor, <span x-text="new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})"></span><br>Guru Kelas</div>
-                            <div class="h-11 flex items-center justify-center"><template x-if="signatures && signatures.guru"><img :src="signatures.guru" class="max-h-10 object-contain"></template></div>
-                            <div class="font-bold underline" x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id)"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- HALAMAN 5: LAPORAN PERKEMBANGAN DINIYYAH -->
-        <div class="print-page-break">
-            <div class="resmi-page-container" style="background-image: url('./assets/rapor/bg4.jpg'); background-size: 100% 100%; background-repeat: no-repeat;">
-                <div class="bg-white/95 rounded-xl border border-slate-300 p-5 shadow-xs space-y-3">
-                    <div class="text-center border-b-2 border-emerald-800 pb-2">
-                        <h2 class="text-base font-black uppercase text-emerald-950">Laporan Perkembangan Diniyyah</h2>
-                        <div class="text-[10px] font-semibold text-slate-600">PG – TK AL IMAM ISLAMIC SCHOOL • SEMESTER <span x-text="semester"></span> TA 2026/2027</div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2 text-[10px] bg-emerald-50/70 p-2.5 rounded-lg border border-emerald-200">
-                        <div><strong>Nama Ananda:</strong> <span x-text="siswa.nama_lengkap"></span></div>
-                        <div><strong>Kelas:</strong> <span x-text="(siswa.kelas_id || '-') + (siswa.Nama_Kelas ? ' ' + siswa.Nama_Kelas : '')"></span></div>
-                    </div>
-
-                    <!-- 1. AKIDAH, DOA & IBADAH (CHECKLIST DINIYYAH) -->
-                    <table class="w-full border-collapse border border-slate-400 text-[9.5px] bg-white">
-                        <thead>
-                            <tr class="bg-emerald-900 text-white font-bold">
-                                <th class="border border-slate-400 w-7 py-1 text-center">No</th>
-                                <th class="border border-slate-400 px-2 py-1 text-left">1. Akidah Salafus Shalih, Adab &amp; Ibadah</th>
-                                <th class="border border-slate-400 w-10 text-center">BB</th>
-                                <th class="border border-slate-400 w-10 text-center">MB</th>
-                                <th class="border border-slate-400 w-10 text-center">BSH</th>
-                                <th class="border border-slate-400 w-10 text-center">BSB</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <template x-for="(dItem, dIdx) in getIndicatorsFor('Diniyah')" :key="dItem.id_iktp">
-                                <tr>
-                                    <td class="border border-slate-400 text-center font-semibold" x-text="dIdx + 1"></td>
-                                    <td class="border border-slate-400 px-2 py-0.5" x-text="dItem.indikator"></td>
-                                    <td class="border border-slate-400 text-center font-bold text-rose-600" x-text="getRating(dItem.id_iktp) === 'BB' ? '√' : ''"></td>
-                                    <td class="border border-slate-400 text-center font-bold text-amber-600" x-text="getRating(dItem.id_iktp) === 'MB' ? '√' : ''"></td>
-                                    <td class="border border-slate-400 text-center font-bold text-emerald-600" x-text="getRating(dItem.id_iktp) === 'BSH' ? '√' : ''"></td>
-                                    <td class="border border-slate-400 text-center font-bold text-teal-800" x-text="getRating(dItem.id_iktp) === 'BSB' ? '√' : ''"></td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
-
-                    <!-- 2. MUTABA'AH HAFALAN SURAT & DOA HARIAN -->
-                    <div class="grid grid-cols-2 gap-3 text-[9.5px]">
-                        <div class="border border-slate-400 rounded p-2.5 bg-white">
-                            <div class="font-bold text-emerald-950 border-b border-slate-200 pb-1 mb-1">2. Hafalan Surat Pendek (Juz 30)</div>
-                            <template x-for="st in getResmiDiniyyahData().suratList" :key="st.id">
-                                <div class="flex justify-between py-0.5 border-b border-slate-100 last:border-0">
-                                    <span x-text="st.nama"></span>
-                                    <span class="font-bold" :class="st.status === 'Mutqin' ? 'text-emerald-700' : 'text-amber-700'" x-text="st.status"></span>
-                                </div>
-                            </template>
-                        </div>
-                        <div class="border border-slate-400 rounded p-2.5 bg-white">
-                            <div class="font-bold text-emerald-950 border-b border-slate-200 pb-1 mb-1">3. Doa Harian &amp; Praktik Ibadah</div>
-                            <template x-for="dl in [...getResmiDiniyyahData().doaList, ...getResmiDiniyyahData().ibadahList]" :key="dl.id">
-                                <div class="flex justify-between py-0.5 border-b border-slate-100 last:border-0">
-                                    <span x-text="dl.nama"></span>
-                                    <span class="font-bold text-emerald-700" x-text="dl.status"></span>
-                                </div>
-                            </template>
-                        </div>
-                    </div>
-
-                    <div class="border border-slate-400 rounded p-2.5 bg-emerald-50/40 text-[9.5px]">
-                        <div class="font-bold text-emerald-950 mb-0.5">Saran &amp; Catatan Guru Diniyyah:</div>
-                        <div class="text-slate-700 leading-relaxed whitespace-pre-wrap" x-text="localNarratives['Diniyah'] || '-'"></div>
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-3 text-center text-[9.5px] pt-2">
-                        <div><div>Orang Tua / Wali</div><div class="h-10"></div><div class="font-bold underline">( ............................... )</div></div>
-                        <div><div>Kepala Sekolah</div><div class="h-10"></div><div class="font-bold underline">Rosi Selly Sandiah, S.Sos, M.Pd</div></div>
-                        <div><div>Guru Kelas</div><div class="h-10"></div><div class="font-bold underline" x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id)"></div></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- HALAMAN 6: STUDENT'S PROGRESS REPORT (ESL / MATH / SCIENCE) -->
-        <div class="print-page-break">
-            <div class="resmi-page-container" style="background-image: url('./assets/rapor/bg5.jpg'); background-size: 100% 100%; background-repeat: no-repeat;">
-                <div class="bg-white/95 rounded-xl border border-slate-300 p-4 shadow-xs space-y-3">
-                    <div class="text-center border-b-2 border-indigo-900 pb-1.5">
-                        <h2 class="text-base font-black uppercase text-indigo-950">Student's Progress Report</h2>
-                        <div class="text-[9.5px] font-bold text-slate-600">ENGLISH AS A SECOND LANGUAGE (ESL) • MATHEMATICS • SCIENCE (SEMESTER <span x-text="semester"></span>)</div>
-                    </div>
-
-                    <template x-for="bCat in ['English', 'Math', 'Science']" :key="bCat">
-                        <div class="space-y-1">
-                            <table class="w-full border-collapse border border-slate-400 text-[8.5px] bg-white">
-                                <thead>
-                                    <tr class="bg-indigo-900 text-white font-bold">
-                                        <th class="border border-slate-400 w-6 py-0.5 text-center">No</th>
-                                        <th class="border border-slate-400 px-2 py-0.5 text-left" x-text="bCat === 'English' ? 'ENGLISH AS A SECOND LANGUAGE (ESL)' : (bCat === 'Math' ? 'MATHEMATICS' : 'SCIENCE')"></th>
-                                        <th class="border border-slate-400 w-10 text-center">NI</th>
-                                        <th class="border border-slate-400 w-10 text-center">Good</th>
-                                        <th class="border border-slate-400 w-12 text-center">Excellent</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <template x-for="(bItem, bIdx) in getIndicatorsFor(bCat)" :key="bItem.id_iktp">
-                                        <tr>
-                                            <td class="border border-slate-400 text-center font-semibold text-slate-600" x-text="bIdx + 1"></td>
-                                            <td class="border border-slate-400 px-1.5 py-0.5">
-                                                <span x-show="bItem.skill" class="font-extrabold text-indigo-800 mr-1" x-text="'[' + bItem.skill + ']'"></span>
-                                                <span x-text="bItem.indikator"></span>
-                                            </td>
-                                            <td class="border border-slate-400 text-center font-bold text-orange-600" x-text="getRating(bItem.id_iktp) === 'NI' ? '√' : ''"></td>
-                                            <td class="border border-slate-400 text-center font-bold text-blue-600" x-text="getRating(bItem.id_iktp) === 'G' ? '√' : ''"></td>
-                                            <td class="border border-slate-400 text-center font-bold text-emerald-700" x-text="getRating(bItem.id_iktp) === 'E' ? '√' : ''"></td>
-                                        </tr>
-                                    </template>
-                                </tbody>
-                            </table>
-                        </div>
-                    </template>
-
-                    <div class="border border-slate-400 rounded p-2 bg-indigo-50/40 text-[9px]">
-                        <div class="font-bold text-indigo-950 mb-0.5">Teacher's Comment:</div>
-                        <div class="text-slate-700 leading-snug whitespace-pre-wrap" x-text="localNarratives['English'] || 'Ananda shows wonderful enthusiasm in English, Mathematics, and Science exploration activities.'"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- HALAMAN 7+: LAMPIRAN DOKUMENTASI KEGIATAN ANAK DIDIK (3 ELEMEN) -->
-        <template x-for="(lCat, lIdx) in ['Agama', 'Jati Diri', 'Literasi & STEAM']" :key="'lampiran_' + lCat">
-            <div class="print-page-break">
-                <div class="resmi-page-container" style="background-image: url('./assets/rapor/bg6.jpg'); background-size: 100% 100%; background-repeat: no-repeat;">
-                    <div class="bg-white/95 rounded-xl border border-slate-300 p-5 shadow-xs space-y-4">
-                        <div class="text-center border-b-2 border-emerald-800 pb-2">
-                            <h2 class="text-sm font-black uppercase text-emerald-950">Lampiran Dokumentasi Kegiatan Anak Didik</h2>
-                            <div class="text-xs font-bold text-teal-800 mt-0.5" x-text="(lIdx + 1) + '. Elemen ' + getCategoryFullLabel(lCat)"></div>
-                            <div class="text-[10px] text-slate-600" x-text="siswa.nama_lengkap + ' • ' + (siswa.kelas_id || '') + ' ' + (siswa.Nama_Kelas || '') + ' • Semester ' + semester"></div>
-                        </div>
-
-                        <div class="grid gap-3" :class="getPhotosFor(lCat).length >= 3 ? 'grid-cols-2' : (getPhotosFor(lCat).length === 2 ? 'grid-cols-2' : 'grid-cols-1')">
-                            <template x-for="(pUrl, pIdx) in getPhotosFor(lCat)" :key="pIdx">
-                                <div class="rounded-xl overflow-hidden border border-slate-300 bg-slate-50 shadow-xs">
-                                    <img :src="pUrl" class="w-full h-56 object-cover">
-                                    <div class="px-2.5 py-1.5 text-[9.5px] font-semibold text-slate-700 bg-white border-t border-slate-200" x-text="'Dokumentasi Kegiatan #' + (pIdx + 1) + ' — ' + getCategoryFullLabel(lCat)"></div>
-                                </div>
-                            </template>
-                            <template x-if="getPhotosFor(lCat).length === 0">
-                                <div class="h-60 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-400 text-xs">
-                                    <div>Belum ada foto dokumentasi pada elemen ini.</div>
-                                    <div class="text-[10px] mt-1">Unggah melalui panel kontrol di bawah atau menu Portofolio &amp; Karya (Sinkron Rapor).</div>
-                                </div>
-                            </template>
-                        </div>
-
-                        <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 text-[10px] leading-relaxed text-slate-700">
-                            <strong class="text-slate-900">Catatan Perkembangan: </strong>
-                            <span x-text="localNarratives[lCat] || '-'"></span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </template>
-
-        <!-- PANEL KONTROL EDIT FORMAT RESMI (NON-PRINT, KHUSUS GURU / ADMIN) -->
-        <div x-show="!isParent" class="p-5 bg-white border border-teal-200 rounded-2xl shadow-sm no-print space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <div>
-                    <h4 class="text-sm font-black text-teal-950">⚙️ Pengaturan Data Pelengkap &amp; Foto Lampiran Rapor Resmi</h4>
-                    <p class="text-[11px] text-slate-500">Perubahan narasi, refleksi orang tua, tinggi/berat/kehadiran, dan foto lampiran langsung masuk ke format cetak resmi.</p>
-                </div>
-                <button type="button" @click="saveDiknasMeta()" class="px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer shadow-xs">💾 Simpan Data Pelengkap</button>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-xs">
-                <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Tinggi (cm)</label><input type="text" x-model="diknasMeta.tinggi" class="w-full p-1.5 border rounded-lg"></div>
-                <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Berat (kg)</label><input type="text" x-model="diknasMeta.berat" class="w-full p-1.5 border rounded-lg"></div>
-                <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Lingkar Kepala</label><input type="text" x-model="diknasMeta.lingkar" class="w-full p-1.5 border rounded-lg"></div>
-                <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Sakit (hari)</label><input type="number" min="0" x-model="diknasMeta.sakit" class="w-full p-1.5 border rounded-lg"></div>
-                <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Izin (hari)</label><input type="number" min="0" x-model="diknasMeta.izin" class="w-full p-1.5 border rounded-lg"></div>
-                <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Alpha (hari)</label><input type="number" min="0" x-model="diknasMeta.alpha" class="w-full p-1.5 border rounded-lg"></div>
-            </div>
-            <div class="text-xs">
-                <label class="block text-[10px] font-bold text-slate-600 mb-1">Refleksi Orang Tua</label>
-                <textarea x-model="diknasMeta.refleksi" rows="2" class="w-full p-2 border rounded-xl bg-slate-50" placeholder="Tulis refleksi/tanggapan orang tua..."></textarea>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <template x-for="fCat in ['Agama', 'Jati Diri', 'Literasi & STEAM']" :key="'up_' + fCat">
-                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
-                        <div class="font-bold text-slate-800" x-text="'Foto Lampiran ' + fCat + ' (' + getPhotosFor(fCat).length + ')'"></div>
-                        <div class="flex flex-wrap gap-1.5 items-center">
-                            <input type="file" multiple accept="image/*" @change="uploadPhoto($event, fCat)" class="text-[10px] w-full">
-                            <button type="button" @click="pullFromPortofolioGallery(fCat)" class="px-2 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold cursor-pointer">🔄 Tarik dari Galeri</button>
-                            <button type="button" x-show="getPhotosFor(fCat).length > 0" @click="clearAllPhotos(fCat)" class="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer">Hapus Foto</button>
-                        </div>
-                    </div>
-                </template>
-            </div>
-        </div>
     </div>
 
-    <!-- VERSI 1: AREA KERTAS RAPOR WALI MURID (VERSI SEKARANG - 8 HALAMAN + CHECKLIST) -->
+    <!-- VERSI 1: AREA KERTAS RAPOR WALI MURID (CHECKLIST 8 ELEMEN) -->
     <div x-show="reportReady && reportVersion === 'wali'" class="mx-auto" style="width: 210mm; color: black;">
         <template
             x-for="(cat, idx) in ['Agama', 'Jati Diri', 'Literasi & STEAM', 'Kokurikuler', 'Diniyah', 'English', 'Math', 'Science']"
             :key="cat">
-            <div :class="idx > 0 ? 'print-page-break' : ''">
+            <div class="print-page-break">
                 <!-- A4 Page Card -->
                 <div :style="getBgStyle(idx)"
                     class="page-container"
@@ -3760,26 +3439,56 @@
                     </template>
                 </div>
 
-                <!-- TTD (Hanya Ditampilkan di Halaman Terakhir / Science) -->
+                <!-- Pertumbuhan, Ketidakhadiran, Refleksi & TTD 3 Kolom (Ditampilkan di Halaman Terakhir / Science) -->
                 <template x-if="idx === 7">
-                    <div class="flex justify-between mt-8 text-xs text-center border-t border-gray-200 pt-5">
-                        <div class="w-1/3 flex flex-col items-center">
-                            <p class="leading-tight">Mengetahui,<br>Orang Tua/Wali</p>
-                            <div class="h-14 flex items-center justify-center my-1">
-                                <template x-if="signatures && signatures.wali">
-                                    <img :src="signatures.wali" class="max-h-12 max-w-full object-contain">
-                                </template>
+                    <div class="mt-4 space-y-3 border-t border-gray-200 pt-3">
+                        <div class="grid grid-cols-12 gap-2 text-[9px]">
+                            <div class="col-span-6 border border-slate-300 rounded-lg p-2 bg-amber-50/40">
+                                <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Refleksi Orang Tua:</div>
+                                <div class="text-slate-700 leading-snug" x-text="diknasMeta.refleksi || siswa.parentFeedback || 'Alhamdulillah, ananda antusias menceritakan kegiatan di sekolah dan aktif beribadah di rumah.'"></div>
                             </div>
-                            <p class="font-bold underline">( ....................... )</p>
+                            <div class="col-span-3 border border-slate-300 rounded-lg p-2 bg-white">
+                                <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Pertumbuhan Fisik:</div>
+                                <div>Tinggi Badan: <strong x-text="(diknasMeta.tinggi || siswa.tinggi || '-') + ' cm'"></strong></div>
+                                <div>Berat Badan: <strong x-text="(diknasMeta.berat || siswa.berat || '-') + ' kg'"></strong></div>
+                                <div>Lingkar Kepala: <strong x-text="(diknasMeta.lingkar || '-') + ' cm'"></strong></div>
+                            </div>
+                            <div class="col-span-3 border border-slate-300 rounded-lg p-2 bg-white">
+                                <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Ketidakhadiran:</div>
+                                <div>Sakit: <strong x-text="(diknasMeta.sakit || 0) + ' hari'"></strong></div>
+                                <div>Izin: <strong x-text="(diknasMeta.izin || 0) + ' hari'"></strong></div>
+                                <div>Tanpa Ket.: <strong x-text="(diknasMeta.alpha || 0) + ' hari'"></strong></div>
+                            </div>
                         </div>
-                        <div class="w-1/3 flex flex-col items-center">
-                            <p class="leading-tight">Bogor, <span x-text="new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})"></span><br>Guru Kelas</p>
-                            <div class="h-14 flex items-center justify-center my-1">
-                                <template x-if="signatures && signatures.guru">
-                                    <img :src="signatures.guru" class="max-h-12 max-w-full object-contain">
-                                </template>
+
+                        <div class="grid grid-cols-3 gap-4 pt-2 text-[10px] text-center">
+                            <div class="flex flex-col items-center">
+                                <p class="leading-tight">Mengetahui,<br>Orang Tua/Wali</p>
+                                <div class="h-12 flex items-center justify-center my-1">
+                                    <template x-if="signatures && signatures.wali">
+                                        <img :src="signatures.wali" class="max-h-11 max-w-full object-contain">
+                                    </template>
+                                </div>
+                                <p class="font-bold underline">( ....................... )</p>
                             </div>
-                            <p class="font-bold underline" x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id) || 'Ustadzah Wali Kelas'"></p>
+                            <div class="flex flex-col items-center">
+                                <p class="leading-tight">Mengetahui,<br>Kepala PG-TK Al-Imam</p>
+                                <div class="h-12 flex items-center justify-center my-1">
+                                    <template x-if="signatures && signatures.kepsek">
+                                        <img :src="signatures.kepsek" class="max-h-11 max-w-full object-contain">
+                                    </template>
+                                </div>
+                                <p class="font-bold underline">Rosi Selly Sandiah, S.Sos, M.Pd</p>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <p class="leading-tight">Bogor, <span x-text="new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})"></span><br>Guru Kelas</p>
+                                <div class="h-12 flex items-center justify-center my-1">
+                                    <template x-if="signatures && signatures.guru">
+                                        <img :src="signatures.guru" class="max-h-11 max-w-full object-contain">
+                                    </template>
+                                </div>
+                                <p class="font-bold underline" x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id) || 'Ustadzah Wali Kelas'"></p>
+                            </div>
                         </div>
                     </div>
                 </template>
@@ -3836,12 +3545,35 @@
             </div>
             </div> <!-- Closes wrapper div -->
         </template>
+
+        <!-- Panel Data Pelengkap: Pertumbuhan, Ketidakhadiran & Refleksi Orang Tua (Non-Print) -->
+        <div x-show="!isParent" class="p-4 bg-white border border-emerald-200 rounded-xl shadow-sm no-print max-w-[210mm] mx-auto mb-10 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                <div>
+                    <h4 class="text-xs font-black text-emerald-950 uppercase tracking-wide">⚙️ Data Pelengkap (Pertumbuhan Fisik, Ketidakhadiran &amp; Refleksi Orang Tua)</h4>
+                    <p class="text-[11px] text-slate-500">Data ini otomatis tampil pada halaman terakhir Rapor Detail Checklist &amp; Rapor Diknas.</p>
+                </div>
+                <button type="button" @click="saveDiknasMeta()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shadow-xs">💾 Simpan Data Pelengkap</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+                <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Tinggi (cm)</label><input type="text" x-model="diknasMeta.tinggi" @change="saveDiknasMeta()" class="w-full p-1.5 border rounded-lg"></div>
+                <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Berat (kg)</label><input type="text" x-model="diknasMeta.berat" @change="saveDiknasMeta()" class="w-full p-1.5 border rounded-lg"></div>
+                <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Lingkar Kepala</label><input type="text" x-model="diknasMeta.lingkar" @change="saveDiknasMeta()" class="w-full p-1.5 border rounded-lg"></div>
+                <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Sakit (hari)</label><input type="number" min="0" x-model="diknasMeta.sakit" @change="saveDiknasMeta()" class="w-full p-1.5 border rounded-lg"></div>
+                <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Izin (hari)</label><input type="number" min="0" x-model="diknasMeta.izin" @change="saveDiknasMeta()" class="w-full p-1.5 border rounded-lg"></div>
+                <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Alpha (hari)</label><input type="number" min="0" x-model="diknasMeta.alpha" @change="saveDiknasMeta()" class="w-full p-1.5 border rounded-lg"></div>
+            </div>
+            <div class="text-xs">
+                <label class="block text-[10px] font-bold text-slate-600 mb-1">Refleksi Orang Tua</label>
+                <textarea x-model="diknasMeta.refleksi" @change="saveDiknasMeta()" rows="2" class="w-full p-2 border rounded-lg bg-slate-50" placeholder="Tulis refleksi/tanggapan orang tua..."></textarea>
+            </div>
+        </div>
     </div>
 
     <!-- VERSI 2: RAPOR DIKNAS KURIKULUM MERDEKA (FULL DESKRIPSI + TUJUAN PEMBELAJARAN TANPA INDIKATOR RINCIAN) -->
     <div x-show="reportReady && reportVersion === 'diknas'" class="mx-auto" style="width: 210mm; color: black;">
         <template x-for="(cat, idx) in diknasCategories" :key="'diknas_' + cat">
-            <div :class="idx > 0 ? 'print-page-break' : ''">
+            <div class="print-page-break">
                 <!-- Full A4 Page Card (Minimal 1 Halaman Full A4) -->
                 <div :style="getBgStyle(idx)" class="diknas-page-container" style="color: black;">
                     <div>
@@ -7292,7 +7024,7 @@
                 localPhotos: {},
                 localPhotoList: {},
                 aiLoading: {},
-                reportVersion: 'resmi',
+                reportVersion: 'wali',
                 diknasCategories: ['Agama', 'Jati Diri', 'Literasi & STEAM', 'Kokurikuler'],
                 diknasNarratives: {},
                 diknasMeta: { berat: '', tinggi: '', lingkar: '', sakit: 0, izin: 0, alpha: 0, mulok: '', refleksi: '' },
