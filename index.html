@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Rapor PG-TK Al-Imam & Observasi Psikologi Tumbuh Kembang</title>
     
     <!-- Fonts -->
@@ -519,8 +522,20 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2.5">
-                    <a x-show="user.role !== 'WALI'" href="https://drive.google.com/drive/folders/196Jy3X2cUtwfIAHVRu-koxTqmHnDgyCZ?usp=sharing" target="_blank" rel="noopener noreferrer" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold shadow-xs transition-all">
+                <div class="flex items-center gap-2">
+                    <button x-show="user.role !== 'WALI'" type="button" @click="syncDatabaseRealtime()" :disabled="syncingDb" title="Sinkronkan & refresh data terbaru secara real-time"
+                        class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-900 text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-60">
+                        <span :class="syncingDb ? 'inline-block animate-spin' : ''">🔄</span>
+                        <span class="hidden md:inline" x-text="syncingDb ? 'Menyinkron...' : (lastSyncTime ? 'Sinkron (' + lastSyncTime + ')' : 'Sinkron DB')"></span>
+                    </button>
+
+                    <button x-show="user.role !== 'WALI'" type="button" @click="clearAppCacheAndReload()" title="Bersihkan cache browser & muat versi terbaru aplikasi (data penilaian & portofolio tetap aman)"
+                        class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-xs font-bold shadow-xs transition-all cursor-pointer">
+                        <span>🧹</span>
+                        <span class="hidden md:inline">Clear Cache</span>
+                    </button>
+
+                    <a x-show="user.role !== 'WALI'" href="https://drive.google.com/drive/folders/196Jy3X2cUtwfIAHVRu-koxTqmHnDgyCZ?usp=sharing" target="_blank" rel="noopener noreferrer" class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold shadow-xs transition-all">
                         <i data-lucide="folder" class="w-3.5 h-3.5 text-amber-600"></i>
                         <span>Folder GDrive PSB ↗</span>
                     </a>
@@ -4803,6 +4818,8 @@
 
                 chkSelectedNis: '',
                 siswaSearch: '',
+                syncingDb: false,
+                lastSyncTime: '',
 
                 // 2.1 State Jurnal Anekdot & Mood
                 jurnalFilterKelas: '',
@@ -4931,7 +4948,34 @@
                     this.syncActiveUser();
                     this.checkRoleSecurity();
                     this.loadDiniyyahForStudent();
-                    this.$watch('view', () => this.checkRoleSecurity());
+                    this.lastSyncTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    this.$watch('view', (v) => {
+                        this.checkRoleSecurity();
+                        if (v === 'tk_out' || v === 'tk_chk' || v === 'portofolio' || v === 'diniyyah') {
+                            window.dispatchEvent(new CustomEvent('alimam-db-updated', { detail: { scope: 'view_switch', view: v } }));
+                        }
+                    });
+                    if (window.AlImamSync) {
+                        window.AlImamSync.subscribe((payload) => {
+                            if (!payload) return;
+                            this.lastSyncTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                            if (payload.scope === 'portofolio' && window.AlImamMediaDB) {
+                                window.AlImamMediaDB.get('alimam_pgtk_portofolio_v1').then(idbList => {
+                                    if (Array.isArray(idbList)) {
+                                        this.listPortofolio = idbList;
+                                        window.__ALIMAM_PORTOFOLIO_CACHE = idbList;
+                                    }
+                                }).catch(() => {});
+                            } else if (payload.scope === 'jurnal') {
+                                try {
+                                    const sj = localStorage.getItem('alimam_pgtk_jurnals');
+                                    if (sj) this.listJurnal = JSON.parse(sj);
+                                } catch(e) {}
+                            } else if (payload.scope === 'diniyyah') {
+                                this.loadDiniyyahForStudent();
+                            }
+                        });
+                    }
 
                     this.$nextTick(() => {
                         lucide.createIcons();
@@ -5226,6 +5270,73 @@
                     return res;
                 },
 
+                async syncDatabaseRealtime() {
+                    this.syncingDb = true;
+                    try {
+                        // 1. Refresh master siswa dari SEED_SISWAS terbaru
+                        if (typeof SEED_SISWAS !== 'undefined' && Array.isArray(SEED_SISWAS) && SEED_SISWAS.length > 0) {
+                            this.listSiswa = JSON.parse(JSON.stringify(SEED_SISWAS));
+                            try { localStorage.setItem('alimam_pgtk_siswas_v4', JSON.stringify(this.listSiswa)); } catch(e) {}
+                        }
+                        // 2. Sinkron ulang Portofolio dari IndexedDB
+                        if (window.AlImamMediaDB) {
+                            const idbList = await window.AlImamMediaDB.get('alimam_pgtk_portofolio_v1');
+                            if (Array.isArray(idbList) && idbList.length > 0) {
+                                this.listPortofolio = idbList;
+                                window.__ALIMAM_PORTOFOLIO_CACHE = idbList;
+                            } else if (Array.isArray(this.listPortofolio)) {
+                                await window.AlImamMediaDB.set('alimam_pgtk_portofolio_v1', JSON.parse(JSON.stringify(this.listPortofolio)));
+                                window.__ALIMAM_PORTOFOLIO_CACHE = this.listPortofolio;
+                            }
+                        }
+                        // 3. Reload Jurnal & Diniyyah
+                        try {
+                            const sj = localStorage.getItem('alimam_pgtk_jurnals');
+                            if (sj) {
+                                const parsedJ = JSON.parse(sj);
+                                if (Array.isArray(parsedJ)) this.listJurnal = parsedJ;
+                            }
+                        } catch(e) {}
+                        this.loadDiniyyahForStudent();
+                        this.checkRoleSecurity();
+                        // 4. Broadcast real-time ke semua menu & tab browser (Checklist, Cetak Rapor, dll)
+                        if (window.AlImamSync) {
+                            window.AlImamSync.broadcast('all', { ts: Date.now() });
+                        } else {
+                            window.dispatchEvent(new CustomEvent('alimam-db-updated', { detail: { scope: 'all', ts: Date.now() } }));
+                        }
+                        this.lastSyncTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                        showToast('✓ Database & seluruh menu berhasil disinkronkan secara real-time!');
+                    } finally {
+                        setTimeout(() => { this.syncingDb = false; }, 350);
+                    }
+                },
+
+                async clearAppCacheAndReload() {
+                    if (!confirm('Bersihkan cache browser dan muat ulang aplikasi versi terbaru?\n\n(Tenang: data nilai checklist, narasi rapor, mutaba\'ah, dan portofolio siswa tetap aman tersimpan.)')) return;
+                    try {
+                        // Simpan backup portofolio di IndexedDB sebelum reload
+                        if (window.AlImamMediaDB && Array.isArray(this.listPortofolio)) {
+                            await window.AlImamMediaDB.set('alimam_pgtk_portofolio_v1', JSON.parse(JSON.stringify(this.listPortofolio)));
+                        }
+                        // Hapus cache master lama agar selalu fresh dari versi terbaru
+                        localStorage.removeItem('alimam_pgtk_siswas_v4');
+                        localStorage.removeItem('alimam_app_version');
+                        // Bersihkan Cache Storage & Service Worker jika ada
+                        if ('caches' in window) {
+                            const keys = await caches.keys();
+                            await Promise.all(keys.map(k => caches.delete(k)));
+                        }
+                        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+                            const regs = await navigator.serviceWorker.getRegistrations();
+                            await Promise.all(regs.map(r => r.unregister()));
+                        }
+                    } catch(e) {}
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('v', String(Date.now()));
+                    window.location.replace(url.toString());
+                },
+
                 savePortofolioStorage() {
                     const plainList = JSON.parse(JSON.stringify(this.listPortofolio || []));
                     window.__ALIMAM_PORTOFOLIO_CACHE = plainList;
@@ -5237,6 +5348,7 @@
                     } catch(e) {
                         // IndexedDB menyimpan foto resolusi penuh secara permanen walau kuota localStorage 5MB penuh
                     }
+                    if (window.AlImamSync) window.AlImamSync.broadcast('portofolio', { count: plainList.length });
                 },
 
                 getDefaultElemenForKategori(kat) {
@@ -6378,6 +6490,54 @@
             return m;
         })();
 
+        window.APP_BUILD_VERSION = '2026.12.21-v12';
+        (function autoRefreshMasterOnNewBuild() {
+            try {
+                const prevVer = localStorage.getItem('alimam_app_version');
+                if (prevVer !== window.APP_BUILD_VERSION) {
+                    // Refresh cache master siswa agar selalu sesuai rilis terbaru (data nilai & portofolio tetap aman)
+                    localStorage.removeItem('alimam_pgtk_siswas_v4');
+                    localStorage.setItem('alimam_app_version', window.APP_BUILD_VERSION);
+                    if ('caches' in window) {
+                        caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
+                    }
+                }
+            } catch(e) {}
+        })();
+
+        window.AlImamSync = (function() {
+            const CHANNEL_NAME = 'alimam_rapor_realtime_sync';
+            let bc = null;
+            try { if (typeof BroadcastChannel !== 'undefined') bc = new BroadcastChannel(CHANNEL_NAME); } catch(e) {}
+            const listeners = new Set();
+            const notifyLocal = (payload) => {
+                listeners.forEach(fn => { try { fn(payload); } catch(e) {} });
+                window.dispatchEvent(new CustomEvent('alimam-db-updated', { detail: payload }));
+            };
+            if (bc) {
+                bc.onmessage = (ev) => { if (ev && ev.data) notifyLocal(ev.data); };
+            }
+            window.addEventListener('storage', (ev) => {
+                if (!ev || !ev.key) return;
+                if (ev.key.startsWith('alimam_checklist_')) notifyLocal({ scope: 'checklist', key: ev.key });
+                else if (ev.key.startsWith('alimam_narasi_') || ev.key.startsWith('alimam_diknas_')) notifyLocal({ scope: 'narasi', key: ev.key });
+                else if (ev.key === 'alimam_pgtk_portofolio_v1') notifyLocal({ scope: 'portofolio', key: ev.key });
+                else if (ev.key === 'alimam_pgtk_jurnals') notifyLocal({ scope: 'jurnal', key: ev.key });
+                else if (ev.key.startsWith('alimam_diniyyah_')) notifyLocal({ scope: 'diniyyah', key: ev.key });
+            });
+            return {
+                broadcast(scope, meta = {}) {
+                    const payload = { scope: scope || 'all', ...meta, ts: Date.now() };
+                    notifyLocal(payload);
+                    if (bc) { try { bc.postMessage(payload); } catch(e) {} }
+                },
+                subscribe(fn) {
+                    if (typeof fn === 'function') listeners.add(fn);
+                    return () => listeners.delete(fn);
+                }
+            };
+        })();
+
         window.AlImamMediaDB = {
             _open() {
                 return new Promise((resolve, reject) => {
@@ -6720,6 +6880,7 @@
                     }
                 });
                 localStorage.setItem(`alimam_checklist_${nis}_${sem}`, JSON.stringify(currentList));
+                if (window.AlImamSync) window.AlImamSync.broadcast('checklist', { nis, semester: sem });
                 return { status: true, message: 'Berhasil menyimpan checklist' };
             }
 
@@ -6978,6 +7139,13 @@
                     }
                     this.loadSiswa();
                     this.loadIndicators();
+                    window.addEventListener('alimam-db-updated', (e) => {
+                        const d = (e && e.detail) || {};
+                        if (d.scope === 'all' || d.scope === 'checklist' || (d.scope === 'view_switch' && d.view === 'tk_chk')) {
+                            this.loadSiswa();
+                            if (this.selectedNis) this.loadRatings();
+                        }
+                    });
                     if (this.isParent && this.parentNis) {
                         this.$nextTick(() => {
                             this.selectedNis = this.parentNis;
@@ -7309,6 +7477,14 @@
                                     this.localPhotos[cat] = merged[0] || '';
                                 }
                             });
+                        }
+                    });
+                    window.addEventListener('alimam-db-updated', (e) => {
+                        const d = (e && e.detail) || {};
+                        if (d.scope === 'all' || d.scope === 'checklist' || d.scope === 'narasi' || d.scope === 'portofolio' || (d.scope === 'view_switch' && d.view === 'tk_out')) {
+                            if (this.reportReady && this.searchNis) {
+                                this.generatePreview();
+                            }
                         }
                     });
                     if (this.isParent && this.parentNis) {
