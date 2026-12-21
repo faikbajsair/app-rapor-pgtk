@@ -3440,9 +3440,9 @@
                             </div>
                         </div>
                         <template x-if="getPhotosFor(cat).length <= 1">
-                            <div class="w-40 h-28 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden border border-gray-300 flex-shrink-0">
+                            <div class="w-48 h-36 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs flex-shrink-0">
                                 <template x-if="getPhotosFor(cat).length === 1">
-                                    <img :src="getPhotosFor(cat)[0]" class="w-full h-full object-cover">
+                                    <img :src="getPhotosFor(cat)[0]" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
                                 </template>
                                 <template x-if="getPhotosFor(cat).length === 0">
                                     <div class="text-[9px] text-gray-400 select-none">[ Foto Kegiatan ]</div>
@@ -3452,11 +3452,11 @@
                     </div>
                     <!-- Multi-Photo Grid (Bulk Images >= 2) -->
                     <template x-if="getPhotosFor(cat).length >= 2">
-                        <div class="grid gap-2 pt-2 border-t border-gray-100"
+                        <div class="grid gap-2.5 pt-2.5 border-t border-gray-100"
                              :class="getPhotosFor(cat).length >= 3 ? 'grid-cols-3' : 'grid-cols-2'">
                             <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
-                                <div class="h-24 bg-gray-100 rounded-lg overflow-hidden border border-gray-300">
-                                    <img :src="pUrl" class="w-full h-full object-cover">
+                                <div class="h-36 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs">
+                                    <img :src="pUrl" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
                                 </div>
                             </template>
                         </div>
@@ -3673,16 +3673,16 @@
                                      x-text="diknasNarratives[cat]">
                                 </div>
                                 <template x-if="getPhotosFor(cat).length === 1">
-                                    <div class="w-40 h-32 bg-slate-100 rounded-lg overflow-hidden border border-slate-300 flex-shrink-0">
-                                        <img :src="getPhotosFor(cat)[0]" class="w-full h-full object-cover">
+                                    <div class="w-48 h-36 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs flex-shrink-0">
+                                        <img :src="getPhotosFor(cat)[0]" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
                                     </div>
                                 </template>
                                 <template x-if="getPhotosFor(cat).length >= 2">
-                                    <div class="w-56 grid gap-1.5 flex-shrink-0"
+                                    <div class="w-64 grid gap-2 flex-shrink-0"
                                          :class="getPhotosFor(cat).length >= 5 ? 'grid-cols-3' : 'grid-cols-2'">
                                         <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
-                                            <div class="h-20 bg-slate-100 rounded-lg overflow-hidden border border-slate-300">
-                                                <img :src="pUrl" class="w-full h-full object-cover">
+                                            <div class="h-28 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs">
+                                                <img :src="pUrl" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
                                             </div>
                                         </template>
                                     </div>
