@@ -2841,8 +2841,8 @@
                     <option value="Kokurikuler">Kokurikuler / Dimensi Profil Lulusan</option>
                     <option value="Diniyah">Laporan Perkembangan Diniyyah</option>
                     <option value="English" x-show="!isPlaygroupSelected">ESL English Program</option>
-                    <option value="Math">Mathematic</option>
-                    <option value="Science">Science</option>
+                    <option value="Math" x-show="!isTkSelected">Mathematic</option>
+                    <option value="Science" x-show="!isTkSelected">Science</option>
                 </select>
             </div>
         </div>
@@ -6461,27 +6461,22 @@
             {"id_iktp": "IKTP_ENG_TKB_18", "elemen": "ESL English Program", "kelas": "TK B", "skill": "Pre-Writing", "semester_label": "1st Semester", "indikator": "The student can cut simple shapes with scissors (handle scissors well)."},
             {"id_iktp": "IKTP_ENG_TKB_19", "elemen": "ESL English Program", "kelas": "TK B", "skill": "Pre-Writing", "semester_label": "1st Semester", "indikator": "The student can copy simple shapes."},
             {"id_iktp": "IKTP_ENG_TKB_20", "elemen": "ESL English Program", "kelas": "TK B", "skill": "Pre-Writing", "semester_label": "1st Semester", "indikator": "The student can paste objects."},
-            {"id_iktp": "IKTP_MATH_01", "elemen": "Mathematic", "kelas": "TK A, TK B", "indikator": "Recognizing number symbols and counting concrete objects 1 to 10"},
             {"id_iktp": "IKTP_MATH_PG_01", "elemen": "Mathematic", "kelas": "Playgroup", "indikator": "Recognizing number symbols and counting concrete objects 1 to 5"},
-            {"id_iktp": "IKTP_MATH_02", "elemen": "Mathematic", "kelas": "TK B", "indikator": "Recognizing number symbols and counting concrete objects 11 to 20"},
-            {"id_iktp": "IKTP_MATH_03", "elemen": "Mathematic", "kelas": "", "indikator": "Identifying basic geometric 2D shapes (Circle, Square, Triangle, Rectangle)"},
-            {"id_iktp": "IKTP_MATH_04", "elemen": "Mathematic", "kelas": "", "indikator": "Comparing objects by size (Big - Small, Long - Short, Tall - Short)"},
-            {"id_iktp": "IKTP_MATH_05", "elemen": "Mathematic", "kelas": "", "indikator": "Comparing objects by weight and capacity (Heavy - Light, Full - Empty)"},
-            {"id_iktp": "IKTP_MATH_06", "elemen": "Mathematic", "kelas": "", "indikator": "Sorting and grouping items by color, size, and type"},
-            {"id_iktp": "IKTP_MATH_07", "elemen": "Mathematic", "kelas": "TK A, TK B", "indikator": "Understanding and completing simple repeating patterns (AB, AABB, ABC)"},
+            {"id_iktp": "IKTP_MATH_03", "elemen": "Mathematic", "kelas": "Playgroup", "indikator": "Identifying basic geometric 2D shapes (Circle, Square, Triangle, Rectangle)"},
+            {"id_iktp": "IKTP_MATH_04", "elemen": "Mathematic", "kelas": "Playgroup", "indikator": "Comparing objects by size (Big - Small, Long - Short, Tall - Short)"},
+            {"id_iktp": "IKTP_MATH_05", "elemen": "Mathematic", "kelas": "Playgroup", "indikator": "Comparing objects by weight and capacity (Heavy - Light, Full - Empty)"},
+            {"id_iktp": "IKTP_MATH_06", "elemen": "Mathematic", "kelas": "Playgroup", "indikator": "Sorting and grouping items by color, size, and type"},
             {"id_iktp": "IKTP_MATH_PG_07", "elemen": "Mathematic", "kelas": "Playgroup", "indikator": "Understanding and completing simple repeating patterns (AB, AABB, ABC)"},
-            {"id_iktp": "IKTP_MATH_08", "elemen": "Mathematic", "kelas": "TK B", "indikator": "Basic concept of addition and subtraction using concrete objects"},
-            {"id_iktp": "IKTP_MATH_09", "elemen": "Mathematic", "kelas": "TK A, TK B", "indikator": "Spatial awareness: Understanding positions (In, On, Under, Beside, In front, Behind)"},
             {"id_iktp": "IKTP_MATH_PG_09", "elemen": "Mathematic", "kelas": "Playgroup", "indikator": "Spatial awareness: Understanding positions (In, On, Under, Beside, In front, Behind)"},
-            {"id_iktp": "IKTP_SCI_01", "elemen": "Science", "kelas": "", "indikator": "Sensory exploration: Distinguishing tastes, smells, textures, and sounds"},
-            {"id_iktp": "IKTP_SCI_02", "elemen": "Science", "kelas": "", "indikator": "Identifying parts of human body and describing their functions"},
-            {"id_iktp": "IKTP_SCI_03", "elemen": "Science", "kelas": "", "indikator": "Differentiating living things (plants, animals, people) and non-living objects"},
-            {"id_iktp": "IKTP_SCI_04", "elemen": "Science", "kelas": "", "indikator": "Observing plant growth and understanding needs of plants (water, sunlight, soil)"},
-            {"id_iktp": "IKTP_SCI_05", "elemen": "Science", "kelas": "", "indikator": "Hands-on water exploration: floating vs sinking, mixing colors, water flow"},
-            {"id_iktp": "IKTP_SCI_06", "elemen": "Science", "kelas": "", "indikator": "Observing weather phenomena (Sunny, Rainy, Cloudy, Windy) and daily changes"},
-            {"id_iktp": "IKTP_SCI_07", "elemen": "Science", "kelas": "", "indikator": "Exploring magnet attraction, shadows, and reflection of light"},
-            {"id_iktp": "IKTP_SCI_08", "elemen": "Science", "kelas": "", "indikator": "Demonstrating curiosity by asking 'why' and 'how' during classroom experiments"},
-            {"id_iktp": "IKTP_SCI_09", "elemen": "Science", "kelas": "", "indikator": "Caring for living creatures and environment through green habits"}
+            {"id_iktp": "IKTP_SCI_01", "elemen": "Science", "kelas": "Playgroup", "indikator": "Sensory exploration: Distinguishing tastes, smells, textures, and sounds"},
+            {"id_iktp": "IKTP_SCI_02", "elemen": "Science", "kelas": "Playgroup", "indikator": "Identifying parts of human body and describing their functions"},
+            {"id_iktp": "IKTP_SCI_03", "elemen": "Science", "kelas": "Playgroup", "indikator": "Differentiating living things (plants, animals, people) and non-living objects"},
+            {"id_iktp": "IKTP_SCI_04", "elemen": "Science", "kelas": "Playgroup", "indikator": "Observing plant growth and understanding needs of plants (water, sunlight, soil)"},
+            {"id_iktp": "IKTP_SCI_05", "elemen": "Science", "kelas": "Playgroup", "indikator": "Hands-on water exploration: floating vs sinking, mixing colors, water flow"},
+            {"id_iktp": "IKTP_SCI_06", "elemen": "Science", "kelas": "Playgroup", "indikator": "Observing weather phenomena (Sunny, Rainy, Cloudy, Windy) and daily changes"},
+            {"id_iktp": "IKTP_SCI_07", "elemen": "Science", "kelas": "Playgroup", "indikator": "Exploring magnet attraction, shadows, and reflection of light"},
+            {"id_iktp": "IKTP_SCI_08", "elemen": "Science", "kelas": "Playgroup", "indikator": "Demonstrating curiosity by asking 'why' and 'how' during classroom experiments"},
+            {"id_iktp": "IKTP_SCI_09", "elemen": "Science", "kelas": "Playgroup", "indikator": "Caring for living creatures and environment through green habits"}
         ];
         if (typeof SEED_IKTP !== 'undefined') {
             ADDITIONAL_IKTP.forEach(item => {
@@ -7610,11 +7605,21 @@
                     return cls.includes('PLAYGROUP') || cls === 'PG';
                 },
 
+                get isTkSelected() {
+                    const cls = String(this.getStudentClass() || '').trim().toUpperCase();
+                    return cls.includes('TK A') || cls.includes('TK B');
+                },
+
                 loadRatings() {
                     if (this.isParent && this.parentNis) {
                         this.selectedNis = this.parentNis;
                     }
                     if (this.isPlaygroupSelected && this.category === 'English') {
+                        this.category = 'Agama';
+                        this.loadIndicators();
+                        return;
+                    }
+                    if (this.isTkSelected && (this.category === 'Math' || this.category === 'Science')) {
                         this.category = 'Agama';
                         this.loadIndicators();
                         return;
@@ -7865,6 +7870,9 @@
                     const cls = String((this.siswa && this.siswa.kelas_id) || '').trim().toUpperCase();
                     if (cls.includes('PLAYGROUP') || cls === 'PG') {
                         return all.filter(c => c !== 'English');
+                    }
+                    if (cls.includes('TK A') || cls.includes('TK B')) {
+                        return all.filter(c => c !== 'Math' && c !== 'Science');
                     }
                     return all;
                 },
