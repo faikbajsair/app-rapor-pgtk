@@ -6114,8 +6114,8 @@
                     m['IKTP_' + String(n).padStart(3, '0')] = color;
                 }
             };
-            // Nilai Agama (PG)
-            addRange(1, 4, 'orange'); addRange(5, 9, 'yellow');
+            // Nilai Agama (PG & TK B Smt 2)
+            addRange(1, 4, 'orange'); addRange(5, 9, 'yellow'); m['IKTP_035'] = 'yellow';
             // Budi Pekerti (PG 1-4 orange; TK A 1-4 yellow; TK B 1-4 yellow)
             addRange(36, 39, 'orange'); addRange(44, 47, 'yellow'); addRange(51, 54, 'yellow');
             // Rasa Syukur (PG 1-7 orange; TK A 1-9 orange, 10 yellow)
@@ -6363,7 +6363,9 @@
                         const defaultRatings = ['BSH', 'BSB', 'BSH', 'BSB', 'MB'];
                         savedChecklist = allIktp.filter(i => {
                             const iClass = i.kelas || i.tujuan_pembelajaran || '';
-                            return window.matchIktpClass(iClass, sClass);
+                            if (!window.matchIktpClass(iClass, sClass)) return false;
+                            if (sem === '1' && window.getIktpHighlight(i.id_iktp) === 'yellow') return false;
+                            return true;
                         }).map((item, idx) => {
                             const isEng = ['ESL English Program', 'Mathematic', 'Science'].includes(item.elemen);
                             const isKok = item.elemen === 'Kokurikuler / Dimensi Profil Lulusan';
@@ -6429,7 +6431,9 @@
                         const sClass = student.kelas_id || '';
                         savedChecklist = allIktp.filter(i => {
                             const iClass = i.kelas || i.tujuan_pembelajaran || '';
-                            return window.matchIktpClass(iClass, sClass);
+                            if (!window.matchIktpClass(iClass, sClass)) return false;
+                            if (sem === '1' && window.getIktpHighlight(i.id_iktp) === 'yellow') return false;
+                            return true;
                         }).map((item, idx) => {
                             const isEng = ['ESL English Program', 'Mathematic', 'Science'].includes(item.elemen);
                             const isKok = item.elemen === 'Kokurikuler / Dimensi Profil Lulusan';
@@ -7494,7 +7498,7 @@
                         const sClass = this.siswa.kelas_id || '';
                         const itemKelas = i.kelas || i.tujuan_pembelajaran || '';
                         if (!window.matchIktpClass(itemKelas, sClass)) return false;
-                        if (isSmt1 && this.getHighlightType(i.id_iktp) === 'yellow' && !this.getRating(i.id_iktp)) return false;
+                        if (isSmt1 && this.getHighlightType(i.id_iktp) === 'yellow') return false;
                         return true;
                     });
                 },

@@ -988,7 +988,7 @@
                             });
                             if (!ok) return false;
                         }
-                        if (isSmt1 && this.getHighlightType(i.id_iktp) === 'yellow' && !this.getRating(i.id_iktp)) return false;
+                        if (isSmt1 && this.getHighlightType(i.id_iktp) === 'yellow') return false;
                         return true;
                     });
                 },
