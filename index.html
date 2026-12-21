@@ -3309,16 +3309,13 @@
                             </thead>
                             <tbody>
                                 <template x-for="(item, itemIdx) in getIndicatorsFor(cat)" :key="item.id_iktp">
-                                    <tr class="hover:bg-gray-50/30"
-                                        :class="getHighlightType(item.id_iktp) === 'orange' ? 'bg-amber-50/70' : (getHighlightType(item.id_iktp) === 'yellow' ? 'bg-yellow-50/70' : '')">
+                                    <tr class="hover:bg-gray-50/30">
                                         <td class="border border-gray-300 text-center font-semibold text-gray-500"
                                             x-text="itemIdx + 1"></td>
                                         <td class="border border-gray-300 text-gray-800">
                                             <div class="flex flex-wrap items-center gap-1">
                                                 <span x-show="item.skill" class="px-1 rounded text-[6.5px] font-extrabold bg-emerald-100 text-emerald-900" x-text="item.skill"></span>
                                                 <span class="indicator-title" x-text="item.indikator || item.id_iktp"></span>
-                                                <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-1 rounded text-[6px] font-extrabold bg-amber-200 text-amber-900">Smt 1 &amp; 2</span>
-                                                <span x-show="getHighlightType(item.id_iktp) === 'yellow'" class="px-1 rounded text-[6px] font-extrabold bg-yellow-200 text-yellow-900">Smt 2</span>
                                             </div>
                                             <template x-if="item.tujuan_pembelajaran && item.tujuan_pembelajaran.trim() !== ''">
                                                 <div class="text-[6.5px] text-gray-400 mt-0.5 leading-tight" x-text="item.tujuan_pembelajaran"></div>
@@ -3395,16 +3392,13 @@
                             </thead>
                             <tbody>
                                 <template x-for="(item, itemIdx) in getIndicatorsFor(cat)" :key="item.id_iktp">
-                                    <tr class="hover:bg-gray-50/30"
-                                        :class="getHighlightType(item.id_iktp) === 'orange' ? 'bg-amber-50/70' : (getHighlightType(item.id_iktp) === 'yellow' ? 'bg-yellow-50/70' : '')">
+                                    <tr class="hover:bg-gray-50/30">
                                         <td class="border border-gray-300 text-center font-semibold text-gray-500"
                                             x-text="itemIdx + 1"></td>
                                         <td class="border border-gray-300 text-gray-800">
                                             <div class="flex flex-wrap items-center gap-1">
                                                 <span x-show="item.skill" class="px-1 rounded text-[6.5px] font-extrabold bg-indigo-100 text-indigo-900 border border-indigo-200" x-text="item.skill"></span>
                                                 <span class="indicator-title" x-text="item.indikator || item.id_iktp"></span>
-                                                <span x-show="getHighlightType(item.id_iktp) === 'orange'" class="px-1 rounded text-[6px] font-extrabold bg-amber-200 text-amber-900">Smt 1 &amp; 2</span>
-                                                <span x-show="getHighlightType(item.id_iktp) === 'yellow'" class="px-1 rounded text-[6px] font-extrabold bg-yellow-200 text-yellow-900">Smt 2</span>
                                             </div>
                                             <template x-if="item.tujuan_pembelajaran && item.tujuan_pembelajaran.trim() !== ''">
                                                 <div class="text-[6.5px] text-gray-400 mt-0.5 leading-tight" x-text="item.tujuan_pembelajaran"></div>
