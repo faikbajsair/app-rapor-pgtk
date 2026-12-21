@@ -6417,15 +6417,18 @@
             {"id_iktp": "IKTP_ENG_TKB_18", "elemen": "ESL English Program", "kelas": "TK B", "skill": "Pre-Writing", "semester_label": "1st Semester", "indikator": "The student can cut simple shapes with scissors (handle scissors well)."},
             {"id_iktp": "IKTP_ENG_TKB_19", "elemen": "ESL English Program", "kelas": "TK B", "skill": "Pre-Writing", "semester_label": "1st Semester", "indikator": "The student can copy simple shapes."},
             {"id_iktp": "IKTP_ENG_TKB_20", "elemen": "ESL English Program", "kelas": "TK B", "skill": "Pre-Writing", "semester_label": "1st Semester", "indikator": "The student can paste objects."},
-            {"id_iktp": "IKTP_MATH_01", "elemen": "Mathematic", "kelas": "", "indikator": "Recognizing number symbols and counting concrete objects 1 to 10"},
+            {"id_iktp": "IKTP_MATH_01", "elemen": "Mathematic", "kelas": "TK A, TK B", "indikator": "Recognizing number symbols and counting concrete objects 1 to 10"},
+            {"id_iktp": "IKTP_MATH_PG_01", "elemen": "Mathematic", "kelas": "Playgroup", "indikator": "Recognizing number symbols and counting concrete objects 1 to 5"},
             {"id_iktp": "IKTP_MATH_02", "elemen": "Mathematic", "kelas": "TK B", "indikator": "Recognizing number symbols and counting concrete objects 11 to 20"},
             {"id_iktp": "IKTP_MATH_03", "elemen": "Mathematic", "kelas": "", "indikator": "Identifying basic geometric 2D shapes (Circle, Square, Triangle, Rectangle)"},
             {"id_iktp": "IKTP_MATH_04", "elemen": "Mathematic", "kelas": "", "indikator": "Comparing objects by size (Big - Small, Long - Short, Tall - Short)"},
             {"id_iktp": "IKTP_MATH_05", "elemen": "Mathematic", "kelas": "", "indikator": "Comparing objects by weight and capacity (Heavy - Light, Full - Empty)"},
             {"id_iktp": "IKTP_MATH_06", "elemen": "Mathematic", "kelas": "", "indikator": "Sorting and grouping items by color, size, and type"},
-            {"id_iktp": "IKTP_MATH_07", "elemen": "Mathematic", "kelas": "", "indikator": "Understanding and completing simple repeating patterns (AB, AABB, ABC)"},
+            {"id_iktp": "IKTP_MATH_07", "elemen": "Mathematic", "kelas": "TK A, TK B", "indikator": "Understanding and completing simple repeating patterns (AB, AABB, ABC)"},
+            {"id_iktp": "IKTP_MATH_PG_07", "elemen": "Mathematic", "kelas": "Playgroup", "indikator": "Understanding and completing simple repeating patterns (AB, AABB, ABC)"},
             {"id_iktp": "IKTP_MATH_08", "elemen": "Mathematic", "kelas": "TK B", "indikator": "Basic concept of addition and subtraction using concrete objects"},
-            {"id_iktp": "IKTP_MATH_09", "elemen": "Mathematic", "kelas": "", "indikator": "Spatial awareness: Understanding positions (In, On, Under, Beside, In front, Behind)"},
+            {"id_iktp": "IKTP_MATH_09", "elemen": "Mathematic", "kelas": "TK A, TK B", "indikator": "Spatial awareness: Understanding positions (In, On, Under, Beside, In front, Behind)"},
+            {"id_iktp": "IKTP_MATH_PG_09", "elemen": "Mathematic", "kelas": "Playgroup", "indikator": "Spatial awareness: Understanding positions (In, On, Under, Beside, In front, Behind)"},
             {"id_iktp": "IKTP_SCI_01", "elemen": "Science", "kelas": "", "indikator": "Sensory exploration: Distinguishing tastes, smells, textures, and sounds"},
             {"id_iktp": "IKTP_SCI_02", "elemen": "Science", "kelas": "", "indikator": "Identifying parts of human body and describing their functions"},
             {"id_iktp": "IKTP_SCI_03", "elemen": "Science", "kelas": "", "indikator": "Differentiating living things (plants, animals, people) and non-living objects"},
@@ -6479,8 +6482,8 @@
             addRange(294, 301, 'orange'); addRange(302, 304, 'yellow');
             // Seni (PG 1-12, TK A 1-11, TK B 1-11 -> Semua Oranye / Smt 1 & 2)
             addRange(305, 338, 'orange');
-            // Diniyyah (Doa sebelum & bangun tidur -> Semester 2; PG Doa kamar mandi -> Semester 2)
-            m['IKTP_DINIYAH_02'] = 'yellow'; m['IKTP_DIN_PG_08'] = 'yellow';
+            // Diniyyah & PG Math Semester 2
+            m['IKTP_DINIYAH_02'] = 'yellow'; m['IKTP_DIN_PG_08'] = 'yellow'; m['IKTP_MATH_PG_07'] = 'yellow'; m['IKTP_MATH_PG_09'] = 'yellow';
             return m;
         })();
 
