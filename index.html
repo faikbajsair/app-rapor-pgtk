@@ -2823,7 +2823,7 @@
                     <option value="Literasi & STEAM">Dasar Literasi & STEAM</option>
                     <option value="Kokurikuler">Kokurikuler / Dimensi Profil Lulusan</option>
                     <option value="Diniyah">Laporan Perkembangan Diniyyah</option>
-                    <option value="English">ESL English Program</option>
+                    <option value="English" x-show="!isPlaygroupSelected">ESL English Program</option>
                     <option value="Math">Mathematic</option>
                     <option value="Science">Science</option>
                 </select>
@@ -3235,7 +3235,7 @@
     <!-- VERSI 1: AREA KERTAS RAPOR WALI MURID (CHECKLIST 8 ELEMEN) -->
     <div x-show="reportReady && reportVersion === 'wali'" class="mx-auto" style="width: 210mm; color: black;">
         <template
-            x-for="(cat, idx) in ['Agama', 'Jati Diri', 'Literasi & STEAM', 'Kokurikuler', 'Diniyah', 'English', 'Math', 'Science']"
+            x-for="(cat, idx) in reportCategories"
             :key="cat">
             <div class="print-page-break">
                 <!-- A4 Page Card -->
@@ -3458,7 +3458,7 @@
                 </div>
 
                 <!-- Pertumbuhan, Ketidakhadiran, Refleksi & TTD 3 Kolom (Ditampilkan di Halaman Terakhir / Science) -->
-                <template x-if="idx === 7">
+                <template x-if="idx === reportCategories.length - 1">
                     <div class="mt-4 space-y-3 border-t border-gray-200 pt-3">
                         <div class="grid grid-cols-12 gap-2 text-[9px]">
                             <div class="col-span-6 border border-slate-300 rounded-lg p-2 bg-amber-50/40">
@@ -6372,14 +6372,6 @@
             {"id_iktp": "IKTP_DIN_TKB_58", "elemen": "Laporan Perkembangan Diniyyah", "kelas": "TK B", "skill": "11. Tahfidz", "indikator": "Al-Humazah"},
             {"id_iktp": "IKTP_DIN_TKB_59", "elemen": "Laporan Perkembangan Diniyyah", "kelas": "TK B", "skill": "11. Tahfidz", "indikator": "Al-'Ashr"},
             {"id_iktp": "IKTP_DIN_TKB_60", "elemen": "Laporan Perkembangan Diniyyah", "kelas": "TK B", "skill": "11. Tahfidz", "indikator": "At-Takatsur"},
-            {"id_iktp": "IKTP_ENG_01", "elemen": "ESL English Program", "kelas": "Playgroup", "indikator": "Listening: Responds appropriately to daily classroom greetings (Good morning, Hello)"},
-            {"id_iktp": "IKTP_ENG_02", "elemen": "ESL English Program", "kelas": "Playgroup", "indikator": "Listening: Follows simple classroom commands (Sit down, Stand up, Line up, Listen)"},
-            {"id_iktp": "IKTP_ENG_03", "elemen": "ESL English Program", "kelas": "Playgroup", "indikator": "Speaking: Verbally expresses basic courtesies (Thank you, Please, Excuse me)"},
-            {"id_iktp": "IKTP_ENG_04", "elemen": "ESL English Program", "kelas": "Playgroup", "indikator": "Speaking: Able to state own name and feelings (I am happy / hungry / thirsty)"},
-            {"id_iktp": "IKTP_ENG_05", "elemen": "ESL English Program", "kelas": "Playgroup", "indikator": "Vocabulary: Recognizes and names basic primary and secondary colors in English"},
-            {"id_iktp": "IKTP_ENG_06", "elemen": "ESL English Program", "kelas": "Playgroup", "indikator": "Vocabulary: Names common animals, fruits, and classroom objects"},
-            {"id_iktp": "IKTP_ENG_09", "elemen": "ESL English Program", "kelas": "Playgroup", "indikator": "Counting: Counts numbers 1 to 20 aloud in English sequentially"},
-            {"id_iktp": "IKTP_ENG_10", "elemen": "ESL English Program", "kelas": "Playgroup", "indikator": "Singing: Actively participates in English nursery rhymes and action songs"},
             {"id_iktp": "IKTP_ENG_TKA_01", "elemen": "ESL English Program", "kelas": "TK A", "skill": "Pre-Reading", "indikator": "The student can recognize some words related to the theme."},
             {"id_iktp": "IKTP_ENG_TKA_02", "elemen": "ESL English Program", "kelas": "TK A", "skill": "Pre-Reading", "indikator": "The student can mention words starting with the letters in the alphabet."},
             {"id_iktp": "IKTP_ENG_TKA_03", "elemen": "ESL English Program", "kelas": "TK A", "skill": "Pre-Reading", "indikator": "The student can repeat a sentence of 5-6 words."},
@@ -7310,9 +7302,19 @@
                     }).apiCall('getIKTP', JSON.stringify({ elemen: this.getCategoryLabel() }));
                 },
 
+                get isPlaygroupSelected() {
+                    const cls = String(this.getStudentClass() || '').trim().toUpperCase();
+                    return cls.includes('PLAYGROUP') || cls === 'PG';
+                },
+
                 loadRatings() {
                     if (this.isParent && this.parentNis) {
                         this.selectedNis = this.parentNis;
+                    }
+                    if (this.isPlaygroupSelected && this.category === 'English') {
+                        this.category = 'Agama';
+                        this.loadIndicators();
+                        return;
                     }
                     if (!this.selectedNis || !this.semester || this.listIndicators.length === 0) {
                         this.loading = false;
@@ -7555,6 +7557,14 @@
                 localPhotoList: {},
                 aiLoading: {},
                 reportVersion: 'wali',
+                get reportCategories() {
+                    const all = ['Agama', 'Jati Diri', 'Literasi & STEAM', 'Kokurikuler', 'Diniyah', 'English', 'Math', 'Science'];
+                    const cls = String((this.siswa && this.siswa.kelas_id) || '').trim().toUpperCase();
+                    if (cls.includes('PLAYGROUP') || cls === 'PG') {
+                        return all.filter(c => c !== 'English');
+                    }
+                    return all;
+                },
                 diknasCategories: ['Agama', 'Jati Diri', 'Literasi & STEAM', 'Kokurikuler'],
                 diknasNarratives: {},
                 diknasMeta: { berat: '', tinggi: '', lingkar: '', sakit: 0, izin: 0, alpha: 0, mulok: '', refleksi: '' },
