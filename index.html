@@ -6626,6 +6626,8 @@
             let isSyncing = false;
             let autoSyncStarted = false;
             const pushTimers = new Map();
+            const activePushes = new Set();
+            const lastCloudUpdatedAt = new Map();
             const imageUploadCache = new Map();
 
             function isCloudKey(key) {
@@ -6692,6 +6694,7 @@
 
             async function pushKey(key, data, options = {}) {
                 if (!key) return null;
+                activePushes.add(key);
                 try {
                     const prepared = await prepareMediaForCloud(key, data);
                     // Update local copy with CDN URLs so localStorage stays tiny & fast
@@ -6716,8 +6719,14 @@
                         })
                     });
                     const json = await resp.json();
-                    if (json && json.ok) return prepared;
-                } catch(e) {}
+                    if (json && json.ok) {
+                        if (json.serverTime) lastCloudUpdatedAt.set(key, json.serverTime);
+                        return prepared;
+                    }
+                } catch(e) {
+                } finally {
+                    activePushes.delete(key);
+                }
                 return null;
             }
 
@@ -6774,43 +6783,59 @@
 
                     const cloudItems = json.items;
                     const keysToPushUp = [];
+                    const changedKeys = [];
+                    const isSilentPoll = !!opts.silent;
 
                     // 1. Sync Portofolio (merge local + cloud; upload any local-only items to cloud!)
-                    let localPorto = [];
-                    if (window.AlImamMediaDB) {
-                        const idb = await window.AlImamMediaDB.get('alimam_pgtk_portofolio_v1');
-                        if (Array.isArray(idb) && idb.length > 0) localPorto = idb;
-                    }
-                    if (localPorto.length === 0) {
-                        try {
-                            const lsP = localStorage.getItem('alimam_pgtk_portofolio_v1');
-                            if (lsP) localPorto = JSON.parse(lsP) || [];
-                        } catch(e) {}
-                    }
-
-                    const cloudPorto = cloudItems['alimam_pgtk_portofolio_v1']?.data;
-                    const cloudIds = new Set(Array.isArray(cloudPorto) ? cloudPorto.map(x => String(x.id)) : []);
-                    const hasLocalOnlyPorto = localPorto.some(x => x && x.id != null && !cloudIds.has(String(x.id)));
-
-                    if (Array.isArray(cloudPorto) && cloudPorto.length > 0) {
-                        const merged = hasLocalOnlyPorto ? mergePortfolioLists(cloudPorto, localPorto) : cloudPorto;
-                        window.__ALIMAM_PORTOFOLIO_CACHE = merged;
-                        if (window.AlImamMediaDB) await window.AlImamMediaDB.set('alimam_pgtk_portofolio_v1', merged).catch(() => {});
-                        safeLocalSet('alimam_pgtk_portofolio_v1', merged);
-                        if (hasLocalOnlyPorto || opts.forcePushLocal) {
-                            keysToPushUp.push({ key: 'alimam_pgtk_portofolio_v1', data: merged, mergeMode: 'merge_by_id' });
+                    if (!activePushes.has('alimam_pgtk_portofolio_v1')) {
+                        let localPorto = [];
+                        if (window.AlImamMediaDB) {
+                            const idb = await window.AlImamMediaDB.get('alimam_pgtk_portofolio_v1');
+                            if (Array.isArray(idb) && idb.length > 0) localPorto = idb;
                         }
-                    } else if (localPorto.length > 0) {
-                        keysToPushUp.push({ key: 'alimam_pgtk_portofolio_v1', data: localPorto, mergeMode: 'merge_by_id' });
+                        if (localPorto.length === 0) {
+                            try {
+                                const lsP = localStorage.getItem('alimam_pgtk_portofolio_v1');
+                                if (lsP) localPorto = JSON.parse(lsP) || [];
+                            } catch(e) {}
+                        }
+
+                        const cloudPortoEntry = cloudItems['alimam_pgtk_portofolio_v1'];
+                        const cloudPorto = cloudPortoEntry?.data;
+                        const cloudPortoTs = Number(cloudPortoEntry?.updatedAt || 0);
+                        const prevPortoTs = Number(lastCloudUpdatedAt.get('alimam_pgtk_portofolio_v1') || 0);
+                        const cloudIds = new Set(Array.isArray(cloudPorto) ? cloudPorto.map(x => String(x.id)) : []);
+                        const hasLocalOnlyPorto = localPorto.some(x => x && x.id != null && !cloudIds.has(String(x.id)));
+
+                        if (Array.isArray(cloudPorto) && cloudPorto.length > 0) {
+                            if (!isSilentPoll || cloudPortoTs > prevPortoTs || hasLocalOnlyPorto) {
+                                const merged = hasLocalOnlyPorto ? mergePortfolioLists(cloudPorto, localPorto) : cloudPorto;
+                                window.__ALIMAM_PORTOFOLIO_CACHE = merged;
+                                if (window.AlImamMediaDB) await window.AlImamMediaDB.set('alimam_pgtk_portofolio_v1', merged).catch(() => {});
+                                safeLocalSet('alimam_pgtk_portofolio_v1', merged);
+                                lastCloudUpdatedAt.set('alimam_pgtk_portofolio_v1', cloudPortoTs || Date.now());
+                                changedKeys.push('alimam_pgtk_portofolio_v1');
+                                if (hasLocalOnlyPorto || opts.forcePushLocal) {
+                                    keysToPushUp.push({ key: 'alimam_pgtk_portofolio_v1', data: merged, mergeMode: 'merge_by_id' });
+                                }
+                            }
+                        } else if (localPorto.length > 0) {
+                            keysToPushUp.push({ key: 'alimam_pgtk_portofolio_v1', data: localPorto, mergeMode: 'merge_by_id' });
+                        }
                     }
 
-                    // 2. Apply all other cloud keys (Checklist, Narasi, Diknas Meta, Jurnal, Diniyyah) into localStorage
+                    // 2. Apply all other cloud keys (Checklist, Narasi, Diknas Meta, Jurnal, Diniyyah) ONLY if newer & not currently being saved locally
                     const cloudKeySet = new Set(Object.keys(cloudItems));
                     for (const [k, entry] of Object.entries(cloudItems)) {
                         if (k === 'alimam_pgtk_portofolio_v1') continue;
                         if (!isCloudKey(k)) continue;
-                        if (entry && entry.data !== undefined) {
+                        if (pushTimers.has(k) || activePushes.has(k)) continue;
+                        const serverTs = Number(entry?.updatedAt || 0);
+                        const prevTs = Number(lastCloudUpdatedAt.get(k) || 0);
+                        if (entry && entry.data !== undefined && (!isSilentPoll || serverTs > prevTs || !localStorage.getItem(k))) {
                             safeLocalSet(k, entry.data);
+                            lastCloudUpdatedAt.set(k, serverTs || Date.now());
+                            changedKeys.push(k);
                         }
                     }
 
@@ -6837,10 +6862,15 @@
                         await pushKey(item.key, item.data, { mergeMode: item.mergeMode });
                     }
 
-                    if (window.AlImamSync) {
-                        window.AlImamSync.broadcast('all', { source: 'cloud', count: Object.keys(cloudItems).length });
+                    // ONLY notify UI if something actually changed; tag background polls as 'cloud_poll' so active forms NEVER reset!
+                    if (window.AlImamSync && (changedKeys.length > 0 || !isSilentPoll)) {
+                        const hasPortoChange = changedKeys.includes('alimam_pgtk_portofolio_v1');
+                        window.AlImamSync.broadcast(isSilentPoll ? (hasPortoChange ? 'portofolio' : 'cloud_bg') : 'all', {
+                            source: isSilentPoll ? 'cloud_poll' : 'manual_sync',
+                            changedKeys
+                        });
                     }
-                    return { ok: true, pulled: Object.keys(cloudItems).length, pushed: keysToPushUp.length };
+                    return { ok: true, pulled: Object.keys(cloudItems).length, pushed: keysToPushUp.length, changed: changedKeys.length };
                 } catch(e) {
                     return { ok: false, error: e?.message };
                 } finally {
@@ -6851,16 +6881,12 @@
             function startAutoSync() {
                 if (autoSyncStarted) return;
                 autoSyncStarted = true;
-                // Initial pull & push local migration shortly after boot
-                setTimeout(() => { syncNow({ silent: true }); }, 600);
-                // Auto-refresh from cloud every 20 seconds while tab is active
+                // Initial pull & push local migration once on boot (non-disruptive)
+                setTimeout(() => { syncNow({ silent: true }); }, 800);
+                // Gentle background sync every 60 seconds (never resets active forms)
                 setInterval(() => {
                     if (!document.hidden) syncNow({ silent: true });
-                }, 20000);
-                window.addEventListener('focus', () => { syncNow({ silent: true }); });
-                document.addEventListener('visibilitychange', () => {
-                    if (!document.hidden) syncNow({ silent: true });
-                });
+                }, 60000);
             }
 
             return { pushKey, syncNow, startAutoSync, uploadDataUrl };
@@ -7432,7 +7458,9 @@
                     this.loadIndicators();
                     window.addEventListener('alimam-db-updated', (e) => {
                         const d = (e && e.detail) || {};
-                        if (d.scope === 'all' || d.scope === 'checklist' || (d.scope === 'view_switch' && d.view === 'tk_chk')) {
+                        // JANGAN pernah reset checklist yang sedang diisi saat background cloud_poll!
+                        if (d.source === 'cloud_poll' || d.scope === 'cloud_bg') return;
+                        if (d.source === 'manual_sync' || (d.scope === 'view_switch' && d.view === 'tk_chk')) {
                             this.loadSiswa();
                             if (this.selectedNis) this.loadRatings();
                         }
@@ -7792,7 +7820,11 @@
                     });
                     window.addEventListener('alimam-db-updated', (e) => {
                         const d = (e && e.detail) || {};
-                        if (d.scope === 'all' || d.scope === 'checklist' || d.scope === 'narasi' || d.scope === 'portofolio' || (d.scope === 'view_switch' && d.view === 'tk_out')) {
+                        // JANGAN reset narasi/input yang sedang diketik saat background cloud_poll!
+                        if (d.source === 'cloud_poll' || d.scope === 'cloud_bg') return;
+                        const activeTag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
+                        if (activeTag === 'TEXTAREA' || activeTag === 'INPUT') return;
+                        if (d.source === 'manual_sync' || d.scope === 'checklist' || d.scope === 'portofolio' || (d.scope === 'view_switch' && d.view === 'tk_out')) {
                             if (this.reportReady && this.searchNis) {
                                 this.generatePreview();
                             }
