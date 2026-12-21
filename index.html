@@ -2172,7 +2172,7 @@
 
                         <div class="flex justify-end gap-2 pt-2">
                             <button type="button" @click="portofolioModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold cursor-pointer hover:bg-slate-50">Batal</button>
-                            <button type="button" @click="savePortofolioEntry()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold shadow-md cursor-pointer">💾 Simpan Portofolio</button>
+                            <button type="button" @click="savePortofolioEntry()" :disabled="portofolioUploading" class="px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-60 text-white text-xs font-bold shadow-md cursor-pointer" x-text="portofolioUploading ? '⏳ Memproses Foto...' : '💾 Simpan Portofolio'"></button>
                         </div>
                     </div>
 
@@ -4844,6 +4844,7 @@
                 portofolioKelas: '',
                 portofolioNis: '',
                 portofolioModalOpen: false,
+                portofolioUploading: false,
                 portofolioPreviewItem: null,
                 portofolioForm: { id: null, nis: '', judul: '', kategori: 'Seni Kreatif', elemenRapor: 'Literasi & STEAM', semester: '1', syncToRapor: true, tanggal: '', foto_url: '', fotos: [], catatan: '' },
                 listPortofolio: [
@@ -4887,6 +4888,18 @@
                             if (Array.isArray(parsedP)) {
                                 this.listPortofolio = parsedP;
                             }
+                        }
+                        window.__ALIMAM_PORTOFOLIO_CACHE = this.listPortofolio;
+                        if (window.AlImamMediaDB) {
+                            window.AlImamMediaDB.get('alimam_pgtk_portofolio_v1').then(idbList => {
+                                if (Array.isArray(idbList) && idbList.length > 0) {
+                                    this.listPortofolio = idbList;
+                                    window.__ALIMAM_PORTOFOLIO_CACHE = idbList;
+                                    window.dispatchEvent(new CustomEvent('alimam-portofolio-loaded', { detail: { count: idbList.length } }));
+                                } else if (Array.isArray(this.listPortofolio) && this.listPortofolio.length > 0) {
+                                    window.AlImamMediaDB.set('alimam_pgtk_portofolio_v1', JSON.parse(JSON.stringify(this.listPortofolio)));
+                                }
+                            }).catch(() => {});
                         }
                         const savedSession = sessionStorage.getItem('alimam_pgtk_session');
                         if (savedSession) {
@@ -5118,10 +5131,15 @@
                 },
 
                 savePortofolioStorage() {
+                    const plainList = JSON.parse(JSON.stringify(this.listPortofolio || []));
+                    window.__ALIMAM_PORTOFOLIO_CACHE = plainList;
+                    if (window.AlImamMediaDB) {
+                        window.AlImamMediaDB.set('alimam_pgtk_portofolio_v1', plainList).catch(() => {});
+                    }
                     try {
-                        localStorage.setItem('alimam_pgtk_portofolio_v1', JSON.stringify(this.listPortofolio));
+                        localStorage.setItem('alimam_pgtk_portofolio_v1', JSON.stringify(plainList));
                     } catch(e) {
-                        alert('Ukuran foto terlalu besar untuk penyimpanan lokal. Pilih gambar yang lebih kecil.');
+                        // IndexedDB menyimpan foto resolusi penuh secara permanen walau kuota localStorage 5MB penuh
                     }
                 },
 
@@ -5142,15 +5160,17 @@
 
                 openPortofolioForm(item = null) {
                     if (this.user && this.user.role === 'WALI') return;
+                    let targetNis = '';
                     if (item) {
                         const kat = item.kategori || 'Seni Kreatif';
+                        targetNis = String(item.nis || '').trim();
                         this.portofolioForm = {
                             id: item.id,
-                            nis: item.nis || '',
+                            nis: targetNis,
                             judul: item.judul || '',
                             kategori: kat,
                             elemenRapor: item.elemen_rapor || this.getDefaultElemenForKategori(kat),
-                            semester: item.semester || '1',
+                            semester: String(item.semester || '1'),
                             syncToRapor: item.synced_rapor !== false,
                             tanggal: (item.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(item.tanggal)) ? item.tanggal : new Date().toISOString().split('T')[0],
                             foto_url: item.foto_url || '',
@@ -5158,10 +5178,10 @@
                             catatan: item.catatan || ''
                         };
                     } else {
-                        const defaultNis = this.portofolioNis || (this.filteredPortofolioSiswas[0] && this.filteredPortofolioSiswas[0].nis) || '';
+                        targetNis = String(this.portofolioNis || (this.filteredPortofolioSiswas[0] && this.filteredPortofolioSiswas[0].nis) || (this.visibleSiswas[0] && this.visibleSiswas[0].nis) || '').trim();
                         this.portofolioForm = {
                             id: null,
-                            nis: defaultNis,
+                            nis: targetNis,
                             judul: '',
                             kategori: 'Seni Kreatif',
                             elemenRapor: 'Literasi & STEAM',
@@ -5174,20 +5194,30 @@
                         };
                     }
                     this.portofolioModalOpen = true;
+                    this.$nextTick(() => {
+                        if (targetNis && !this.portofolioForm.nis) {
+                            this.portofolioForm.nis = targetNis;
+                        }
+                    });
                 },
 
                 async handlePortofolioPhoto(e) {
                     const files = e && e.target && e.target.files ? Array.from(e.target.files) : [];
                     if (files.length === 0) return;
-                    const compressed = await Promise.all(files.map(f => window.compressImageFile(f, 900, 0.78)));
-                    const valid = compressed.filter(Boolean);
-                    if (this.portofolioForm.id) {
-                        this.portofolioForm.fotos = valid.slice(0, 1);
-                    } else {
-                        this.portofolioForm.fotos = [...(this.portofolioForm.fotos || []), ...valid];
+                    this.portofolioUploading = true;
+                    try {
+                        const compressed = await Promise.all(files.map(f => window.compressImageFile(f, 720, 0.72)));
+                        const valid = compressed.filter(Boolean);
+                        if (this.portofolioForm.id) {
+                            this.portofolioForm.fotos = valid.slice(0, 1);
+                        } else {
+                            this.portofolioForm.fotos = [...(this.portofolioForm.fotos || []), ...valid];
+                        }
+                        this.portofolioForm.foto_url = this.portofolioForm.fotos[0] || '';
+                    } finally {
+                        this.portofolioUploading = false;
+                        e.target.value = '';
                     }
-                    this.portofolioForm.foto_url = this.portofolioForm.fotos[0] || '';
-                    e.target.value = '';
                 },
 
                 syncSingleCardToRapor(item) {
@@ -5216,11 +5246,15 @@
                 },
 
                 savePortofolioEntry() {
-                    if (!this.portofolioForm.nis || !(this.portofolioForm.judul || '').trim()) {
+                    if (this.portofolioUploading) return;
+                    const entryNis = String(this.portofolioForm.nis || this.portofolioNis || '').trim();
+                    const entryJudul = String(this.portofolioForm.judul || '').trim();
+                    if (!entryNis || !entryJudul) {
                         alert('Silakan pilih siswa dan isi judul karya terlebih dahulu.');
                         return;
                     }
-                    const stu = this.visibleSiswas.find(s => String(s.nis).trim() === String(this.portofolioForm.nis).trim());
+                    const stu = this.visibleSiswas.find(s => String(s.nis).trim() === entryNis)
+                        || this.listSiswa.find(s => String(s.nis).trim() === entryNis);
                     const kelasLabel = stu ? (stu.kelas_id + (stu.Nama_Kelas ? ' (' + stu.Nama_Kelas + ')' : '')) : '-';
                     const fallbackImg = window.PORTOFOLIO_FALLBACK_SVG;
                     const fotoQueue = (this.portofolioForm.fotos && this.portofolioForm.fotos.length > 0)
@@ -5229,11 +5263,12 @@
                     const targetCat = this.portofolioForm.elemenRapor || this.getDefaultElemenForKategori(this.portofolioForm.kategori);
                     const sem = String(this.portofolioForm.semester || '1');
                     const doSync = !!this.portofolioForm.syncToRapor;
+                    const entryCatatan = String(this.portofolioForm.catatan || '').trim();
 
                     if (this.portofolioForm.id) {
                         const entry = {
                             id: this.portofolioForm.id,
-                            nis: String(this.portofolioForm.nis).trim(),
+                            nis: entryNis,
                             nama_siswa: stu ? stu.nama_lengkap : 'Siswa',
                             kelas: kelasLabel,
                             tanggal: this.portofolioForm.tanggal || new Date().toISOString().split('T')[0],
@@ -5241,14 +5276,15 @@
                             elemen_rapor: targetCat,
                             semester: sem,
                             synced_rapor: doSync,
-                            judul: this.portofolioForm.judul.trim(),
+                            judul: entryJudul,
                             foto_url: fotoQueue[0] || fallbackImg,
-                            catatan: this.portofolioForm.catatan.trim(),
+                            catatan: entryCatatan,
                             guru: (this.user && this.user.nama) ? this.user.nama : 'Ustadzah Wali Kelas'
                         };
                         const idx = this.listPortofolio.findIndex(p => p.id === this.portofolioForm.id);
                         if (idx >= 0) this.listPortofolio.splice(idx, 1, entry);
                         else this.listPortofolio.unshift(entry);
+                        this.savePortofolioStorage();
                         if (doSync) {
                             window.syncPhotosToStudentRapor({ nis: entry.nis, semester: sem, cat: targetCat, fotos: [entry.foto_url], student: stu });
                         }
@@ -5256,12 +5292,11 @@
                             ? `✓ Karya ${entry.nama_siswa} diperbarui & tersinkron ke Rapor (${targetCat})!`
                             : `✓ Portofolio karya ${entry.nama_siswa} berhasil diperbarui!`);
                     } else {
-                        const baseJudul = this.portofolioForm.judul.trim();
                         const baseId = Date.now();
                         for (let i = fotoQueue.length - 1; i >= 0; i--) {
                             this.listPortofolio.unshift({
                                 id: baseId + i,
-                                nis: String(this.portofolioForm.nis).trim(),
+                                nis: entryNis,
                                 nama_siswa: stu ? stu.nama_lengkap : 'Siswa',
                                 kelas: kelasLabel,
                                 tanggal: this.portofolioForm.tanggal || new Date().toISOString().split('T')[0],
@@ -5269,20 +5304,21 @@
                                 elemen_rapor: targetCat,
                                 semester: sem,
                                 synced_rapor: doSync,
-                                judul: fotoQueue.length > 1 ? `${baseJudul} (${i + 1}/${fotoQueue.length})` : baseJudul,
+                                judul: fotoQueue.length > 1 ? `${entryJudul} (${i + 1}/${fotoQueue.length})` : entryJudul,
                                 foto_url: fotoQueue[i],
-                                catatan: this.portofolioForm.catatan.trim(),
+                                catatan: entryCatatan,
                                 guru: (this.user && this.user.nama) ? this.user.nama : 'Ustadzah Wali Kelas'
                             });
                         }
+                        this.savePortofolioStorage();
                         if (doSync) {
-                            window.syncPhotosToStudentRapor({ nis: String(this.portofolioForm.nis).trim(), semester: sem, cat: targetCat, fotos: fotoQueue, student: stu });
+                            window.syncPhotosToStudentRapor({ nis: entryNis, semester: sem, cat: targetCat, fotos: fotoQueue, student: stu });
                         }
                         showToast(doSync
                             ? `✓ ${fotoQueue.length} foto tersimpan & langsung tersinkron ke Rapor ${stu ? stu.nama_lengkap : ''} (${targetCat})!`
                             : `✓ ${fotoQueue.length} foto portofolio karya ${stu ? stu.nama_lengkap : ''} berhasil disimpan!`);
                     }
-                    this.savePortofolioStorage();
+                    this.portofolioNis = entryNis;
                     this.portofolioModalOpen = false;
                     this.$nextTick(() => lucide.createIcons());
                 },
@@ -6203,6 +6239,78 @@
             return m;
         })();
 
+        window.AlImamMediaDB = {
+            _open() {
+                return new Promise((resolve, reject) => {
+                    if (typeof indexedDB === 'undefined') return reject(new Error('No IndexedDB'));
+                    const req = indexedDB.open('AlImamRaporMediaDB', 1);
+                    req.onupgradeneeded = () => {
+                        const db = req.result;
+                        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            },
+            async get(key) {
+                try {
+                    const db = await this._open();
+                    return await new Promise((resolve, reject) => {
+                        const tx = db.transaction('kv', 'readonly');
+                        const r = tx.objectStore('kv').get(key);
+                        r.onsuccess = () => resolve(r.result);
+                        r.onerror = () => reject(r.error);
+                    });
+                } catch(e) { return null; }
+            },
+            async set(key, value) {
+                try {
+                    const db = await this._open();
+                    return await new Promise((resolve, reject) => {
+                        const tx = db.transaction('kv', 'readwrite');
+                        tx.objectStore('kv').put(value, key);
+                        tx.oncomplete = () => resolve(true);
+                        tx.onerror = () => reject(tx.error);
+                    });
+                } catch(e) { return false; }
+            }
+        };
+
+        window.getSyncedPortofolioPhotos = function(nis, semester, cat, studentName) {
+            const targetNis = String(nis || '').trim();
+            const targetSem = String(semester || '1').trim();
+            const targetCat = String(cat || '').trim();
+            const sName = String(studentName || '').trim().toLowerCase();
+            if (!targetNis && !sName) return [];
+            let pool = [];
+            if (Array.isArray(window.__ALIMAM_PORTOFOLIO_CACHE) && window.__ALIMAM_PORTOFOLIO_CACHE.length > 0) {
+                pool = window.__ALIMAM_PORTOFOLIO_CACHE;
+            } else {
+                try {
+                    const raw = localStorage.getItem('alimam_pgtk_portofolio_v1');
+                    if (raw) pool = JSON.parse(raw);
+                } catch(e) {}
+            }
+            if (!Array.isArray(pool)) return [];
+            const seen = new Set();
+            const urls = [];
+            pool.forEach(p => {
+                if (!p || !p.foto_url || p.synced_rapor === false) return;
+                const matchStu = (p.nis && targetNis && String(p.nis).trim() === targetNis)
+                    || (!p.nis && sName && (p.nama_siswa || '').toLowerCase().includes(sName));
+                if (!matchStu) return;
+                const pSem = String(p.semester || '1').trim();
+                if (pSem !== targetSem) return;
+                const pCat = String(p.elemen_rapor || 'Literasi & STEAM').trim();
+                if (pCat !== targetCat) return;
+                if (!seen.has(p.foto_url)) {
+                    seen.add(p.foto_url);
+                    urls.push(p.foto_url);
+                }
+            });
+            return urls;
+        };
+
         window.PORTOFOLIO_FALLBACK_SVG = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ede9fe"/><stop offset="100%" stop-color="#d1fae5"/></linearGradient></defs><rect width="600" height="400" fill="url(#g)"/><circle cx="170" cy="140" r="55" fill="#fbbf24" opacity="0.85"/><path d="M80 310 Q200 190 320 280 T520 260 L520 350 L80 350 Z" fill="#10b981" opacity="0.7"/><text x="300" y="378" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#4c1d95">Karya Kreatif PG-TK Al-Imam</text></svg>');
 
         window.getDefaultNarasiTemplates = function(student, sem) {
@@ -7034,6 +7142,21 @@
                             }
                         }
                     });
+                    window.addEventListener('alimam-portofolio-loaded', () => {
+                        if (this.reportReady && this.siswa) {
+                            ['Agama', 'Jati Diri', 'Literasi & STEAM', 'Kokurikuler', 'Diniyah', 'English', 'Math', 'Science'].forEach(cat => {
+                                const synced = (typeof window.getSyncedPortofolioPhotos === 'function')
+                                    ? window.getSyncedPortofolioPhotos(this.searchNis, this.semester, cat, this.siswa.nama_lengkap)
+                                    : [];
+                                if (synced.length > 0) {
+                                    const merged = [...(this.localPhotoList[cat] || [])];
+                                    synced.forEach(u => { if (!merged.includes(u)) merged.push(u); });
+                                    this.localPhotoList[cat] = merged;
+                                    this.localPhotos[cat] = merged[0] || '';
+                                }
+                            });
+                        }
+                    });
                     if (this.isParent && this.parentNis) {
                         this.$nextTick(() => {
                             this.searchNis = this.parentNis;
@@ -7140,8 +7263,15 @@
                                 const existing = (this.dataRapor.narasi || []).find(n => n.elemen === fullLabel);
                                 this.localNarratives[cat] = existing ? existing.teks_narasi : 'Alhamdulillah, Ananda menunjukkan perkembangan yang baik pada elemen ini. Selengkapnya akan dibahas saat konsultasi orang tua.';
                                 const parsedPhotos = this.parseFotoField(existing ? existing.foto_url : '');
-                                this.localPhotoList[cat] = parsedPhotos;
-                                this.localPhotos[cat] = parsedPhotos[0] || '';
+                                const syncedPortfolio = (typeof window.getSyncedPortofolioPhotos === 'function')
+                                    ? window.getSyncedPortofolioPhotos(this.searchNis, this.semester, cat, this.siswa ? this.siswa.nama_lengkap : '')
+                                    : [];
+                                const mergedPhotos = [...parsedPhotos];
+                                syncedPortfolio.forEach(u => {
+                                    if (u && !mergedPhotos.includes(u)) mergedPhotos.push(u);
+                                });
+                                this.localPhotoList[cat] = mergedPhotos;
+                                this.localPhotos[cat] = mergedPhotos[0] || '';
                                 this.aiLoading[cat] = false;
                             });
 
