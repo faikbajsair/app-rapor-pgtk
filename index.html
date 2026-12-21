@@ -4953,22 +4953,27 @@
                         window.AlImamSync.subscribe((payload) => {
                             if (!payload) return;
                             this.lastSyncTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                            if (payload.scope === 'portofolio' && window.AlImamMediaDB) {
+                            if ((payload.scope === 'portofolio' || payload.scope === 'all') && window.AlImamMediaDB) {
                                 window.AlImamMediaDB.get('alimam_pgtk_portofolio_v1').then(idbList => {
                                     if (Array.isArray(idbList)) {
                                         this.listPortofolio = idbList;
                                         window.__ALIMAM_PORTOFOLIO_CACHE = idbList;
                                     }
                                 }).catch(() => {});
-                            } else if (payload.scope === 'jurnal') {
+                            }
+                            if (payload.scope === 'jurnal' || payload.scope === 'all') {
                                 try {
                                     const sj = localStorage.getItem('alimam_pgtk_jurnals');
                                     if (sj) this.listJurnal = JSON.parse(sj);
                                 } catch(e) {}
-                            } else if (payload.scope === 'diniyyah') {
+                            }
+                            if (payload.scope === 'diniyyah' || payload.scope === 'all') {
                                 this.loadDiniyyahForStudent();
                             }
                         });
+                    }
+                    if (window.AlImamCloud) {
+                        window.AlImamCloud.startAutoSync();
                     }
 
                     this.$nextTick(() => {
@@ -5272,7 +5277,13 @@
                             this.listSiswa = JSON.parse(JSON.stringify(SEED_SISWAS));
                             try { localStorage.setItem('alimam_pgtk_siswas_v4', JSON.stringify(this.listSiswa)); } catch(e) {}
                         }
-                        // 2. Sinkron ulang Portofolio dari IndexedDB
+                        // 2. Sinkronisasi dua arah dengan Vercel Cloud Storage (push data lokal & tarik update terbaru dari guru/admin lain)
+                        let cloudOk = false;
+                        if (window.AlImamCloud) {
+                            const res = await window.AlImamCloud.syncNow({ forcePushLocal: true });
+                            cloudOk = !!(res && res.ok);
+                        }
+                        // 3. Sinkron ulang Portofolio dari IndexedDB (yang sudah diperbarui dari Cloud)
                         if (window.AlImamMediaDB) {
                             const idbList = await window.AlImamMediaDB.get('alimam_pgtk_portofolio_v1');
                             if (Array.isArray(idbList) && idbList.length > 0) {
@@ -5283,7 +5294,7 @@
                                 window.__ALIMAM_PORTOFOLIO_CACHE = this.listPortofolio;
                             }
                         }
-                        // 3. Reload Jurnal & Diniyyah
+                        // 4. Reload Jurnal & Diniyyah
                         try {
                             const sj = localStorage.getItem('alimam_pgtk_jurnals');
                             if (sj) {
@@ -5293,14 +5304,16 @@
                         } catch(e) {}
                         this.loadDiniyyahForStudent();
                         this.checkRoleSecurity();
-                        // 4. Broadcast real-time ke semua menu & tab browser (Checklist, Cetak Rapor, dll)
+                        // 5. Broadcast real-time ke semua menu & tab browser (Checklist, Cetak Rapor, dll)
                         if (window.AlImamSync) {
-                            window.AlImamSync.broadcast('all', { ts: Date.now() });
+                            window.AlImamSync.broadcast('all', { ts: Date.now(), source: 'manual_sync' });
                         } else {
                             window.dispatchEvent(new CustomEvent('alimam-db-updated', { detail: { scope: 'all', ts: Date.now() } }));
                         }
                         this.lastSyncTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                        showToast('✓ Database & seluruh menu berhasil disinkronkan secara real-time!');
+                        showToast(cloudOk
+                            ? '☁️ Sinkronisasi Cloud berhasil! Data Guru & Admin kini terbaru.'
+                            : '✓ Data lokal berhasil disegarkan (mode offline).');
                     } finally {
                         setTimeout(() => { this.syncingDb = false; }, 350);
                     }
@@ -5331,7 +5344,7 @@
                     window.location.replace(url.toString());
                 },
 
-                savePortofolioStorage() {
+                savePortofolioStorage(deletedIds = []) {
                     const plainList = JSON.parse(JSON.stringify(this.listPortofolio || []));
                     window.__ALIMAM_PORTOFOLIO_CACHE = plainList;
                     if (window.AlImamMediaDB) {
@@ -5343,6 +5356,17 @@
                         // IndexedDB menyimpan foto resolusi penuh secara permanen walau kuota localStorage 5MB penuh
                     }
                     if (window.AlImamSync) window.AlImamSync.broadcast('portofolio', { count: plainList.length });
+                    if (window.AlImamCloud) {
+                        window.AlImamCloud.pushKey('alimam_pgtk_portofolio_v1', plainList, {
+                            mergeMode: 'merge_by_id',
+                            deletedIds: Array.isArray(deletedIds) ? deletedIds : []
+                        }).then((updatedList) => {
+                            if (Array.isArray(updatedList)) {
+                                this.listPortofolio = updatedList;
+                                window.__ALIMAM_PORTOFOLIO_CACHE = updatedList;
+                            }
+                        }).catch(() => {});
+                    }
                 },
 
                 getDefaultElemenForKategori(kat) {
@@ -5529,7 +5553,7 @@
                     if (this.user && this.user.role === 'WALI') return;
                     if (!item || !confirm('Hapus karya "' + item.judul + '" milik ' + item.nama_siswa + '?')) return;
                     this.listPortofolio = this.listPortofolio.filter(p => p.id !== item.id);
-                    this.savePortofolioStorage();
+                    this.savePortofolioStorage([item.id]);
                     showToast('✓ Karya berhasil dihapus.');
                 },
 
@@ -6574,6 +6598,261 @@
                 } catch(e) { return false; }
             }
         };
+
+        // ============================================================
+        // VERCEL CLOUD SYNC ENGINE (Blob Storage + Real-time Cross-Device Sync)
+        // ============================================================
+        window.AlImamCloud = (function() {
+            const SYNC_PREFIXES = [
+                'alimam_checklist_',
+                'alimam_narasi_',
+                'alimam_diknas_meta_',
+                'alimam_diniyyah_',
+                'alimam_pgtk_jurnals'
+            ];
+            let isApplyingCloud = false;
+            let isSyncing = false;
+            let autoSyncStarted = false;
+            const pushTimers = new Map();
+            const imageUploadCache = new Map();
+
+            function isCloudKey(key) {
+                if (!key || typeof key !== 'string') return false;
+                if (key === 'alimam_pgtk_portofolio_v1') return false; // handled explicitly via savePortofolioStorage
+                return SYNC_PREFIXES.some(p => key === p || key.startsWith(p));
+            }
+
+            async function uploadDataUrl(dataUrl, folder = 'portofolio') {
+                if (!dataUrl || typeof dataUrl !== 'string') return dataUrl;
+                if (!dataUrl.startsWith('data:image/')) return dataUrl;
+                if (imageUploadCache.has(dataUrl)) return imageUploadCache.get(dataUrl);
+                try {
+                    const resp = await fetch('/api/upload', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ dataUrl, folder })
+                    });
+                    const json = await resp.json();
+                    if (json && json.ok && json.url) {
+                        imageUploadCache.set(dataUrl, json.url);
+                        return json.url;
+                    }
+                } catch(e) {}
+                return dataUrl;
+            }
+
+            async function prepareMediaForCloud(key, rawData) {
+                if (!rawData) return rawData;
+                const data = JSON.parse(JSON.stringify(rawData));
+                if (key === 'alimam_pgtk_portofolio_v1' && Array.isArray(data)) {
+                    for (const item of data) {
+                        if (item && typeof item.foto_url === 'string' && item.foto_url.startsWith('data:image/')) {
+                            item.foto_url = await uploadDataUrl(item.foto_url, 'portofolio');
+                        }
+                    }
+                } else if ((key.startsWith('alimam_narasi_')) && Array.isArray(data)) {
+                    for (const el of data) {
+                        if (!el) continue;
+                        if (typeof el.foto_url === 'string' && el.foto_url.startsWith('data:image/')) {
+                            el.foto_url = await uploadDataUrl(el.foto_url, 'rapor');
+                        }
+                        if (Array.isArray(el.fotos)) {
+                            for (let i = 0; i < el.fotos.length; i++) {
+                                if (typeof el.fotos[i] === 'string' && el.fotos[i].startsWith('data:image/')) {
+                                    el.fotos[i] = await uploadDataUrl(el.fotos[i], 'rapor');
+                                }
+                            }
+                        }
+                    }
+                }
+                return data;
+            }
+
+            function safeLocalSet(key, valueObj) {
+                isApplyingCloud = true;
+                try {
+                    localStorage.setItem(key, JSON.stringify(valueObj));
+                } catch(e) {
+                } finally {
+                    isApplyingCloud = false;
+                }
+            }
+
+            async function pushKey(key, data, options = {}) {
+                if (!key) return null;
+                try {
+                    const prepared = await prepareMediaForCloud(key, data);
+                    // Update local copy with CDN URLs so localStorage stays tiny & fast
+                    if (key === 'alimam_pgtk_portofolio_v1' && Array.isArray(prepared)) {
+                        window.__ALIMAM_PORTOFOLIO_CACHE = prepared;
+                        if (window.AlImamMediaDB) {
+                            await window.AlImamMediaDB.set('alimam_pgtk_portofolio_v1', prepared).catch(() => {});
+                        }
+                        safeLocalSet(key, prepared);
+                    } else if (key.startsWith('alimam_narasi_')) {
+                        safeLocalSet(key, prepared);
+                    }
+
+                    const resp = await fetch('/api/sync', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            key,
+                            data: prepared,
+                            mergeMode: options.mergeMode || (key === 'alimam_pgtk_portofolio_v1' || key === 'alimam_pgtk_jurnals' ? 'merge_by_id' : 'replace'),
+                            deletedIds: options.deletedIds || []
+                        })
+                    });
+                    const json = await resp.json();
+                    if (json && json.ok) return prepared;
+                } catch(e) {}
+                return null;
+            }
+
+            function schedulePush(key, rawJsonStr) {
+                if (!isCloudKey(key)) return;
+                if (pushTimers.has(key)) clearTimeout(pushTimers.get(key));
+                pushTimers.set(key, setTimeout(() => {
+                    pushTimers.delete(key);
+                    try {
+                        const parsed = JSON.parse(rawJsonStr);
+                        pushKey(key, parsed);
+                    } catch(e) {}
+                }, 450));
+            }
+
+            // Intercept localStorage.setItem so Checklist, Narasi Rapor, Diknas Meta, Jurnal, Diniyyah auto-sync to Cloud
+            try {
+                const origSetItem = Storage.prototype.setItem;
+                Storage.prototype.setItem = function(key, value) {
+                    origSetItem.call(this, key, value);
+                    if (this === window.localStorage && !isApplyingCloud && isCloudKey(key)) {
+                        schedulePush(key, value);
+                    }
+                };
+            } catch(e) {}
+
+            function mergePortfolioLists(cloudArr, localArr) {
+                const map = new Map();
+                if (Array.isArray(localArr)) {
+                    for (const item of localArr) {
+                        if (item && item.id != null) map.set(String(item.id), item);
+                    }
+                }
+                if (Array.isArray(cloudArr)) {
+                    for (const item of cloudArr) {
+                        if (item && item.id != null) map.set(String(item.id), item);
+                    }
+                }
+                return Array.from(map.values()).sort((a, b) => {
+                    const ta = new Date(a.tanggal || 0).getTime() || Number(a.id) || 0;
+                    const tb = new Date(b.tanggal || 0).getTime() || Number(b.id) || 0;
+                    return tb - ta;
+                });
+            }
+
+            async function syncNow(opts = {}) {
+                if (isSyncing) return { ok: true, skipped: true };
+                isSyncing = true;
+                try {
+                    const resp = await fetch('/api/sync?t=' + Date.now(), { cache: 'no-store' });
+                    if (!resp.ok) return { ok: false };
+                    const json = await resp.json();
+                    if (!json || !json.ok || !json.items) return { ok: false };
+
+                    const cloudItems = json.items;
+                    const keysToPushUp = [];
+
+                    // 1. Sync Portofolio (merge local + cloud; upload any local-only items to cloud!)
+                    let localPorto = [];
+                    if (window.AlImamMediaDB) {
+                        const idb = await window.AlImamMediaDB.get('alimam_pgtk_portofolio_v1');
+                        if (Array.isArray(idb) && idb.length > 0) localPorto = idb;
+                    }
+                    if (localPorto.length === 0) {
+                        try {
+                            const lsP = localStorage.getItem('alimam_pgtk_portofolio_v1');
+                            if (lsP) localPorto = JSON.parse(lsP) || [];
+                        } catch(e) {}
+                    }
+
+                    const cloudPorto = cloudItems['alimam_pgtk_portofolio_v1']?.data;
+                    const cloudIds = new Set(Array.isArray(cloudPorto) ? cloudPorto.map(x => String(x.id)) : []);
+                    const hasLocalOnlyPorto = localPorto.some(x => x && x.id != null && !cloudIds.has(String(x.id)));
+
+                    if (Array.isArray(cloudPorto) && cloudPorto.length > 0) {
+                        const merged = hasLocalOnlyPorto ? mergePortfolioLists(cloudPorto, localPorto) : cloudPorto;
+                        window.__ALIMAM_PORTOFOLIO_CACHE = merged;
+                        if (window.AlImamMediaDB) await window.AlImamMediaDB.set('alimam_pgtk_portofolio_v1', merged).catch(() => {});
+                        safeLocalSet('alimam_pgtk_portofolio_v1', merged);
+                        if (hasLocalOnlyPorto || opts.forcePushLocal) {
+                            keysToPushUp.push({ key: 'alimam_pgtk_portofolio_v1', data: merged, mergeMode: 'merge_by_id' });
+                        }
+                    } else if (localPorto.length > 0) {
+                        keysToPushUp.push({ key: 'alimam_pgtk_portofolio_v1', data: localPorto, mergeMode: 'merge_by_id' });
+                    }
+
+                    // 2. Apply all other cloud keys (Checklist, Narasi, Diknas Meta, Jurnal, Diniyyah) into localStorage
+                    const cloudKeySet = new Set(Object.keys(cloudItems));
+                    for (const [k, entry] of Object.entries(cloudItems)) {
+                        if (k === 'alimam_pgtk_portofolio_v1') continue;
+                        if (!isCloudKey(k)) continue;
+                        if (entry && entry.data !== undefined) {
+                            safeLocalSet(k, entry.data);
+                        }
+                    }
+
+                    // 3. Push up any local-only keys not yet in cloud (migrates existing teacher laptop data automatically!)
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const lk = localStorage.key(i);
+                        if (!isCloudKey(lk)) continue;
+                        if (!cloudKeySet.has(lk) || opts.forcePushLocal) {
+                            try {
+                                const parsed = JSON.parse(localStorage.getItem(lk));
+                                if (parsed !== null && parsed !== undefined) {
+                                    keysToPushUp.push({
+                                        key: lk,
+                                        data: parsed,
+                                        mergeMode: lk === 'alimam_pgtk_jurnals' ? 'merge_by_id' : 'replace'
+                                    });
+                                }
+                            } catch(e) {}
+                        }
+                    }
+
+                    // Upload any pending local keys to Vercel Cloud
+                    for (const item of keysToPushUp) {
+                        await pushKey(item.key, item.data, { mergeMode: item.mergeMode });
+                    }
+
+                    if (window.AlImamSync) {
+                        window.AlImamSync.broadcast('all', { source: 'cloud', count: Object.keys(cloudItems).length });
+                    }
+                    return { ok: true, pulled: Object.keys(cloudItems).length, pushed: keysToPushUp.length };
+                } catch(e) {
+                    return { ok: false, error: e?.message };
+                } finally {
+                    isSyncing = false;
+                }
+            }
+
+            function startAutoSync() {
+                if (autoSyncStarted) return;
+                autoSyncStarted = true;
+                // Initial pull & push local migration shortly after boot
+                setTimeout(() => { syncNow({ silent: true }); }, 600);
+                // Auto-refresh from cloud every 20 seconds while tab is active
+                setInterval(() => {
+                    if (!document.hidden) syncNow({ silent: true });
+                }, 20000);
+                window.addEventListener('focus', () => { syncNow({ silent: true }); });
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden) syncNow({ silent: true });
+                });
+            }
+
+            return { pushKey, syncNow, startAutoSync, uploadDataUrl };
+        })();
 
         window.getSyncedPortofolioPhotos = function(nis, semester, cat, studentName) {
             const targetNis = String(nis || '').trim();
