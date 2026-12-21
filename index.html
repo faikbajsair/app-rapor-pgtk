@@ -1324,6 +1324,9 @@
 
                         <!-- Filter & Aksi Tambah (Guru: Filter & Tambah, Wali: Info Ananda) -->
                         <div x-show="user.role !== 'WALI'" class="flex flex-wrap items-center gap-2">
+                            <div class="relative">
+                                <input type="text" x-model="jurnalSearch" @input="onJurnalSearchInput()" placeholder="🔍 Cari nama siswa..." class="px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white font-medium text-slate-700 outline-none focus:ring-2 focus:ring-amber-400 w-44">
+                            </div>
                             <select x-show="user.role === 'Admin'" x-model="jurnalFilterKelas" class="p-2 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold text-slate-700 outline-none">
                                 <option value="">Semua Kelas</option>
                                 <option value="Playgroup">Playgroup</option>
@@ -1492,8 +1495,9 @@
                             <div x-show="user.role === 'WALI'" class="px-3.5 py-2 bg-emerald-100 text-emerald-950 rounded-xl text-xs font-bold">
                                 <span>Ananda: </span><strong x-text="curDiniyyahStudent()?.nama_lengkap"></strong>
                             </div>
-                            <select x-show="user.role !== 'WALI'" x-model="diniyyahNis" @change="loadDiniyyahForStudent()" class="p-2 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold text-slate-700 outline-none">
-                                <template x-for="s in visibleSiswas" :key="s.nis">
+                            <input x-show="user.role !== 'WALI'" type="text" x-model="diniyyahSearch" @input="onDiniyyahSearchInput()" placeholder="🔍 Cari nama siswa..." class="px-3 py-2 border border-emerald-200 rounded-xl text-xs bg-white font-medium text-slate-700 outline-none focus:ring-2 focus:ring-emerald-400 w-44">
+                            <select x-show="user.role !== 'WALI'" x-model="diniyyahNis" @change="loadDiniyyahForStudent()" class="p-2 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold text-slate-700 outline-none max-w-[240px]">
+                                <template x-for="s in filteredDiniyyahSiswas" :key="s.nis">
                                     <option :value="s.nis" x-text="s.nama_lengkap + ' (' + s.kelas_id + (s.Nama_Kelas ? ' ' + s.Nama_Kelas : '') + ')'"></option>
                                 </template>
                             </select>
@@ -1894,12 +1898,13 @@
                         </div>
 
                         <!-- Selector Siswa -->
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <div x-show="user.role === 'WALI'" class="px-3.5 py-2 bg-rose-100 text-rose-950 rounded-xl text-xs font-bold">
                                 <span>Ananda: </span><strong x-text="curKmsStudent()?.nama_lengkap"></strong>
                             </div>
-                            <select x-show="user.role !== 'WALI'" x-model="kmsNis" class="p-2 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold text-slate-700 outline-none">
-                                <template x-for="s in visibleSiswas" :key="s.nis">
+                            <input x-show="user.role !== 'WALI'" type="text" x-model="kmsSearch" @input="onKmsSearchInput()" placeholder="🔍 Cari nama siswa..." class="px-3 py-2 border border-rose-200 rounded-xl text-xs bg-white font-medium text-slate-700 outline-none focus:ring-2 focus:ring-rose-400 w-44">
+                            <select x-show="user.role !== 'WALI'" x-model="kmsNis" class="p-2 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold text-slate-700 outline-none max-w-[240px]">
+                                <template x-for="s in filteredKmsSiswas" :key="s.nis">
                                     <option :value="s.nis" x-text="s.nama_lengkap + ' (' + s.kelas_id + (s.Nama_Kelas ? ' ' + s.Nama_Kelas : '') + ')'"></option>
                                 </template>
                             </select>
@@ -2038,6 +2043,7 @@
 
                         <!-- Filter & Aksi Unggah (Guru: Filter Kelas, Siswa & Unggah, Wali: Identitas Ananda) -->
                         <div x-show="user.role !== 'WALI'" class="flex flex-wrap items-center gap-2">
+                            <input type="text" x-model="portofolioSearch" @input="onPortofolioSearchInput()" placeholder="🔍 Cari nama siswa..." class="px-3 py-2 border border-purple-200 rounded-xl text-xs bg-white font-medium text-slate-700 outline-none focus:ring-2 focus:ring-purple-400 w-44">
                             <select x-show="user.role === 'Admin'" x-model="portofolioKelas" @change="portofolioNis = ''" class="p-2 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold text-slate-700 outline-none">
                                 <option value="">Semua Tingkat</option>
                                 <option value="Playgroup">Playgroup</option>
@@ -2682,9 +2688,10 @@
                             <div class="space-y-3.5 text-xs">
                                 <div>
                                     <label class="block font-bold text-slate-700 mb-1">Pilih Siswa</label>
+                                    <input type="text" x-model="obsSearch" @input="onObsSearchInput()" placeholder="🔍 Ketik nama / NIS siswa untuk mencari cepat..." class="w-full p-2 mb-1.5 border border-emerald-200 rounded-xl bg-white text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-400">
                                     <select x-model="obsNis" class="w-full p-2.5 border rounded-xl bg-slate-50 text-xs font-medium">
-                                        <option value="">-- Pilih Siswa --</option>
-                                        <template x-for="s in visibleSiswas" :key="s.nis">
+                                        <option value="" x-text="'-- Pilih Siswa (' + filteredObsSiswas.length + ' siswa) --'">-- Pilih Siswa --</option>
+                                        <template x-for="s in filteredObsSiswas" :key="s.nis">
                                             <option :value="s.nis" x-text="s.nama_lengkap + ' (' + s.kelas_id + (s.Nama_Kelas ? ' ' + s.Nama_Kelas : '') + ')'"></option>
                                         </template>
                                     </select>
@@ -2768,8 +2775,9 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
             <div>
                 <label class="block text-sm font-bold text-gray-700 mb-2">Pilih Siswa</label>
-                <!-- Jika Login Guru: Dropdown Pilihan Siswa -->
-                <div x-show="!isParent">
+                <!-- Jika Login Guru: Pencarian Cepat + Dropdown Pilihan Siswa -->
+                <div x-show="!isParent" class="space-y-1.5">
+                    <input type="text" x-model="searchQuery" @input="onSearchSiswaInput()" placeholder="🔍 Cari nama / NIS siswa..." class="w-full px-3 py-2 border border-indigo-200 rounded-xl bg-white text-xs font-medium outline-none focus:ring-2 focus:ring-indigo-400">
                     <select x-model="selectedNis" @change="loadRatings()" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50 text-xs font-medium">
                         <option value="" x-text="'-- Pilih Siswa (' + (listSiswaFiltered ? listSiswaFiltered.length : 0) + ' siswa) --'">-- Pilih Siswa --</option>
                         <template x-for="s in listSiswaFiltered" :key="s.nis">
@@ -3034,9 +3042,9 @@
                 </select>
             </div>
             <div x-show="!isParent" class="md:col-span-3">
-                <label class="block text-xs font-bold text-gray-600 mb-1">Atau Masukkan NIS</label>
-                <input type="text" x-model="searchNis" placeholder="Contoh: 262702001"
-                    class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 text-xs">
+                <label class="block text-xs font-bold text-gray-600 mb-1">Cari Nama / NIS Siswa</label>
+                <input type="text" x-model="searchQuery" @input="onSearchSiswaInput()" placeholder="🔍 Ketik nama atau NIS..."
+                    class="w-full px-3 py-2 border border-indigo-200 rounded-xl focus:ring-2 focus:ring-indigo-500 bg-white text-xs font-medium outline-none">
             </div>
 
             <!-- Khusus Wali Murid: Terkunci Otomatis untuk Ananda -->
@@ -3839,7 +3847,10 @@
                                 <h3 class="text-base font-bold text-slate-900" x-text="'Data Siswa ' + (user.role === 'Guru' ? (user.unit || 'Kelas Binaan') : 'PG-TK Al-Imam') + ' (' + visibleSiswas.length + ' Siswa)'"></h3>
                                 <p class="text-xs text-slate-500">Data resmi tersinkronisasi dengan Database Rapor PG-TK Al-Imam Islamic School</p>
                             </div>
-                            <span class="px-3 py-1 bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl"><span x-text="visibleSiswas.length"></span> Siswa Terdaftar</span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="text" x-model="siswaSearch" placeholder="🔍 Cari nama / NIS / kelas..." class="px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white font-medium text-slate-700 outline-none focus:ring-2 focus:ring-emerald-400 w-56">
+                                <span class="px-3 py-1.5 bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl"><span x-text="filteredDataSiswas.length"></span> / <span x-text="visibleSiswas.length"></span> Siswa</span>
+                            </div>
                         </div>
 
                         <div class="overflow-x-auto custom-scrollbar">
@@ -3854,7 +3865,7 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
-                                    <template x-for="s in visibleSiswas" :key="s.nis">
+                                    <template x-for="s in filteredDataSiswas" :key="s.nis">
                                         <tr class="hover:bg-slate-50/80">
                                             <td class="p-3 font-mono font-bold text-slate-400" x-text="s.nis"></td>
                                             <td class="p-3">
@@ -4783,6 +4794,7 @@
                 selectedPsikoStudent: SEED_SISWAS.find(s => s.nama_lengkap === 'Aisyah Muhdar') || SEED_SISWAS[0],
 
                 filterKelasInput: '',
+                obsSearch: '',
                 obsNis: '',
                 obsTanggal: new Date().toISOString().split('T')[0],
                 obsCatatan: '',
@@ -4790,9 +4802,11 @@
                 aiResultText: 'Alhamdulillah, Ananda berkembang sangat baik dalam menghafal doa sehari-hari dan kalimat thayyibah. Ananda mampu mengikuti instruksi dengan tertib serta memiliki adab yang santun kepada ustadzah dan rekan-rekan sebaya.',
 
                 chkSelectedNis: '',
+                siswaSearch: '',
 
                 // 2.1 State Jurnal Anekdot & Mood
                 jurnalFilterKelas: '',
+                jurnalSearch: '',
                 newJurnal: {
                     nis: '262702001',
                     tanggal: new Date().toISOString().split('T')[0],
@@ -4808,6 +4822,7 @@
                 ],
 
                 // 2.2 State Mutaba'ah Diniyyah
+                diniyyahSearch: '',
                 diniyyahNis: '262702001',
                 diniyyahSemester: '1',
                 diniyyahCatatan: '',
@@ -4838,9 +4853,11 @@
                 ],
 
                 // 2.3 State KMS & Fisik Anak
+                kmsSearch: '',
                 kmsNis: '262702001',
 
                 // 2.4 State Portofolio Karya Anak
+                portofolioSearch: '',
                 portofolioKelas: '',
                 portofolioNis: '',
                 portofolioModalOpen: false,
@@ -4975,18 +4992,89 @@
                     }
                 },
 
-                get filteredJurnalSiswas() {
-                    const base = this.visibleSiswas;
-                    if (this.user && this.user.role === 'WALI') return base;
-                    if (this.jurnalFilterKelas && this.user.role === 'Admin') {
-                        const k = this.jurnalFilterKelas.toUpperCase();
-                        return base.filter(s => {
+                _matchStudentQuery(s, q) {
+                    const kw = String(q || '').trim().toLowerCase();
+                    if (!kw) return true;
+                    const text = [s.nama_lengkap, s.nama_panggilan, s.nis, s.kelas_id, s.Nama_Kelas, s.Nama_Wali_Kelas, s.wali_kelas].filter(Boolean).join(' ').toLowerCase();
+                    return text.includes(kw);
+                },
+
+                get filteredDataSiswas() {
+                    return this.visibleSiswas.filter(s => this._matchStudentQuery(s, this.siswaSearch));
+                },
+
+                get filteredObsSiswas() {
+                    let base = this.visibleSiswas;
+                    if (this.filterKelasInput && this.user && this.user.role === 'Admin') {
+                        const k = this.filterKelasInput.toUpperCase();
+                        base = base.filter(s => {
                             const sk = (s.kelas_id || '').toUpperCase();
                             if (k === 'PLAYGROUP' || k === 'PG') return sk.includes('PLAYGROUP') || sk === 'PG';
                             return sk.includes(k);
                         });
                     }
-                    return base;
+                    return base.filter(s => this._matchStudentQuery(s, this.obsSearch));
+                },
+
+                onObsSearchInput() {
+                    const list = this.filteredObsSiswas;
+                    if (list.length > 0 && String(this.obsSearch || '').trim()) {
+                        this.obsNis = list[0].nis;
+                    }
+                },
+
+                get filteredDiniyyahSiswas() {
+                    return this.visibleSiswas.filter(s => this._matchStudentQuery(s, this.diniyyahSearch));
+                },
+
+                onDiniyyahSearchInput() {
+                    const list = this.filteredDiniyyahSiswas;
+                    if (list.length > 0 && !list.some(s => String(s.nis).trim() === String(this.diniyyahNis).trim())) {
+                        this.diniyyahNis = list[0].nis;
+                        this.loadDiniyyahForStudent();
+                    }
+                },
+
+                get filteredKmsSiswas() {
+                    return this.visibleSiswas.filter(s => this._matchStudentQuery(s, this.kmsSearch));
+                },
+
+                onKmsSearchInput() {
+                    const list = this.filteredKmsSiswas;
+                    if (list.length > 0 && !list.some(s => String(s.nis).trim() === String(this.kmsNis).trim())) {
+                        this.kmsNis = list[0].nis;
+                    }
+                },
+
+                onJurnalSearchInput() {
+                    const list = this.filteredJurnalSiswas;
+                    if (list.length > 0 && String(this.jurnalSearch || '').trim()) {
+                        this.newJurnal.nis = list[0].nis;
+                    }
+                },
+
+                onPortofolioSearchInput() {
+                    const list = this.filteredPortofolioSiswas;
+                    if (!String(this.portofolioSearch || '').trim()) return;
+                    if (list.length === 1) {
+                        this.portofolioNis = list[0].nis;
+                    } else if (this.portofolioNis && !list.some(s => String(s.nis).trim() === String(this.portofolioNis).trim())) {
+                        this.portofolioNis = '';
+                    }
+                },
+
+                get filteredJurnalSiswas() {
+                    let base = this.visibleSiswas;
+                    if (this.user && this.user.role === 'WALI') return base;
+                    if (this.jurnalFilterKelas && this.user.role === 'Admin') {
+                        const k = this.jurnalFilterKelas.toUpperCase();
+                        base = base.filter(s => {
+                            const sk = (s.kelas_id || '').toUpperCase();
+                            if (k === 'PLAYGROUP' || k === 'PG') return sk.includes('PLAYGROUP') || sk === 'PG';
+                            return sk.includes(k);
+                        });
+                    }
+                    return base.filter(s => this._matchStudentQuery(s, this.jurnalSearch));
                 },
 
                 saveJurnalEntry() {
@@ -5054,21 +5142,25 @@
                     } else if (this.jurnalFilterKelas) {
                         res = res.filter(j => (j.kelas || '').includes(this.jurnalFilterKelas));
                     }
+                    if (this.jurnalSearch && this.jurnalSearch.trim()) {
+                        const kw = this.jurnalSearch.trim().toLowerCase();
+                        res = res.filter(j => ((j.nama_siswa || '') + ' ' + (j.nis || '') + ' ' + (j.kelas || '')).toLowerCase().includes(kw));
+                    }
                     return res;
                 },
 
                 get filteredPortofolioSiswas() {
-                    const base = this.visibleSiswas;
+                    let base = this.visibleSiswas;
                     if (this.user && this.user.role === 'WALI') return base;
                     if (this.portofolioKelas && this.user && this.user.role === 'Admin') {
                         const k = this.portofolioKelas.toUpperCase();
-                        return base.filter(s => {
+                        base = base.filter(s => {
                             const sk = (s.kelas_id || '').toUpperCase();
                             if (k === 'PLAYGROUP' || k === 'PG') return sk.includes('PLAYGROUP') || sk === 'PG';
                             return sk.includes(k);
                         });
                     }
-                    return base;
+                    return base.filter(s => this._matchStudentQuery(s, this.portofolioSearch));
                 },
 
                 curPortofolioStudent() {
@@ -5126,6 +5218,10 @@
                         });
                     } else if (this.portofolioKelas) {
                         res = res.filter(p => (p.kelas || '').toUpperCase().includes(this.portofolioKelas.toUpperCase()));
+                    }
+                    if (this.portofolioSearch && this.portofolioSearch.trim()) {
+                        const kw = this.portofolioSearch.trim().toLowerCase();
+                        res = res.filter(p => ((p.nama_siswa || '') + ' ' + (p.nis || '') + ' ' + (p.judul || '') + ' ' + (p.kelas || '')).toLowerCase().includes(kw));
                     }
                     return res;
                 },
@@ -6795,6 +6891,7 @@
                 })(),
                 listIndicators: [],
                 selectedNis: '',
+                searchQuery: '',
                 semester: '1',
                 category: 'Agama',
                 filterKelas: '',
@@ -6922,26 +7019,39 @@
                     return '';
                 },
 
+                onSearchSiswaInput() {
+                    const filtered = this.listSiswaFiltered;
+                    if (filtered.length > 0 && !filtered.some(s => String(s.nis).trim() === String(this.selectedNis).trim())) {
+                        this.selectedNis = filtered[0].nis;
+                        this.loadRatings();
+                    }
+                },
+
                 get listSiswaFiltered() {
                     const rolePool = (typeof window.filterStudentsByActiveUser === 'function')
                         ? window.filterStudentsByActiveUser(this.listSiswa, this.activeUser)
                         : this.listSiswa;
-                    if (this.isParent || this.isGuruLimited) {
+                    if (this.isParent) {
                         return rolePool;
                     }
+                    const kw = String(this.searchQuery || '').trim().toLowerCase();
                     return rolePool.filter(s => {
-                        if (this.filterKelas) {
-                            const targetK = this.filterKelas.toUpperCase();
-                            const sK = (s.kelas_id || '').toUpperCase();
-                            if (targetK === 'PLAYGROUP' && !(sK.includes('PLAYGROUP') || sK === 'PG')) return false;
-                            if (targetK !== 'PLAYGROUP' && !sK.includes(targetK)) return false;
+                        if (!this.isGuruLimited) {
+                            if (this.filterKelas) {
+                                const targetK = this.filterKelas.toUpperCase();
+                                const sK = (s.kelas_id || '').toUpperCase();
+                                if (targetK === 'PLAYGROUP' && !(sK.includes('PLAYGROUP') || sK === 'PG')) return false;
+                                if (targetK !== 'PLAYGROUP' && !sK.includes(targetK)) return false;
+                            }
+                            if (this.filterGuru) {
+                                const sWali = s.wali_kelas || this.getAssignedWali(s.kelas_id);
+                                if (!sWali.toLowerCase().includes(this.filterGuru.toLowerCase())) return false;
+                            }
                         }
-
-                        if (this.filterGuru) {
-                            const sWali = s.wali_kelas || this.getAssignedWali(s.kelas_id);
-                            if (!sWali.toLowerCase().includes(this.filterGuru.toLowerCase())) return false;
+                        if (kw) {
+                            const txt = [s.nama_lengkap, s.nama_panggilan, s.nis, s.kelas_id, s.Nama_Kelas].filter(Boolean).join(' ').toLowerCase();
+                            if (!txt.includes(kw)) return false;
                         }
-
                         return true;
                     });
                 },
@@ -7112,6 +7222,7 @@
                     return (typeof SEED_SISWAS !== 'undefined') ? SEED_SISWAS : [];
                 })(),
                 searchNis: '',
+                searchQuery: '',
                 semester: '1',
                 filterKelas: '',
                 loading: false,
@@ -7224,19 +7335,31 @@
                     }).apiCall('getSiswa');
                 },
 
+                onSearchSiswaInput() {
+                    const filtered = this.listSiswaFiltered;
+                    if (filtered.length > 0 && !filtered.some(s => String(s.nis).trim() === String(this.searchNis).trim())) {
+                        this.searchNis = filtered[0].nis;
+                    }
+                },
+
                 get listSiswaFiltered() {
                     const rolePool = (typeof window.filterStudentsByActiveUser === 'function')
                         ? window.filterStudentsByActiveUser(this.listSiswa, this.activeUser)
                         : this.listSiswa;
-                    if (this.isParent || this.isGuruLimited) {
+                    if (this.isParent) {
                         return rolePool;
                     }
+                    const kw = String(this.searchQuery || '').trim().toLowerCase();
                     return rolePool.filter(s => {
-                        if (this.filterKelas) {
+                        if (!this.isGuruLimited && this.filterKelas) {
                             const targetK = this.filterKelas.toUpperCase();
                             const sK = (s.kelas_id || '').toUpperCase();
                             if (targetK === 'PLAYGROUP' && !(sK.includes('PLAYGROUP') || sK === 'PG')) return false;
                             if (targetK !== 'PLAYGROUP' && !sK.includes(targetK)) return false;
+                        }
+                        if (kw) {
+                            const txt = [s.nama_lengkap, s.nama_panggilan, s.nis, s.kelas_id, s.Nama_Kelas].filter(Boolean).join(' ').toLowerCase();
+                            if (!txt.includes(kw)) return false;
                         }
                         return true;
                     });
