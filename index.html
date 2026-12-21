@@ -166,16 +166,22 @@
 /* Global Page Card Style (Screen & Print) */
     .page-container {
         width: 210mm;
-        height: 297mm;
-        padding: 25mm 20mm 38mm 20mm !important; /* Normal A4 margins: 25mm top/left/right, 38mm bottom safety margin */
+        min-height: 297mm;
+        height: auto;
+        padding: 22mm 18mm 28mm 18mm !important; /* Normal A4 margins with auto-expand so long tables & narrative never clip */
         box-sizing: border-box !important;
         position: relative;
         background-color: white;
-        overflow: hidden;
+        overflow: visible;
         margin: 0 auto 2rem auto;
         border: 1px solid #e2e8f0;
         box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
         transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .page-container tr,
+    .page-container .narrative-card-box {
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
     .page-container:hover {
         transform: translateY(-2px);
@@ -201,6 +207,17 @@
     }
     .compact-table .indicator-title {
         font-size: 7.5px !important;
+        font-weight: bold !important;
+        color: #1e293b;
+    }
+
+    .ultra-compact-table th, .ultra-compact-table td {
+        padding: 1.5px 4px !important;
+        font-size: 6.8px !important;
+        line-height: 1.12 !important;
+    }
+    .ultra-compact-table .indicator-title {
+        font-size: 7px !important;
         font-weight: bold !important;
         color: #1e293b;
     }
@@ -3296,7 +3313,7 @@
                     <!-- General Scale Table (BB, MB, BSH, BSB) -->
                     <template x-if="!isEnglishScale(cat) && !isKokurikulerScale(cat)">
                         <table class="w-full border-collapse border border-gray-300 bg-white"
-                               :class="getIndicatorsFor(cat).length > 12 ? 'compact-table' : 'normal-table'">
+                               :class="getIndicatorsFor(cat).length > 30 ? 'ultra-compact-table' : (getIndicatorsFor(cat).length > 12 ? 'compact-table' : 'normal-table')">
                             <thead>
                                 <tr class="bg-gray-50 text-center font-bold text-gray-700">
                                     <th class="border border-gray-300 w-8">No</th>
@@ -3380,7 +3397,7 @@
                     <!-- English/Math/Science Scale Table (NI, G, E) -->
                     <template x-if="isEnglishScale(cat)">
                         <table class="w-full border-collapse border border-gray-300 bg-white"
-                               :class="getIndicatorsFor(cat).length > 12 ? 'compact-table' : 'normal-table'">
+                               :class="getIndicatorsFor(cat).length > 30 ? 'ultra-compact-table' : (getIndicatorsFor(cat).length > 12 ? 'compact-table' : 'normal-table')">
                             <thead>
                                 <tr class="bg-gray-50 text-center font-bold text-gray-700">
                                     <th class="border border-gray-300 w-8">No</th>
@@ -3425,7 +3442,7 @@
                 </div>
 
                 <!-- Narasi / Deskripsi Box (Solid bg-white to block watermark behind text) -->
-                <div class="flex flex-col gap-3 mt-4 border border-gray-200 p-4 rounded-xl bg-white shadow-sm">
+                <div class="narrative-card-box flex flex-col gap-3 mt-4 border border-gray-200 p-4 rounded-xl bg-white shadow-sm">
                     <div class="flex gap-6 items-start">
                         <div class="flex-1">
                             <div class="text-[10px] font-bold text-gray-800 mb-1">DESKRIPSI RAPOR / NARRATIVE:</div>
