@@ -3494,7 +3494,7 @@
                         <div class="grid grid-cols-12 gap-2 text-[9px]">
                             <div class="col-span-6 border border-slate-300 rounded-lg p-2 bg-amber-50/40">
                                 <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Refleksi Orang Tua:</div>
-                                <div class="text-slate-700 leading-snug" x-text="diknasMeta.refleksi || siswa.parentFeedback || 'Alhamdulillah, ananda antusias menceritakan kegiatan di sekolah dan aktif beribadah di rumah.'"></div>
+                                <div class="text-slate-700 leading-snug min-h-[44px] whitespace-pre-wrap" x-text="diknasMeta.refleksi || ''"></div>
                             </div>
                             <div class="col-span-3 border border-slate-300 rounded-lg p-2 bg-white">
                                 <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Pertumbuhan Fisik:</div>
@@ -3737,7 +3737,7 @@
                                     </div>
                                     <div class="bg-white/95 border border-slate-300 rounded-xl p-2.5">
                                         <div class="font-extrabold uppercase text-slate-800 border-b border-slate-200 pb-1 mb-1">Refleksi Orang Tua</div>
-                                        <p class="text-[8px] text-slate-600 italic leading-snug" x-text="diknasMeta.refleksi || '-'"></p>
+                                        <p class="text-[8px] text-slate-600 italic leading-snug min-h-[38px] whitespace-pre-wrap" x-text="diknasMeta.refleksi || ''"></p>
                                     </div>
                                 </div>
                             </div>
@@ -9090,24 +9090,34 @@
                 loadDiknasMeta() {
                     const nis = String(this.searchNis || '').trim();
                     const sem = String(this.semester || '1').trim();
+                    const defaultPlaceholders = [
+                        'Alhamdulillah, ananda di rumah tumbuh aktif dan senang menceritakan kegiatan di sekolah.',
+                        'Alhamdulillah, kami sekeluarga sangat bersyukur. Di rumah ananda menunjukkan kemandirian yang membanggakan dan antusias bersekolah.',
+                        'Alhamdulillah, kami melihat perkembangan positif pada kemandirian, adab, dan semangat belajar ananda di rumah.',
+                        'Alhamdulillah, ananda antusias menceritakan kegiatan di sekolah dan aktif beribadah di rumah.'
+                    ];
                     try {
                         const saved = localStorage.getItem(`alimam_diknas_meta_${nis}_${sem}`);
                         if (saved) {
-                            this.diknasMeta = JSON.parse(saved);
+                            const parsed = JSON.parse(saved);
+                            if (parsed && defaultPlaceholders.includes(String(parsed.refleksi || '').trim())) {
+                                parsed.refleksi = '';
+                            }
+                            this.diknasMeta = parsed;
                             return;
                         }
                     } catch(e) {}
                     const s = this.siswa || {};
                     const nama = s.nama_lengkap || 'Ananda';
                     this.diknasMeta = {
-                        berat: s.berat || '16.5 kg',
-                        tinggi: s.tinggi || '104 cm',
-                        lingkar: s.lingkar_kepala || '49 cm',
-                        sakit: 0,
-                        izin: 0,
-                        alpha: 0,
-                        mulok: `Pada program kekhasan sekolah (Diniyyah & Bilingual), Ananda ${nama} aktif mengikuti pembiasaan hafalan doa sehari-hari, surat-surat pendek Juz 'Amma, adab Islami, serta pengenalan kosakata dasar Bahasa Inggris, Matematika konkret, dan Sains sederhana dengan antusias.`,
-                        refleksi: s.parentFeedback || 'Alhamdulillah, kami melihat perkembangan positif pada kemandirian, adab, dan semangat belajar ananda di rumah.'
+                        berat: s.berat || '',
+                        tinggi: s.tinggi || '',
+                        lingkar: '',
+                        sakit: s.sakit || 0,
+                        izin: s.izin || 0,
+                        alpha: s.alpha || 0,
+                        mulok: `Pada program kekhasan sekolah (Diniyyah & Bilingual), Ananda ${nama} aktif mengikuti pembiasaan hafalan doa sehari-hari, surat-surat pendek Juz 'Amma, serta adab Islami dengan antusias.`,
+                        refleksi: ''
                     };
                 },
 
