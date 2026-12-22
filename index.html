@@ -1935,7 +1935,7 @@
                                 <span>Ananda: </span><strong x-text="curKmsStudent()?.nama_lengkap"></strong>
                             </div>
                             <input x-show="user.role !== 'WALI'" type="text" x-model="kmsSearch" @input="onKmsSearchInput()" placeholder="🔍 Cari nama siswa..." class="px-3 py-2 border border-rose-200 rounded-xl text-xs bg-white font-medium text-slate-700 outline-none focus:ring-2 focus:ring-rose-400 w-44">
-                            <select x-show="user.role !== 'WALI'" x-model="kmsNis" class="p-2 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold text-slate-700 outline-none max-w-[240px]">
+                            <select x-show="user.role !== 'WALI'" x-model="kmsNis" @change="syncKmsFormForStudent()" class="p-2 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold text-slate-700 outline-none max-w-[240px]">
                                 <template x-for="s in filteredKmsSiswas" :key="s.nis">
                                     <option :value="s.nis" x-text="s.nama_lengkap + ' (' + s.kelas_id + (s.Nama_Kelas ? ' ' + s.Nama_Kelas : '') + ')'"></option>
                                 </template>
@@ -1951,26 +1951,35 @@
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div class="bento-card p-5 space-y-1 bg-gradient-to-br from-rose-50 to-white border-rose-100">
                             <div class="text-[10px] font-bold text-rose-600 uppercase">Tinggi Badan (TB)</div>
-                            <div class="text-3xl font-black text-slate-900">104.2 <span class="text-xs font-normal text-slate-400">cm</span></div>
-                            <div class="text-[11px] text-emerald-700 font-semibold">✓ Normal & Ideal</div>
+                            <div class="text-3xl font-black text-slate-900">
+                                <span x-text="curKmsLatest().tinggi || '-'"></span>
+                                <span class="text-xs font-normal text-slate-400">cm</span>
+                            </div>
+                            <div class="text-[11px] text-emerald-700 font-semibold" x-text="'✓ ' + (curKmsLatest().status_gizi || 'Normal & Ideal')"></div>
                         </div>
 
                         <div class="bento-card p-5 space-y-1 bg-gradient-to-br from-teal-50 to-white border-teal-100">
                             <div class="text-[10px] font-bold text-teal-600 uppercase">Berat Badan (BB)</div>
-                            <div class="text-3xl font-black text-slate-900">16.8 <span class="text-xs font-normal text-slate-400">kg</span></div>
-                            <div class="text-[11px] text-emerald-700 font-semibold">✓ Gizi Baik</div>
+                            <div class="text-3xl font-black text-slate-900">
+                                <span x-text="curKmsLatest().berat || '-'"></span>
+                                <span class="text-xs font-normal text-slate-400">kg</span>
+                            </div>
+                            <div class="text-[11px] text-emerald-700 font-semibold" x-text="curKmsLatest().tanggal ? ('Update: ' + curKmsLatest().tanggal) : 'Data Awal Siswa'"></div>
                         </div>
 
                         <div class="bento-card p-5 space-y-1 bg-gradient-to-br from-purple-50 to-white border-purple-100">
                             <div class="text-[10px] font-bold text-purple-600 uppercase">Lingkar Kepala (LK)</div>
-                            <div class="text-3xl font-black text-slate-900">49.5 <span class="text-xs font-normal text-slate-400">cm</span></div>
-                            <div class="text-[11px] text-emerald-700 font-semibold">✓ Perkembangan Otak Baik</div>
+                            <div class="text-3xl font-black text-slate-900">
+                                <span x-text="curKmsLatest().lingkar || '-'"></span>
+                                <span class="text-xs font-normal text-slate-400">cm</span>
+                            </div>
+                            <div class="text-[11px] text-emerald-700 font-semibold">✓ Perkembangan Optimal</div>
                         </div>
 
                         <div class="bento-card p-5 space-y-1 bg-gradient-to-br from-emerald-50 to-white border-emerald-100">
-                            <div class="text-[10px] font-bold text-emerald-600 uppercase">Pemeriksaan Dokter</div>
-                            <div class="text-base font-black text-slate-900 mt-1">Gigi & Mata Sehat</div>
-                            <div class="text-[11px] text-emerald-700 font-semibold">Pemeriksaan Berkala Puskesmas</div>
+                            <div class="text-[10px] font-bold text-emerald-600 uppercase">Catatan Kesehatan</div>
+                            <div class="text-sm font-black text-slate-900 mt-1 leading-snug" x-text="curKmsLatest().catatan || 'Gigi & Mata Sehat'"></div>
+                            <div class="text-[11px] text-emerald-700 font-semibold" x-text="curKmsLatest().pemeriksa ? ('Pemeriksa: ' + curKmsLatest().pemeriksa) : 'Pemeriksaan Berkala'"></div>
                         </div>
                     </div>
 
@@ -1980,29 +1989,42 @@
                         <div x-show="user.role !== 'WALI'" class="bento-card p-6 space-y-4">
                             <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
                                 <i data-lucide="plus" class="w-4 h-4 text-emerald-600"></i>
-                                Rekam Pengukuran Baru (Guru)
+                                Rekam Pengukuran Baru (<span class="text-rose-700 truncate" x-text="curKmsStudent()?.nama_panggilan || curKmsStudent()?.nama_lengkap || 'Siswa'"></span>)
                             </h4>
 
                             <div class="space-y-3 text-xs">
                                 <div>
                                     <label class="block font-bold text-slate-600 mb-1">Tanggal Pengukuran</label>
-                                    <input type="date" value="2026-11-05" class="w-full p-2.5 border rounded-xl bg-slate-50 font-semibold">
+                                    <input type="date" x-model="kmsForm.tanggal" class="w-full p-2.5 border rounded-xl bg-slate-50 font-semibold outline-none focus:ring-2 focus:ring-rose-400">
                                 </div>
-                                <div class="grid grid-cols-2 gap-2">
+                                <div class="grid grid-cols-3 gap-2">
                                     <div>
                                         <label class="block font-bold text-slate-600 mb-1">Tinggi (cm)</label>
-                                        <input type="number" step="0.1" value="104.5" class="w-full p-2.5 border rounded-xl bg-slate-50 font-semibold">
+                                        <input type="number" step="0.1" x-model="kmsForm.tinggi" placeholder="104.5" class="w-full p-2.5 border rounded-xl bg-slate-50 font-semibold outline-none focus:ring-2 focus:ring-rose-400">
                                     </div>
                                     <div>
                                         <label class="block font-bold text-slate-600 mb-1">Berat (kg)</label>
-                                        <input type="number" step="0.1" value="16.9" class="w-full p-2.5 border rounded-xl bg-slate-50 font-semibold">
+                                        <input type="number" step="0.1" x-model="kmsForm.berat" placeholder="16.5" class="w-full p-2.5 border rounded-xl bg-slate-50 font-semibold outline-none focus:ring-2 focus:ring-rose-400">
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-slate-600 mb-1">Lingkar Kpl (cm)</label>
+                                        <input type="number" step="0.1" x-model="kmsForm.lingkar" placeholder="49.5" class="w-full p-2.5 border rounded-xl bg-slate-50 font-semibold outline-none focus:ring-2 focus:ring-rose-400">
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="block font-bold text-slate-600 mb-1">Catatan Kesehatan Tambahan</label>
-                                    <textarea rows="2" placeholder="Penglihatan jelas, gigi bersih, nafsu makan baik..." class="w-full p-2.5 border rounded-xl bg-slate-50 font-medium"></textarea>
+                                    <label class="block font-bold text-slate-600 mb-1">Status Gizi (WHO)</label>
+                                    <select x-model="kmsForm.status_gizi" class="w-full p-2.5 border rounded-xl bg-slate-50 font-semibold outline-none focus:ring-2 focus:ring-rose-400">
+                                        <option value="Ideal / Gizi Baik">Ideal / Gizi Baik</option>
+                                        <option value="Normal">Normal</option>
+                                        <option value="Perlu Pemantauan Gizi">Perlu Pemantauan Gizi</option>
+                                        <option value="Berat Badan Lebih">Berat Badan Lebih</option>
+                                    </select>
                                 </div>
-                                <button @click="showToast('✓ Data pengukuran fisik berhasil disimpan ke kartu KMS!')" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs shadow-md transition-all cursor-pointer">
+                                <div>
+                                    <label class="block font-bold text-slate-600 mb-1">Catatan Kesehatan Tambahan</label>
+                                    <textarea rows="2" x-model="kmsForm.catatan" placeholder="Penglihatan jelas, gigi bersih, nafsu makan baik..." class="w-full p-2.5 border rounded-xl bg-slate-50 font-medium outline-none focus:ring-2 focus:ring-rose-400"></textarea>
+                                </div>
+                                <button type="button" @click="saveKmsEntry()" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs shadow-md transition-all cursor-pointer">
                                     Simpan Pengukuran Fisik 📏
                                 </button>
                             </div>
@@ -2010,48 +2032,49 @@
 
                         <!-- Riwayat Pengukuran Antropometri -->
                         <div class="bento-card p-6 space-y-4 lg:col-span-2">
-                            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-                                <i data-lucide="history" class="w-4 h-4 text-teal-600"></i>
-                                Riwayat Kurva Pengukuran Semester Ini
-                            </h4>
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="history" class="w-4 h-4 text-teal-600"></i>
+                                    Riwayat Pengukuran Fisik — <span class="text-teal-700" x-text="curKmsStudent()?.nama_lengkap || ''"></span>
+                                </h4>
+                                <span class="text-[11px] font-bold text-slate-400" x-text="curKmsHistory().length + ' catatan'"></span>
+                            </div>
 
                             <div class="overflow-x-auto">
                                 <table class="w-full text-xs text-left border-collapse">
                                     <thead>
                                         <tr class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] border-b">
-                                            <th class="p-3">Periode</th>
+                                            <th class="p-3">Tanggal</th>
                                             <th class="p-3">Tinggi (cm)</th>
                                             <th class="p-3">Berat (kg)</th>
                                             <th class="p-3">Lingkar Kepala</th>
-                                            <th class="p-3">Status Gizi (WHO)</th>
-                                            <th class="p-3">Pemeriksa</th>
+                                            <th class="p-3">Status Gizi</th>
+                                            <th class="p-3">Catatan &amp; Pemeriksa</th>
+                                            <th x-show="user.role !== 'WALI'" class="p-3 text-center">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
-                                        <tr class="hover:bg-slate-50">
-                                            <td class="p-3 font-bold text-slate-900">November 2026</td>
-                                            <td class="p-3 font-semibold">104.2 cm</td>
-                                            <td class="p-3 font-semibold">16.8 kg</td>
-                                            <td class="p-3 font-semibold">49.5 cm</td>
-                                            <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Ideal</span></td>
-                                            <td class="p-3 text-slate-500">Ustadzah Nurlaela</td>
-                                        </tr>
-                                        <tr class="hover:bg-slate-50">
-                                            <td class="p-3 font-bold text-slate-900">September 2026</td>
-                                            <td class="p-3 font-semibold">103.0 cm</td>
-                                            <td class="p-3 font-semibold">16.2 kg</td>
-                                            <td class="p-3 font-semibold">49.2 cm</td>
-                                            <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Ideal</span></td>
-                                            <td class="p-3 text-slate-500">Ustadzah Dian</td>
-                                        </tr>
-                                        <tr class="hover:bg-slate-50">
-                                            <td class="p-3 font-bold text-slate-900">Juli 2026 (PSB)</td>
-                                            <td class="p-3 font-semibold">102.1 cm</td>
-                                            <td class="p-3 font-semibold">15.8 kg</td>
-                                            <td class="p-3 font-semibold">49.0 cm</td>
-                                            <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Ideal</span></td>
-                                            <td class="p-3 text-slate-500">Tim Medis PSB</td>
-                                        </tr>
+                                        <template x-for="rec in curKmsHistory()" :key="rec.id">
+                                            <tr class="hover:bg-slate-50">
+                                                <td class="p-3 font-bold text-slate-900 whitespace-nowrap" x-text="rec.tanggal || '-'"></td>
+                                                <td class="p-3 font-semibold" x-text="rec.tinggi ? (rec.tinggi + ' cm') : '-'"></td>
+                                                <td class="p-3 font-semibold" x-text="rec.berat ? (rec.berat + ' kg') : '-'"></td>
+                                                <td class="p-3 font-semibold" x-text="rec.lingkar ? (rec.lingkar + ' cm') : '-'"></td>
+                                                <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold" x-text="rec.status_gizi || 'Ideal'"></span></td>
+                                                <td class="p-3 text-slate-600">
+                                                    <div class="font-medium text-slate-800" x-text="rec.catatan || '-'"></div>
+                                                    <div class="text-[10px] text-slate-400" x-text="rec.pemeriksa || ''"></div>
+                                                </td>
+                                                <td x-show="user.role !== 'WALI'" class="p-3 text-center">
+                                                    <button type="button" @click="deleteKmsEntry(rec.id)" title="Hapus" class="text-slate-400 hover:text-rose-600 font-bold cursor-pointer px-1.5 py-0.5">✕</button>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                        <template x-if="curKmsHistory().length === 0">
+                                            <tr>
+                                                <td colspan="7" class="p-6 text-center text-slate-400 italic">Belum ada riwayat pengukuran fisik untuk ananda ini. Silakan input pengukuran pertama di formulir sebelah kiri.</td>
+                                            </tr>
+                                        </template>
                                     </tbody>
                                 </table>
                             </div>
@@ -4883,6 +4906,15 @@
                 // 2.3 State KMS & Fisik Anak
                 kmsSearch: '',
                 kmsNis: '262702001',
+                kmsStore: {},
+                kmsForm: {
+                    tanggal: new Date().toISOString().split('T')[0],
+                    tinggi: '',
+                    berat: '',
+                    lingkar: '',
+                    status_gizi: 'Ideal / Gizi Baik',
+                    catatan: ''
+                },
 
                 // 2.4 State Portofolio Karya Anak
                 portofolioSearch: '',
@@ -4959,6 +4991,8 @@
                     this.syncActiveUser();
                     this.checkRoleSecurity();
                     this.loadDiniyyahForStudent();
+                    this.loadKmsStore();
+                    this.syncKmsFormForStudent();
                     this.lastSyncTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                     this.$watch('view', (v) => {
                         this.checkRoleSecurity();
@@ -4986,6 +5020,9 @@
                             }
                             if (payload.scope === 'diniyyah' || payload.scope === 'all') {
                                 this.loadDiniyyahForStudent();
+                            }
+                            if (payload.scope === 'kms' || payload.scope === 'all') {
+                                this.loadKmsStore();
                             }
                         });
                     }
@@ -5103,6 +5140,7 @@
                     const list = this.filteredKmsSiswas;
                     if (list.length > 0 && !list.some(s => String(s.nis).trim() === String(this.kmsNis).trim())) {
                         this.kmsNis = list[0].nis;
+                        this.syncKmsFormForStudent();
                     }
                 },
 
@@ -5320,6 +5358,7 @@
                             }
                         } catch(e) {}
                         this.loadDiniyyahForStudent();
+                        this.loadKmsStore();
                         this.checkRoleSecurity();
                         // 5. Broadcast real-time ke semua menu & tab browser (Checklist, Cetak Rapor, dll)
                         if (window.AlImamSync) {
@@ -6205,6 +6244,112 @@
                     return pool.find(s => String(s.nis).trim() === String(nis).trim()) || pool[0];
                 },
 
+                loadKmsStore() {
+                    try {
+                        const raw = localStorage.getItem('alimam_kms_v1');
+                        if (raw) {
+                            const parsed = JSON.parse(raw);
+                            if (parsed && typeof parsed === 'object') this.kmsStore = parsed;
+                        }
+                    } catch(e) {}
+                },
+
+                curKmsHistory() {
+                    const stu = this.curKmsStudent();
+                    if (!stu) return [];
+                    const nis = String(stu.nis).trim();
+                    const list = (this.kmsStore && Array.isArray(this.kmsStore[nis])) ? this.kmsStore[nis] : [];
+                    return list;
+                },
+
+                curKmsLatest() {
+                    const hist = this.curKmsHistory();
+                    if (hist.length > 0) return hist[0];
+                    const stu = this.curKmsStudent() || {};
+                    const parseNum = (v) => String(v || '').replace(/[^0-9.,]/g, '').replace(',', '.').trim();
+                    return {
+                        tanggal: '',
+                        tinggi: parseNum(stu.tinggi),
+                        berat: parseNum(stu.berat),
+                        lingkar: parseNum(stu.lingkar),
+                        status_gizi: 'Normal & Ideal',
+                        catatan: 'Gigi & Mata Sehat',
+                        pemeriksa: ''
+                    };
+                },
+
+                syncKmsFormForStudent() {
+                    const latest = this.curKmsLatest();
+                    this.kmsForm = {
+                        tanggal: new Date().toISOString().split('T')[0],
+                        tinggi: latest.tinggi || '',
+                        berat: latest.berat || '',
+                        lingkar: latest.lingkar || '',
+                        status_gizi: latest.status_gizi || 'Ideal / Gizi Baik',
+                        catatan: ''
+                    };
+                },
+
+                saveKmsEntry() {
+                    if (this.user && this.user.role === 'WALI') return;
+                    const stu = this.curKmsStudent();
+                    if (!stu) return alert('Pilih siswa terlebih dahulu.');
+                    const nis = String(stu.nis).trim();
+                    const tinggi = String(this.kmsForm.tinggi || '').trim();
+                    const berat = String(this.kmsForm.berat || '').trim();
+                    const lingkar = String(this.kmsForm.lingkar || '').trim();
+                    if (!tinggi && !berat && !lingkar) {
+                        return alert('Silakan isi minimal Tinggi Badan, Berat Badan, atau Lingkar Kepala.');
+                    }
+                    const entry = {
+                        id: Date.now(),
+                        tanggal: this.kmsForm.tanggal || new Date().toISOString().split('T')[0],
+                        tinggi,
+                        berat,
+                        lingkar,
+                        status_gizi: this.kmsForm.status_gizi || 'Ideal / Gizi Baik',
+                        catatan: String(this.kmsForm.catatan || '').trim() || 'Sehat & berkembang baik',
+                        pemeriksa: (this.user && this.user.nama) ? this.user.nama : (stu.wali_kelas || 'Guru Wali Kelas')
+                    };
+                    const current = Array.isArray(this.kmsStore[nis]) ? [...this.kmsStore[nis]] : [];
+                    current.unshift(entry);
+                    current.sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')) || (Number(b.id) - Number(a.id)));
+                    this.kmsStore = { ...this.kmsStore, [nis]: current };
+                    try {
+                        localStorage.setItem('alimam_kms_v1', JSON.stringify(this.kmsStore));
+                    } catch(e) {}
+
+                    // Sinkron otomatis ke data Pertumbuhan Fisik di Cetak Rapor (Semester 1 & 2)
+                    ['1', '2'].forEach(sem => {
+                        try {
+                            const metaKey = `alimam_diknas_meta_${nis}_${sem}`;
+                            const meta = JSON.parse(localStorage.getItem(metaKey) || '{}');
+                            if (tinggi) meta.tinggi = tinggi;
+                            if (berat) meta.berat = berat;
+                            if (lingkar) meta.lingkar = lingkar;
+                            localStorage.setItem(metaKey, JSON.stringify(meta));
+                        } catch(e) {}
+                    });
+
+                    if (window.AlImamSync) window.AlImamSync.broadcast('kms', { nis });
+                    this.kmsForm.catatan = '';
+                    showToast(`✓ Data KMS ${stu.nama_panggilan || stu.nama_lengkap} berhasil disimpan & tersinkron ke Rapor & Cloud!`);
+                },
+
+                deleteKmsEntry(id) {
+                    if (this.user && this.user.role === 'WALI') return;
+                    const stu = this.curKmsStudent();
+                    if (!stu || !confirm('Hapus catatan pengukuran fisik ini?')) return;
+                    const nis = String(stu.nis).trim();
+                    const current = Array.isArray(this.kmsStore[nis]) ? this.kmsStore[nis].filter(r => r.id !== id) : [];
+                    this.kmsStore = { ...this.kmsStore, [nis]: current };
+                    try {
+                        localStorage.setItem('alimam_kms_v1', JSON.stringify(this.kmsStore));
+                    } catch(e) {}
+                    if (window.AlImamSync) window.AlImamSync.broadcast('kms', { nis });
+                    showToast('✓ Catatan KMS dihapus.');
+                },
+
                 curPsikoStudent() {
                     const pool = this.visibleSiswas;
                     if (this.user && this.user.role === 'WALI' && this.user.nis) {
@@ -6620,6 +6765,7 @@
                 'alimam_narasi_',
                 'alimam_diknas_meta_',
                 'alimam_diniyyah_',
+                'alimam_kms_',
                 'alimam_pgtk_jurnals'
             ];
             let isApplyingCloud = false;
