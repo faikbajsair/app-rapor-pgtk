@@ -7872,6 +7872,12 @@
                 if (!merged.includes(url)) merged.push(url);
             });
             row.foto_url = merged.length === 0 ? '' : (merged.length === 1 ? merged[0] : JSON.stringify(merged));
+            row.photos_customized = true;
+            if (!window.__ALIMAM_NARASI_CACHE) window.__ALIMAM_NARASI_CACHE = {};
+            window.__ALIMAM_NARASI_CACHE[storageKey] = JSON.parse(JSON.stringify(currentNarasi));
+            if (window.AlImamMediaDB) {
+                window.AlImamMediaDB.set(storageKey, JSON.parse(JSON.stringify(currentNarasi))).catch(() => {});
+            }
             try {
                 localStorage.setItem(storageKey, JSON.stringify(currentNarasi));
             } catch(e) {}
@@ -7879,7 +7885,7 @@
             return merged.length;
         };
 
-        window.compressImageFile = function(file, maxDim = 900, quality = 0.78) {
+        window.compressImageFile = function(file, maxDim = 680, quality = 0.65) {
             return new Promise((resolve) => {
                 if (!file) return resolve('');
                 const reader = new FileReader();
@@ -8157,23 +8163,48 @@
                     : `alimam_narasi_${nis}_${sem}`;
                 let currentNarasi = [];
                 try {
-                    const stored = localStorage.getItem(storageKey);
-                    if (stored) currentNarasi = JSON.parse(stored);
+                    const cached = window.__ALIMAM_NARASI_CACHE && window.__ALIMAM_NARASI_CACHE[storageKey];
+                    if (Array.isArray(cached) && cached.length > 0) {
+                        currentNarasi = JSON.parse(JSON.stringify(cached));
+                    } else {
+                        const stored = localStorage.getItem(storageKey);
+                        if (stored) currentNarasi = JSON.parse(stored);
+                    }
                 } catch(e) {}
                 
                 const idx = currentNarasi.findIndex(n => n.elemen === elemen);
                 if (idx >= 0) {
                     currentNarasi[idx].teks_narasi = data.teks_narasi;
                     if (data.foto_url !== undefined) currentNarasi[idx].foto_url = data.foto_url;
+                    if (data.photos_customized !== undefined) currentNarasi[idx].photos_customized = !!data.photos_customized;
                 } else {
                     currentNarasi.push({
                         elemen: elemen,
                         teks_narasi: data.teks_narasi,
-                        foto_url: data.foto_url || ''
+                        foto_url: data.foto_url || '',
+                        photos_customized: !!data.photos_customized
                     });
                 }
-                localStorage.setItem(storageKey, JSON.stringify(currentNarasi));
-                return { status: true, message: 'Narasi berhasil disimpan' };
+                if (!window.__ALIMAM_NARASI_CACHE) window.__ALIMAM_NARASI_CACHE = {};
+                window.__ALIMAM_NARASI_CACHE[storageKey] = JSON.parse(JSON.stringify(currentNarasi));
+                // Simpan permanen di IndexedDB (kapasitas GB, tidak pernah gagal kuota 5MB!)
+                if (window.AlImamMediaDB) {
+                    window.AlImamMediaDB.set(storageKey, JSON.parse(JSON.stringify(currentNarasi))).catch(() => {});
+                }
+                // Coba simpan mirror di localStorage (aman jika kuota 5MB penuh)
+                try {
+                    localStorage.setItem(storageKey, JSON.stringify(currentNarasi));
+                } catch(e) {
+                    // Fallback: simpan versi teks tanpa base64 besar ke localStorage agar narasi tetap ringan, foto tetap aman di IndexedDB
+                    try {
+                        const lite = currentNarasi.map(n => ({
+                            ...n,
+                            foto_url: (typeof n.foto_url === 'string' && n.foto_url.length > 60000) ? '' : n.foto_url
+                        }));
+                        localStorage.setItem(storageKey, JSON.stringify(lite));
+                    } catch(e2) {}
+                }
+                return { status: true, message: 'Narasi & foto berhasil disimpan permanen' };
             }
 
             if (action === 'uploadFile') {
@@ -8828,8 +8859,34 @@
                             return;
                         }
 
-                        google.script.run.withSuccessHandler(rep => {
+                        google.script.run.withSuccessHandler(async rep => {
                             this.dataRapor = rep.data || { narasi: [], diknasNarasi: [], checklist: [] };
+
+                            // Ambil foto & narasi resolusi penuh dari IndexedDB (anti-QuotaExceededError!)
+                            const narasiKey = `alimam_narasi_${String(this.searchNis || '').trim()}_${String(this.semester || '1').trim()}`;
+                            const diknasKey = `alimam_narasi_diknas_${String(this.searchNis || '').trim()}_${String(this.semester || '1').trim()}`;
+                            if (window.AlImamMediaDB) {
+                                try {
+                                    const idbNarasi = await window.AlImamMediaDB.get(narasiKey);
+                                    if (Array.isArray(idbNarasi) && idbNarasi.length > 0) {
+                                        if (!window.__ALIMAM_NARASI_CACHE) window.__ALIMAM_NARASI_CACHE = {};
+                                        window.__ALIMAM_NARASI_CACHE[narasiKey] = idbNarasi;
+                                        const baseList = Array.isArray(this.dataRapor.narasi) ? [...this.dataRapor.narasi] : [];
+                                        idbNarasi.forEach(item => {
+                                            const idx = baseList.findIndex(b => b.elemen === item.elemen);
+                                            if (idx >= 0) baseList[idx] = { ...baseList[idx], ...item };
+                                            else baseList.push(item);
+                                        });
+                                        this.dataRapor.narasi = baseList;
+                                    }
+                                    const idbDiknas = await window.AlImamMediaDB.get(diknasKey);
+                                    if (Array.isArray(idbDiknas) && idbDiknas.length > 0) {
+                                        if (!window.__ALIMAM_NARASI_CACHE) window.__ALIMAM_NARASI_CACHE = {};
+                                        window.__ALIMAM_NARASI_CACHE[diknasKey] = idbDiknas;
+                                        this.dataRapor.diknasNarasi = idbDiknas;
+                                    }
+                                } catch(e) {}
+                            }
 
                             this.localNarratives = {};
                             this.localPhotos = {};
@@ -8847,16 +8904,23 @@
                                 } else {
                                     this.localNarratives[cat] = savedText;
                                 }
-                                const parsedPhotos = this.parseFotoField(existing ? existing.foto_url : '');
-                                const syncedPortfolio = (typeof window.getSyncedPortofolioPhotos === 'function')
-                                    ? window.getSyncedPortofolioPhotos(this.searchNis, this.semester, cat, this.siswa ? this.siswa.nama_lengkap : '')
-                                    : [];
-                                const mergedPhotos = [...parsedPhotos];
-                                syncedPortfolio.forEach(u => {
-                                    if (u && !mergedPhotos.includes(u)) mergedPhotos.push(u);
+                                // Deduplikasi foto dan JANGAN re-inject foto portofolio jika guru sudah pernah mengedit/menghapus foto di elemen ini!
+                                const rawParsed = this.parseFotoField(existing ? existing.foto_url : '');
+                                const deduped = [];
+                                rawParsed.forEach(u => {
+                                    if (u && !deduped.includes(u)) deduped.push(u);
                                 });
-                                this.localPhotoList[cat] = mergedPhotos;
-                                this.localPhotos[cat] = mergedPhotos[0] || '';
+                                let finalPhotos = deduped;
+                                if (finalPhotos.length === 0 && !(existing && existing.photos_customized)) {
+                                    const syncedPortfolio = (typeof window.getSyncedPortofolioPhotos === 'function')
+                                        ? window.getSyncedPortofolioPhotos(this.searchNis, this.semester, cat, this.siswa ? this.siswa.nama_lengkap : '')
+                                        : [];
+                                    syncedPortfolio.forEach(u => {
+                                        if (u && !finalPhotos.includes(u)) finalPhotos.push(u);
+                                    });
+                                }
+                                this.localPhotoList[cat] = finalPhotos;
+                                this.localPhotos[cat] = finalPhotos[0] || '';
                                 this.aiLoading[cat] = false;
                             });
 
@@ -9087,26 +9151,35 @@
                 removePhotoAt(cat, idx) {
                     const arr = [...this.getPhotosFor(cat)];
                     arr.splice(idx, 1);
-                    this.localPhotoList[cat] = arr;
-                    this.localPhotos[cat] = arr[0] || '';
-                    this.saveNarasi(cat);
+                    this.localPhotoList = { ...this.localPhotoList, [cat]: arr };
+                    this.localPhotos = { ...this.localPhotos, [cat]: arr[0] || '' };
+                    this.saveNarasi(cat, true);
+                    showToast('✓ Foto berhasil dihapus secara permanen.');
                 },
 
                 clearAllPhotos(cat) {
-                    this.localPhotoList[cat] = [];
-                    this.localPhotos[cat] = '';
-                    this.saveNarasi(cat);
-                    showToast('✓ Semua foto kegiatan (' + cat + ') dihapus.');
+                    this.localPhotoList = { ...this.localPhotoList, [cat]: [] };
+                    this.localPhotos = { ...this.localPhotos, [cat]: '' };
+                    this.saveNarasi(cat, true);
+                    showToast('✓ Semua foto kegiatan (' + cat + ') dihapus permanen.');
                 },
 
-                pullFromPortofolioGallery(cat) {
+                async pullFromPortofolioGallery(cat) {
                     const targetNis = String(this.searchNis || '').trim();
                     if (!targetNis) return alert('Pilih siswa terlebih dahulu.');
-                    let allPortfolio = [];
-                    try {
-                        const savedP = localStorage.getItem('alimam_pgtk_portofolio_v1');
-                        if (savedP) allPortfolio = JSON.parse(savedP);
-                    } catch(e) {}
+                    let allPortfolio = Array.isArray(window.__ALIMAM_PORTOFOLIO_CACHE) ? window.__ALIMAM_PORTOFOLIO_CACHE : [];
+                    if (allPortfolio.length === 0 && window.AlImamMediaDB) {
+                        try {
+                            const idb = await window.AlImamMediaDB.get('alimam_pgtk_portofolio_v1');
+                            if (Array.isArray(idb) && idb.length > 0) allPortfolio = idb;
+                        } catch(e) {}
+                    }
+                    if (allPortfolio.length === 0) {
+                        try {
+                            const savedP = localStorage.getItem('alimam_pgtk_portofolio_v1');
+                            if (savedP) allPortfolio = JSON.parse(savedP);
+                        } catch(e) {}
+                    }
                     if (!Array.isArray(allPortfolio) || allPortfolio.length === 0) {
                         try {
                             const root = (typeof Alpine !== 'undefined' && document.body) ? Alpine.$data(document.body) : null;
@@ -9132,9 +9205,9 @@
                     newUrls.forEach(u => {
                         if (!merged.includes(u)) { merged.push(u); added++; }
                     });
-                    this.localPhotoList[cat] = merged;
-                    this.localPhotos[cat] = merged[0] || '';
-                    this.saveNarasi(cat);
+                    this.localPhotoList = { ...this.localPhotoList, [cat]: merged };
+                    this.localPhotos = { ...this.localPhotos, [cat]: merged[0] || '' };
+                    this.saveNarasi(cat, true);
                     showToast(added > 0
                         ? `✓ ${added} foto dari Galeri Karya berhasil disinkronkan ke Rapor (${cat})!`
                         : `Semua foto Galeri (${stuWorks.length}) sudah ada di elemen ${cat}.`);
@@ -9146,7 +9219,7 @@
 
                     const uploadOne = (file) => new Promise(async (resolve) => {
                         const base64 = (typeof window.compressImageFile === 'function')
-                            ? await window.compressImageFile(file, 900, 0.78)
+                            ? await window.compressImageFile(file, 680, 0.65)
                             : await new Promise(r => { const fr = new FileReader(); fr.onload = ev => r(ev.target.result || ''); fr.readAsDataURL(file); });
                         if (!base64) return resolve('');
                         google.script.run.withSuccessHandler(res => {
@@ -9167,15 +9240,16 @@
                         return;
                     }
                     const current = this.getPhotosFor(cat);
-                    const next = [...current, ...urls];
-                    this.localPhotoList[cat] = next;
-                    this.localPhotos[cat] = next[0] || '';
-                    this.saveNarasi(cat);
+                    const next = [...current];
+                    urls.forEach(u => { if (!next.includes(u)) next.push(u); });
+                    this.localPhotoList = { ...this.localPhotoList, [cat]: next };
+                    this.localPhotos = { ...this.localPhotos, [cat]: next[0] || '' };
+                    this.saveNarasi(cat, true);
                     e.target.value = '';
-                    showToast(`✓ ${urls.length} foto kegiatan (${cat}) ditambahkan!`);
+                    showToast(`✓ ${urls.length} foto kegiatan (${cat}) tersimpan permanen!`);
                 },
 
-                saveNarasi(cat) {
+                saveNarasi(cat, photosCustomized = undefined) {
                     const fotoVal = this.serializeFotoField(this.getPhotosFor(cat));
                     google.script.run.withSuccessHandler(res => {
                     }).apiCall('saveTK', JSON.stringify({
@@ -9183,7 +9257,8 @@
                         semester: this.semester,
                         elemen: this.getCategoryFullLabel(cat),
                         teks_narasi: this.localNarratives[cat],
-                        foto_url: fotoVal
+                        foto_url: fotoVal,
+                        photos_customized: photosCustomized !== undefined ? photosCustomized : true
                     }));
                 },
 
