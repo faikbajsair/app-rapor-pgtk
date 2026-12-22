@@ -3074,25 +3074,25 @@
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
             <!-- Pilihan Siswa Khusus Guru -->
-            <div x-show="!isParent" class="md:col-span-6">
+            <div x-show="!isParent" class="md:col-span-7">
                 <label class="block text-xs font-bold text-gray-600 mb-1">Pilih Siswa</label>
-                <select x-model="searchNis" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50 text-xs font-medium">
+                <select x-model="searchNis" class="w-full h-10 px-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50 text-xs font-medium">
                     <option value="" x-text="'-- Pilih Siswa (' + (listSiswaFiltered ? listSiswaFiltered.length : 0) + ' siswa) --'">-- Pilih Siswa --</option>
                     <template x-for="s in listSiswaFiltered" :key="s.nis">
                         <option :value="s.nis" x-text="s.nama_lengkap + ' — [' + (s.kelas_id || 'TK') + (s.Nama_Kelas ? ' ' + s.Nama_Kelas : '') + ((s.Nama_Wali_Kelas || s.wali_kelas) ? ' • ' + (s.Nama_Wali_Kelas || s.wali_kelas) : '') + ']'"></option>
                     </template>
                 </select>
             </div>
-            <div x-show="!isParent" class="md:col-span-3">
+            <div x-show="!isParent" class="md:col-span-5">
                 <label class="block text-xs font-bold text-gray-600 mb-1">Cari Nama / NIS Siswa</label>
                 <input type="text" x-model="searchQuery" @input="onSearchSiswaInput()" placeholder="🔍 Ketik nama atau NIS..."
-                    class="w-full px-3 py-2 border border-indigo-200 rounded-xl focus:ring-2 focus:ring-indigo-500 bg-white text-xs font-medium outline-none">
+                    class="w-full h-10 px-3 border border-indigo-200 rounded-xl focus:ring-2 focus:ring-indigo-500 bg-white text-xs font-medium outline-none">
             </div>
 
             <!-- Khusus Wali Murid: Terkunci Otomatis untuk Ananda -->
-            <div x-show="isParent" class="md:col-span-9 p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-white border border-emerald-200 flex items-center justify-between">
+            <div x-show="isParent" class="md:col-span-12 p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-white border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-xl shadow-xs">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-xl shadow-xs shrink-0">
                         👧
                     </div>
                     <div>
@@ -3102,31 +3102,36 @@
                         </div>
                     </div>
                 </div>
-                <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] shadow-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] shadow-xs whitespace-nowrap">
                     ✓ Rapor Resmi Ananda
                 </span>
             </div>
-            <div class="md:col-span-3 flex items-end gap-2">
-                <button @click="generatePreview" :disabled="loading"
-                    class="flex-1 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5">
-                    <span x-show="!loading">Preview Rapor</span>
-                    <span x-show="loading" class="animate-spin h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full"></span>
-                </button>
+        </div>
+
+        <!-- Baris Tombol Aksi Rapor (Seragam, Rapi, Satu Baris & Responsif) -->
+        <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <button @click="generatePreview" :disabled="loading"
+                class="h-10 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold text-xs shadow-sm shadow-emerald-500/20 inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer disabled:opacity-60">
+                <span x-show="!loading">👁️ Preview Rapor</span>
+                <span x-show="loading" class="animate-spin h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full"></span>
+            </button>
+
+            <div class="flex flex-wrap items-center gap-2">
                 <button type="button" @click="generateAllChecklistNarratives()" x-show="reportReady && !isParent && reportVersion === 'wali'"
-                    class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer" title="Susun otomatis seluruh deskripsi rapor berdasarkan hasil penilaian checklist siswa ini">
-                    ✨ Auto-Narasi
+                    class="h-10 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition-all cursor-pointer" title="Susun otomatis seluruh deskripsi rapor berdasarkan hasil penilaian checklist siswa ini">
+                    <span>✨</span><span>Auto-Narasi</span>
                 </button>
                 <button type="button" @click="openSigModal(isParent ? 'wali' : 'guru')" x-show="reportReady"
-                    class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
-                    ✍️ TTD Digital
+                    class="h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition-all cursor-pointer">
+                    <span>✍️</span><span>TTD Digital</span>
                 </button>
                 <button type="button" @click="shareRaporWhatsApp(siswa)" x-show="reportReady && !isParent"
-                    class="bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
-                    📱 Kirim WA
+                    class="h-10 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition-all cursor-pointer">
+                    <span>📱</span><span>Kirim WA</span>
                 </button>
                 <button @click="window.print()" x-show="reportReady"
-                    class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1 shadow-sm">
-                    🖨️ Cetak
+                    class="h-10 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition-all cursor-pointer">
+                    <span>🖨️</span><span>Cetak</span>
                 </button>
             </div>
         </div>
