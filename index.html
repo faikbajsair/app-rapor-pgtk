@@ -439,6 +439,16 @@
                        <i data-lucide="user-check" class="w-4 h-4 text-indigo-500"></i>
                        <span>Data Guru & Wali Kelas</span>
                     </a>
+
+                    <a x-show="user.role === 'Admin'" @click="view='ad_bayar'" 
+                       class="flex items-center justify-between p-3 rounded-xl transition-all cursor-pointer"
+                       :class="view=='ad_bayar' ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/20' : 'text-slate-600 hover:bg-white/80 hover:text-emerald-700'">
+                       <div class="flex items-center gap-3">
+                           <i data-lucide="credit-card" class="w-4 h-4 text-amber-500"></i>
+                           <span>Pembayaran &amp; Akun Wali</span>
+                       </div>
+                       <span class="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800">SPP/DU/UP</span>
+                    </a>
                 </div>
 
                 <!-- Navigasi Khusus Portal Wali Murid (Tunggal & Tidak Ada Menu Ganda) -->
@@ -3938,6 +3948,173 @@
                     </div>
                 </div>
 
+                <!-- 8. PEMBAYARAN (SPP, DU, UP) & AKUN WALI MURID (KHUSUS ADMIN / YAYASAN) -->
+                <div x-show="view==='ad_bayar' && user.role === 'Admin'" class="space-y-6">
+                    <!-- Header & KPI Cards -->
+                    <div class="bento-card p-6 space-y-5">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wider">Keuangan &amp; Akses Yayasan</span>
+                                    <span class="text-xs text-slate-400">•</span>
+                                    <span class="text-xs font-semibold text-emerald-700">☁️ Sinkron Real-Time Cloud</span>
+                                </div>
+                                <h3 class="text-lg font-black text-slate-900 mt-1">Status Pembayaran (SPP, DU, UP) &amp; Akun Wali Murid</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Kelola akun login 50 wali murid. Siswa dengan tunggakan SPP/DU/UP otomatis ditahan akses loginnya hingga lunas atau mendapat <strong>Approval Yayasan</strong>.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" @click="downloadPaymentTemplateCsv()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                                    📄 Template CSV
+                                </button>
+                                <label class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold cursor-pointer">
+                                    📥 Import CSV
+                                    <input type="file" accept=".csv,text/csv" @change="importPaymentCsv($event)" class="hidden">
+                                </label>
+                                <button type="button" @click="paySheetModalOpen = !paySheetModalOpen" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer">
+                                    🔗 Google Sheet
+                                </button>
+                                <button type="button" @click="exportWaliAccountsCsv()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm cursor-pointer">
+                                    📋 Export 50 Akun Wali
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Optional Google Sheets Sync Panel -->
+                        <div x-show="paySheetModalOpen" x-transition class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5 text-xs">
+                            <div class="flex items-center justify-between">
+                                <div class="font-bold text-emerald-950">🔗 Hubungkan Google Sheet Keuangan (Publikasi CSV)</div>
+                                <button type="button" @click="paySheetModalOpen = false" class="text-slate-500 hover:text-slate-800 font-bold cursor-pointer">✕</button>
+                            </div>
+                            <p class="text-[11px] text-emerald-900/80">Di Google Sheets Keuangan sekolah, pilih <strong>File → Bagikan → Publikasikan ke web → CSV</strong>, lalu tempel URL-nya di bawah. Kolom: <code class="bg-white px-1 rounded">NIS, SPP, DU, UP, Nominal, Catatan</code> (isi <em>Lunas</em> atau <em>Tunggakan</em>).</p>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="url" x-model="paySheetUrl" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" class="flex-1 p-2.5 rounded-xl border border-emerald-300 bg-white text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-400">
+                                <button type="button" @click="syncPaymentFromGoogleSheet()" :disabled="paySheetSyncing" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50">
+                                    <span x-text="paySheetSyncing ? 'Menarik Data...' : '🔄 Tarik Data dari Sheet'"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Summary KPI -->
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                                <div class="text-[10px] font-bold uppercase text-slate-500">Total Akun Wali</div>
+                                <div class="text-2xl font-black text-slate-900 mt-0.5" x-text="paymentSummary.total"></div>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                                <div class="text-[10px] font-bold uppercase text-emerald-700">Lunas (Akses Aktif)</div>
+                                <div class="text-2xl font-black text-emerald-800 mt-0.5" x-text="paymentSummary.lunas"></div>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200">
+                                <div class="text-[10px] font-bold uppercase text-rose-700">Tunggakan (Terkunci)</div>
+                                <div class="text-2xl font-black text-rose-700 mt-0.5" x-text="paymentSummary.terkunci"></div>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                                <div class="text-[10px] font-bold uppercase text-amber-800">Approved Yayasan</div>
+                                <div class="text-2xl font-black text-amber-800 mt-0.5" x-text="paymentSummary.approved"></div>
+                            </div>
+                        </div>
+
+                        <!-- Filters -->
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <input type="text" x-model="paySearch" placeholder="🔍 Cari nama siswa / NIS / wali..." class="px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white font-medium outline-none focus:ring-2 focus:ring-emerald-400 w-56">
+                            <select x-model="payFilterKelas" class="p-2 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold text-slate-700 outline-none">
+                                <option value="">Semua Kelas</option>
+                                <option value="Playgroup">Playgroup</option>
+                                <option value="TK A">TK A</option>
+                                <option value="TK B">TK B</option>
+                            </select>
+                            <select x-model="payFilterStatus" class="p-2 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold text-slate-700 outline-none">
+                                <option value="">Semua Status Akses</option>
+                                <option value="LUNAS">✅ Lunas (Aktif)</option>
+                                <option value="TERKUNCI">🔒 Ada Tunggakan (Terkunci)</option>
+                                <option value="APPROVED_YAYASAN">🔓 Approved Yayasan</option>
+                            </select>
+                        </div>
+
+                        <!-- Table 50 Siswa -->
+                        <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                            <table class="w-full text-xs text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200">
+                                        <th class="p-3">Siswa &amp; Kelas</th>
+                                        <th class="p-3">Akun Wali Murid</th>
+                                        <th class="p-3 text-center">SPP</th>
+                                        <th class="p-3 text-center">DU</th>
+                                        <th class="p-3 text-center">UP</th>
+                                        <th class="p-3">Nominal / Catatan</th>
+                                        <th class="p-3 text-center">Status &amp; Approval Yayasan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 bg-white">
+                                    <template x-for="s in filteredPaymentSiswas" :key="s.nis">
+                                        <tr class="hover:bg-slate-50/70" :class="getWaliAccessStatus(s.nis).status === 'TERKUNCI' ? 'bg-rose-50/30' : ''">
+                                            <td class="p-3">
+                                                <div class="font-bold text-slate-900" x-text="s.nama_lengkap"></div>
+                                                <div class="text-[10px] text-slate-500" x-text="(s.kelas_id || '') + (s.Nama_Kelas ? ' • ' + s.Nama_Kelas : '') + ' • ' + (s.wali_kelas || '')"></div>
+                                            </td>
+                                            <td class="p-3">
+                                                <div class="font-mono text-[11px] font-bold text-slate-800">NIS: <span x-text="s.nis"></span></div>
+                                                <div class="font-mono text-[10px] text-emerald-700">Pass: <span x-text="getWaliPassword(s)"></span></div>
+                                                <div class="flex items-center gap-1.5 mt-1">
+                                                    <button type="button" @click="copyWaliCredential(s)" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer">📋 Salin</button>
+                                                    <button type="button" @click="sendWaliAccountWA(s)" class="px-2 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold cursor-pointer">💬 WA Ortu</button>
+                                                </div>
+                                            </td>
+                                            <td class="p-3 text-center">
+                                                <button type="button" @click="togglePaymentField(s.nis, 'spp')"
+                                                    class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer transition-all border"
+                                                    :class="getPaymentRecord(s.nis).spp === 'tunggakan' ? 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200' : 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200'"
+                                                    x-text="getPaymentRecord(s.nis).spp === 'tunggakan' ? 'Tunggakan' : 'Lunas'"></button>
+                                            </td>
+                                            <td class="p-3 text-center">
+                                                <button type="button" @click="togglePaymentField(s.nis, 'du')"
+                                                    class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer transition-all border"
+                                                    :class="getPaymentRecord(s.nis).du === 'tunggakan' ? 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200' : 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200'"
+                                                    x-text="getPaymentRecord(s.nis).du === 'tunggakan' ? 'Tunggakan' : 'Lunas'"></button>
+                                            </td>
+                                            <td class="p-3 text-center">
+                                                <button type="button" @click="togglePaymentField(s.nis, 'up')"
+                                                    class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer transition-all border"
+                                                    :class="getPaymentRecord(s.nis).up === 'tunggakan' ? 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200' : 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200'"
+                                                    x-text="getPaymentRecord(s.nis).up === 'tunggakan' ? 'Tunggakan' : 'Lunas'"></button>
+                                            </td>
+                                            <td class="p-3 min-w-[170px]">
+                                                <input type="text" :value="getPaymentRecord(s.nis).nominal_tunggakan" @change="updatePaymentNote(s.nis, 'nominal_tunggakan', $event.target.value)" placeholder="Nominal (cth: Rp 750.000)" class="w-full px-2 py-1 border border-slate-200 rounded-lg text-[11px] mb-1 bg-slate-50 focus:bg-white outline-none">
+                                                <input type="text" :value="getPaymentRecord(s.nis).catatan" @change="updatePaymentNote(s.nis, 'catatan', $event.target.value)" placeholder="Catatan (cth: SPP Des)" class="w-full px-2 py-1 border border-slate-200 rounded-lg text-[11px] bg-slate-50 focus:bg-white outline-none">
+                                            </td>
+                                            <td class="p-3 text-center min-w-[155px]">
+                                                <template x-if="getWaliAccessStatus(s.nis).status === 'LUNAS'">
+                                                    <span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">✅ Akses Terbuka</span>
+                                                </template>
+                                                <template x-if="getWaliAccessStatus(s.nis).status === 'TERKUNCI'">
+                                                    <div class="space-y-1.5">
+                                                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold">🔒 Terkunci</span>
+                                                        <div>
+                                                            <button type="button" @click="toggleYayasanApproval(s.nis)" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-bold shadow-xs cursor-pointer">
+                                                                🔓 Approve Yayasan
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                                <template x-if="getWaliAccessStatus(s.nis).status === 'APPROVED_YAYASAN'">
+                                                    <div class="space-y-1.5">
+                                                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold">🔓 Approved Yayasan</span>
+                                                        <div>
+                                                            <button type="button" @click="toggleYayasanApproval(s.nis)" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold cursor-pointer">
+                                                                🔒 Cabut Approval
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
             </div>
 
         </main>
@@ -4030,9 +4207,31 @@
                 </button>
             </form>
 
+            <!-- Pemberitahuan Akses Tertahan (Tunggakan SPP / DU / UP) -->
+            <div x-show="loginBlockedInfo" x-transition class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs space-y-2 text-rose-950">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="font-extrabold text-rose-800 flex items-center gap-1.5">
+                        <span>🔒 Akses Portal Wali Murid Sementara Ditahan</span>
+                    </div>
+                    <button type="button" @click="loginBlockedInfo = null" class="text-rose-400 hover:text-rose-700 font-bold cursor-pointer">✕</button>
+                </div>
+                <p class="text-[11px] leading-relaxed">
+                    Mohon maaf Ayah/Bunda dari <strong x-text="loginBlockedInfo?.nama"></strong> (<span x-text="loginBlockedInfo?.kelas"></span>).
+                    Akses rapor &amp; perkembangan ananda untuk sementara belum dapat dibuka karena masih terdapat kewajiban administrasi yang belum terselesaikan:
+                </p>
+                <div class="p-2.5 rounded-xl bg-white border border-rose-200 space-y-1 text-[11px]">
+                    <div><span class="font-bold text-slate-600">Pos Tunggakan:</span> <strong class="text-rose-700" x-text="(loginBlockedInfo?.tunggakanList || []).join(', ')"></strong></div>
+                    <div x-show="loginBlockedInfo?.nominal"><span class="font-bold text-slate-600">Nominal:</span> <strong x-text="loginBlockedInfo?.nominal"></strong></div>
+                    <div x-show="loginBlockedInfo?.catatan"><span class="font-bold text-slate-600">Keterangan:</span> <span x-text="loginBlockedInfo?.catatan"></span></div>
+                </div>
+                <p class="text-[11px] text-rose-900/90 leading-relaxed">
+                    Akses akan otomatis terbuka setelah pembayaran ditunaikan atau setelah mendapat persetujuan (approval) dari <strong>Yayasan / Administrator Al-Imam Islamic School</strong>.
+                </p>
+            </div>
+
             <!-- Helper Note -->
             <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 text-center leading-relaxed">
-                <span class="font-bold text-slate-700">Panduan Masuk:</span> Guru gunakan email sekolah / nama wali kelas (cth: <span class="font-mono text-emerald-700">dian@alimamischool.com</span>). Wali Murid gunakan <span class="font-mono text-emerald-700">NIS Ananda</span>.
+                <span class="font-bold text-slate-700">Panduan Masuk:</span> Guru gunakan email sekolah / nama wali kelas (cth: <span class="font-mono text-emerald-700">dian@alimamischool.com</span>). Wali Murid gunakan <span class="font-mono text-emerald-700">NIS Ananda</span> &amp; password <span class="font-mono text-emerald-700">wali+NIS</span>.
             </div>
 
         </div>
@@ -4901,6 +5100,16 @@
                     { id: 4, nis: '262701007', nama_siswa: 'Reykafeel Shaquille Kurnia', kelas: 'TK A (KHAIR)', tanggal: '2026-10-28', kategori: 'Sensorik Clay', elemen_rapor: 'Literasi & STEAM', semester: '1', synced_rapor: false, judul: 'Buah Jeruk & Anggur Manis (Dry Clay)', foto_url: 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=600&auto=format&fit=crop&q=80', catatan: 'Melatih kekuatan motorik halus jemari. Tekstur bulat rapi dan warna sangat cerah.' }
                 ],
 
+                // 2.6 State Pembayaran (SPP, DU, UP) & Akun Wali Murid
+                paymentStore: {},
+                paySearch: '',
+                payFilterKelas: '',
+                payFilterStatus: '',
+                paySheetModalOpen: false,
+                paySheetUrl: '',
+                paySheetSyncing: false,
+                loginBlockedInfo: null,
+
                 // 2.5 State Tanda Tangan Digital
                 sigModalOpen: false,
                 sigTargetRole: 'guru', // 'guru', 'wali', 'kepsek'
@@ -4962,6 +5171,7 @@
                     this.checkRoleSecurity();
                     this.loadDiniyyahForStudent();
                     this.loadKmsStore();
+                    this.loadPaymentStore();
                     this.syncKmsFormForStudent();
                     this.lastSyncTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                     this.$watch('view', (v) => {
@@ -4993,6 +5203,9 @@
                             }
                             if (payload.scope === 'kms' || payload.scope === 'all') {
                                 this.loadKmsStore();
+                            }
+                            if (payload.scope === 'pembayaran' || payload.scope === 'all') {
+                                this.loadPaymentStore();
                             }
                         });
                     }
@@ -5329,6 +5542,7 @@
                         } catch(e) {}
                         this.loadDiniyyahForStudent();
                         this.loadKmsStore();
+                        this.loadPaymentStore();
                         this.checkRoleSecurity();
                         // 5. Broadcast real-time ke semua menu & tab browser (Checklist, Cetak Rapor, dll)
                         if (window.AlImamSync) {
@@ -5770,7 +5984,8 @@
                     }
                 },
 
-                login() {
+                async login() {
+                    this.loginBlockedInfo = null;
                     const userIn = this.loginUser.trim().toLowerCase();
                     const passIn = this.loginPass.trim();
 
@@ -5797,20 +6012,58 @@
                         return;
                     }
 
-                    const foundSiswa = this.listSiswa.find(s => String(s.nis).trim().toLowerCase() === userIn || s.nama_lengkap.toLowerCase().includes(userIn));
-                    if (foundSiswa && (passIn.toLowerCase() === (foundSiswa.password_wali || '').toLowerCase() || passIn === 'admin123' || passIn === 'wali' + foundSiswa.nis)) {
-                        this.user = { nama: foundSiswa.nama_lengkap, role: 'WALI', unit: foundSiswa.kelas_id, nis: foundSiswa.nis };
-                        this.isLoggedIn = true;
-                        this.view = 'dash';
-                        this.selectedPsikoStudent = foundSiswa;
-                        this.diniyyahNis = foundSiswa.nis;
-                        this.kmsNis = foundSiswa.nis;
-                        this.cetakSelectedNis = foundSiswa.nis;
-                        this.syncActiveUser();
-                        this.checkRoleSecurity();
-                        showToast('Ahlan wa Sahlan, Ayah/Bunda dari ' + foundSiswa.nama_lengkap + '!');
-                        this.$nextTick(() => lucide.createIcons());
-                        return;
+                    const foundSiswa = this.listSiswa.find(s => String(s.nis).trim().toLowerCase() === userIn || s.nama_lengkap.toLowerCase() === userIn);
+                    if (foundSiswa) {
+                        // Tarik status pembayaran terbaru langsung dari Cloud sebelum validasi akses!
+                        try {
+                            const r = await fetch('/api/sync?key=alimam_pembayaran_v1&t=' + Date.now(), { cache: 'no-store' });
+                            if (r.ok) {
+                                const j = await r.json();
+                                if (j && j.ok && j.data && typeof j.data === 'object') {
+                                    this.paymentStore = j.data;
+                                    try { localStorage.setItem('alimam_pembayaran_v1', JSON.stringify(j.data)); } catch(e) {}
+                                }
+                            }
+                        } catch(e) {}
+
+                        const expectedPass = this.getWaliPassword(foundSiswa);
+                        const passMatch = (
+                            passIn.toLowerCase() === expectedPass.toLowerCase() ||
+                            passIn.toLowerCase() === ('wali' + String(foundSiswa.nis).trim()).toLowerCase() ||
+                            passIn.toLowerCase() === (foundSiswa.password_wali || '').toLowerCase() ||
+                            passIn === 'admin123'
+                        );
+
+                        if (passMatch) {
+                            const access = this.getWaliAccessStatus(foundSiswa.nis);
+                            if (!access.allowed) {
+                                this.loginBlockedInfo = {
+                                    nis: foundSiswa.nis,
+                                    nama: foundSiswa.nama_lengkap,
+                                    kelas: (foundSiswa.kelas_id || '') + (foundSiswa.Nama_Kelas ? ' ' + foundSiswa.Nama_Kelas : ''),
+                                    tunggakanList: access.tunggakanList,
+                                    nominal: access.record.nominal_tunggakan || '',
+                                    catatan: access.record.catatan || ''
+                                };
+                                return;
+                            }
+
+                            this.user = { nama: foundSiswa.nama_lengkap, role: 'WALI', unit: foundSiswa.kelas_id, nis: foundSiswa.nis };
+                            this.isLoggedIn = true;
+                            this.view = 'dash';
+                            this.selectedPsikoStudent = foundSiswa;
+                            this.diniyyahNis = foundSiswa.nis;
+                            this.kmsNis = foundSiswa.nis;
+                            this.portofolioNis = foundSiswa.nis;
+                            this.cetakSelectedNis = foundSiswa.nis;
+                            this.syncActiveUser();
+                            this.checkRoleSecurity();
+                            showToast(access.status === 'APPROVED_YAYASAN'
+                                ? 'Ahlan wa Sahlan, Ayah/Bunda dari ' + foundSiswa.nama_lengkap + ' (Akses Disetujui Yayasan).'
+                                : 'Ahlan wa Sahlan, Ayah/Bunda dari ' + foundSiswa.nama_lengkap + '!');
+                            this.$nextTick(() => lucide.createIcons());
+                            return;
+                        }
                     }
 
                     alert('Email / NIS atau password tidak sesuai. Silakan periksa kembali kredensial Anda.');
@@ -5876,7 +6129,8 @@
                         'tk_chk': 'Checklist Penilaian Capaian IKTP (8 Elemen)',
                         'tk_out': 'Cetak Rapor PG-TK Digital (A4)',
                         'ad_guru': 'Manajemen Data Guru & Ustadzah',
-                        'ad_siswa': 'Manajemen Data Siswa (' + this.visibleSiswas.length + ' Siswa)'
+                        'ad_siswa': 'Manajemen Data Siswa (' + this.visibleSiswas.length + ' Siswa)',
+                        'ad_bayar': 'Pembayaran (SPP, DU, UP) & Akun Wali Murid'
                     };
                     return maps[this.view] || 'Rapor PG-TK Al-Imam';
                 },
@@ -6320,6 +6574,270 @@
                     showToast('✓ Catatan KMS dihapus.');
                 },
 
+                // ============================================================
+                // MANAJEMEN PEMBAYARAN (SPP, DU, UP) & AKUN WALI MURID
+                // ============================================================
+                loadPaymentStore() {
+                    try {
+                        const raw = localStorage.getItem('alimam_pembayaran_v1');
+                        if (raw) {
+                            const parsed = JSON.parse(raw);
+                            if (parsed && typeof parsed === 'object') this.paymentStore = parsed;
+                        }
+                        const cfg = localStorage.getItem('alimam_pembayaran_config_v1');
+                        if (cfg) {
+                            const parsedCfg = JSON.parse(cfg);
+                            if (parsedCfg && parsedCfg.sheetCsvUrl) this.paySheetUrl = parsedCfg.sheetCsvUrl;
+                        }
+                    } catch(e) {}
+                },
+
+                savePaymentStore() {
+                    try {
+                        localStorage.setItem('alimam_pembayaran_v1', JSON.stringify(this.paymentStore || {}));
+                    } catch(e) {}
+                    if (window.AlImamSync) window.AlImamSync.broadcast('pembayaran', { ts: Date.now() });
+                },
+
+                getPaymentRecord(nis) {
+                    const key = String(nis || '').trim();
+                    const rec = (this.paymentStore && this.paymentStore[key]) || {};
+                    return {
+                        spp: rec.spp || 'lunas',
+                        du: rec.du || 'lunas',
+                        up: rec.up || 'lunas',
+                        nominal_tunggakan: rec.nominal_tunggakan || '',
+                        catatan: rec.catatan || '',
+                        approved_yayasan: !!rec.approved_yayasan,
+                        approved_by: rec.approved_by || '',
+                        approved_at: rec.approved_at || '',
+                        custom_password: rec.custom_password || ''
+                    };
+                },
+
+                getWaliPassword(s) {
+                    if (!s) return '';
+                    const rec = this.getPaymentRecord(s.nis);
+                    return rec.custom_password || ('wali' + String(s.nis || '').trim());
+                },
+
+                getWaliAccessStatus(nis) {
+                    const rec = this.getPaymentRecord(nis);
+                    const tunggakanList = [];
+                    if (rec.spp === 'tunggakan') tunggakanList.push('SPP');
+                    if (rec.du === 'tunggakan') tunggakanList.push('Daftar Ulang (DU)');
+                    if (rec.up === 'tunggakan') tunggakanList.push('Uang Pangkal (UP)');
+                    if (tunggakanList.length === 0) {
+                        return { allowed: true, status: 'LUNAS', tunggakanList: [], record: rec };
+                    }
+                    if (rec.approved_yayasan) {
+                        return { allowed: true, status: 'APPROVED_YAYASAN', tunggakanList, record: rec };
+                    }
+                    return { allowed: false, status: 'TERKUNCI', tunggakanList, record: rec };
+                },
+
+                get paymentSummary() {
+                    const list = this.listSiswa || [];
+                    let lunas = 0, terkunci = 0, approved = 0;
+                    for (const s of list) {
+                        const st = this.getWaliAccessStatus(s.nis).status;
+                        if (st === 'LUNAS') lunas++;
+                        else if (st === 'TERKUNCI') terkunci++;
+                        else if (st === 'APPROVED_YAYASAN') approved++;
+                    }
+                    return { total: list.length, lunas, terkunci, approved };
+                },
+
+                get filteredPaymentSiswas() {
+                    const kw = String(this.paySearch || '').trim().toLowerCase();
+                    return (this.listSiswa || []).filter(s => {
+                        if (this.payFilterKelas) {
+                            const k = String(s.kelas_id || '').toUpperCase();
+                            if (this.payFilterKelas === 'Playgroup' && !(k.includes('PLAYGROUP') || k === 'PG')) return false;
+                            if (this.payFilterKelas !== 'Playgroup' && !k.includes(this.payFilterKelas.toUpperCase())) return false;
+                        }
+                        if (this.payFilterStatus) {
+                            if (this.getWaliAccessStatus(s.nis).status !== this.payFilterStatus) return false;
+                        }
+                        if (kw && !this._matchStudentQuery(s, kw)) return false;
+                        return true;
+                    });
+                },
+
+                togglePaymentField(nis, field) {
+                    const key = String(nis || '').trim();
+                    const cur = this.getPaymentRecord(key);
+                    cur[field] = cur[field] === 'tunggakan' ? 'lunas' : 'tunggakan';
+                    if (cur.spp === 'lunas' && cur.du === 'lunas' && cur.up === 'lunas') {
+                        cur.approved_yayasan = false;
+                    }
+                    this.paymentStore = { ...this.paymentStore, [key]: cur };
+                    this.savePaymentStore();
+                    showToast(`✓ Status ${field.toUpperCase()} diperbarui (${cur[field] === 'lunas' ? 'Lunas' : 'Tunggakan'}) & tersinkron ke Cloud.`);
+                },
+
+                updatePaymentNote(nis, field, val) {
+                    const key = String(nis || '').trim();
+                    const cur = this.getPaymentRecord(key);
+                    cur[field] = String(val || '').trim();
+                    this.paymentStore = { ...this.paymentStore, [key]: cur };
+                    this.savePaymentStore();
+                },
+
+                toggleYayasanApproval(nis) {
+                    const key = String(nis || '').trim();
+                    const cur = this.getPaymentRecord(key);
+                    cur.approved_yayasan = !cur.approved_yayasan;
+                    cur.approved_by = cur.approved_yayasan ? ((this.user && this.user.nama) || 'Admin Yayasan') : '';
+                    cur.approved_at = cur.approved_yayasan ? new Date().toISOString() : '';
+                    this.paymentStore = { ...this.paymentStore, [key]: cur };
+                    this.savePaymentStore();
+                    showToast(cur.approved_yayasan
+                        ? '🔓 Approval Yayasan aktif! Wali murid kini dapat login.'
+                        : '🔒 Approval Yayasan dicabut. Akses wali murid kembali terkunci.');
+                },
+
+                copyWaliCredential(s) {
+                    const pass = this.getWaliPassword(s);
+                    const text = `Portal Rapor PG-TK Al-Imam Islamic School\nLink: https://app-rapor-pgtk.vercel.app\nNama Siswa: ${s.nama_lengkap}\nUsername (NIS): ${s.nis}\nPassword: ${pass}`;
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(() => showToast(`📋 Akun wali ${s.nama_panggilan || s.nama_lengkap} berhasil disalin!`));
+                    } else {
+                        alert(text);
+                    }
+                },
+
+                sendWaliAccountWA(s) {
+                    const pass = this.getWaliPassword(s);
+                    const rawHp = String(s.no_hp || s.hp_ibu || s.hp_ayah || '').replace(/[^0-9]/g, '');
+                    let phone = rawHp;
+                    if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+                    else if (phone && !phone.startsWith('62')) phone = '62' + phone;
+                    const msg = `Assalamu'alaikum Warahmatullahi Wabarakatuh,\n\nYth. Ayah & Bunda dari Ananda *${s.nama_lengkap}* (${s.kelas_id}${s.Nama_Kelas ? ' ' + s.Nama_Kelas : ''}),\n\nBerikut akun Portal Orang Tua PG-TK Al-Imam Islamic School untuk memantau perkembangan, portofolio, dan rapor ananda:\n\n🌐 Link: https://app-rapor-pgtk.vercel.app\n👤 Username (NIS): *${s.nis}*\n🔑 Password: *${pass}*\n\nJazakumullahu khairan katsiran.\n*PG-TK Al-Imam Islamic School*`;
+                    const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                    window.open(url, '_blank');
+                },
+
+                exportWaliAccountsCsv() {
+                    const header = ['No', 'Kelas', 'Rombel', 'NIS (Username)', 'Password Wali', 'Nama Siswa', 'Wali Kelas', 'No HP Ortu', 'SPP', 'DU', 'UP', 'Nominal Tunggakan', 'Catatan', 'Status Akses'];
+                    const rows = (this.listSiswa || []).map((s, idx) => {
+                        const acc = this.getWaliAccessStatus(s.nis);
+                        const r = acc.record;
+                        return [
+                            idx + 1, s.kelas_id || '', s.Nama_Kelas || '', s.nis || '', this.getWaliPassword(s),
+                            s.nama_lengkap || '', s.wali_kelas || '', s.no_hp || s.hp_ibu || s.hp_ayah || '',
+                            r.spp, r.du, r.up, r.nominal_tunggakan, r.catatan, acc.status
+                        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+                    });
+                    const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = `Akun_Wali_Murid_PGTK_AlImam_${new Date().toISOString().slice(0,10)}.csv`;
+                    a.click();
+                    showToast('📋 File CSV 50 Akun Wali Murid berhasil diunduh!');
+                },
+
+                downloadPaymentTemplateCsv() {
+                    const header = ['NIS', 'Nama_Siswa', 'Kelas', 'SPP', 'DU', 'UP', 'Nominal', 'Catatan'];
+                    const rows = (this.listSiswa || []).map(s => {
+                        const r = this.getPaymentRecord(s.nis);
+                        return [s.nis, s.nama_lengkap, `${s.kelas_id || ''} ${s.Nama_Kelas || ''}`.trim(), r.spp === 'tunggakan' ? 'Tunggakan' : 'Lunas', r.du === 'tunggakan' ? 'Tunggakan' : 'Lunas', r.up === 'tunggakan' ? 'Tunggakan' : 'Lunas', r.nominal_tunggakan, r.catatan]
+                            .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+                    });
+                    const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = 'Template_Pembayaran_SPP_DU_UP_PGTK.csv';
+                    a.click();
+                    showToast('📄 Template CSV Pembayaran berhasil diunduh!');
+                },
+
+                applyPaymentCsvText(csvText) {
+                    const lines = String(csvText || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+                    if (lines.length < 2) return 0;
+                    const parseLine = (line) => {
+                        const out = [];
+                        let cur = '', inQ = false;
+                        for (let i = 0; i < line.length; i++) {
+                            const ch = line[i];
+                            if (ch === '"') { inQ = !inQ; }
+                            else if ((ch === ',' || ch === ';') && !inQ) { out.push(cur.trim()); cur = ''; }
+                            else cur += ch;
+                        }
+                        out.push(cur.trim());
+                        return out;
+                    };
+                    const headers = parseLine(lines[0]).map(h => h.toLowerCase());
+                    const idxNis = headers.findIndex(h => h.includes('nis'));
+                    const idxSpp = headers.findIndex(h => h === 'spp' || h.includes('spp'));
+                    const idxDu = headers.findIndex(h => h === 'du' || h.includes('daftar ulang'));
+                    const idxUp = headers.findIndex(h => h === 'up' || h.includes('uang pangkal'));
+                    const idxNom = headers.findIndex(h => h.includes('nominal') || h.includes('jumlah') || h.includes('tagihan'));
+                    const idxCat = headers.findIndex(h => h.includes('catatan') || h.includes('ket'));
+                    if (idxNis < 0) return -1;
+
+                    const normStatus = (v) => {
+                        const s = String(v || '').trim().toLowerCase();
+                        if (!s || s === 'lunas' || s === 'ok' || s === '0' || s === '-') return 'lunas';
+                        if (s.includes('tunggak') || s.includes('belum') || s.includes('hutang') || s === '1' || s === 'ya') return 'tunggakan';
+                        return 'lunas';
+                    };
+
+                    const nextStore = { ...(this.paymentStore || {}) };
+                    let updated = 0;
+                    for (let i = 1; i < lines.length; i++) {
+                        const cols = parseLine(lines[i]);
+                        const nis = String(cols[idxNis] || '').trim();
+                        if (!nis) continue;
+                        const cur = this.getPaymentRecord(nis);
+                        if (idxSpp >= 0) cur.spp = normStatus(cols[idxSpp]);
+                        if (idxDu >= 0) cur.du = normStatus(cols[idxDu]);
+                        if (idxUp >= 0) cur.up = normStatus(cols[idxUp]);
+                        if (idxNom >= 0) cur.nominal_tunggakan = cols[idxNom] || '';
+                        if (idxCat >= 0) cur.catatan = cols[idxCat] || '';
+                        if (cur.spp === 'lunas' && cur.du === 'lunas' && cur.up === 'lunas') cur.approved_yayasan = false;
+                        nextStore[nis] = cur;
+                        updated++;
+                    }
+                    this.paymentStore = nextStore;
+                    this.savePaymentStore();
+                    return updated;
+                },
+
+                importPaymentCsv(e) {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        const res = this.applyPaymentCsvText(reader.result);
+                        if (res < 0) alert('Format CSV tidak dikenali. Pastikan ada kolom header "NIS".');
+                        else showToast(`📥 Berhasil mengimpor status pembayaran untuk ${res} siswa & tersinkron ke Cloud!`);
+                        e.target.value = '';
+                    };
+                    reader.readAsText(file);
+                },
+
+                async syncPaymentFromGoogleSheet() {
+                    const url = String(this.paySheetUrl || '').trim();
+                    if (!url) return alert('Masukkan URL publikasi CSV Google Sheets terlebih dahulu.');
+                    this.paySheetSyncing = true;
+                    try {
+                        localStorage.setItem('alimam_pembayaran_config_v1', JSON.stringify({ sheetCsvUrl: url }));
+                        const resp = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
+                        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                        const text = await resp.text();
+                        const res = this.applyPaymentCsvText(text);
+                        if (res < 0) alert('Kolom "NIS" tidak ditemukan di Google Sheet CSV tersebut.');
+                        else showToast(`🔗 Sinkron Google Sheet berhasil! ${res} data siswa diperbarui & tersimpan ke Cloud.`);
+                    } catch (err) {
+                        alert('Gagal menarik Google Sheet: ' + (err.message || err) + '\nPastikan Sheet sudah dipublikasikan ke web sebagai CSV.');
+                    } finally {
+                        this.paySheetSyncing = false;
+                    }
+                },
+
                 curPsikoStudent() {
                     const pool = this.visibleSiswas;
                     if (this.user && this.user.role === 'WALI' && this.user.nis) {
@@ -6736,6 +7254,7 @@
                 'alimam_diknas_meta_',
                 'alimam_diniyyah_',
                 'alimam_kms_',
+                'alimam_pembayaran_',
                 'alimam_pgtk_jurnals'
             ];
             let isApplyingCloud = false;
