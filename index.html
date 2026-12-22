@@ -3251,7 +3251,7 @@
                     </div>
 
                     <div class="text-[11px] leading-relaxed text-justify text-slate-800 space-y-2.5">
-                        <p><strong>Laporan Penilaian Perkembangan Anak Didik (LPPA)</strong> PG – TK Al Imam Islamic School disusun berdasarkan capaian pembelajaran Kurikulum Merdeka Fase Fondasi, mencakup 3 elemen capaian intrakurikuler, pembelajaran Kokurikuler, laporan Diniyyah, serta Program Bilingual (ESL, Mathematics, dan Science).</p>
+                        <p><strong>Laporan Penilaian Perkembangan Anak Didik (LPPA)</strong> PG – TK Al Imam Islamic School disusun berdasarkan capaian pembelajaran Kurikulum Merdeka Fase Fondasi, mencakup 3 elemen capaian intrakurikuler, pembelajaran Kokurikuler, laporan Diniyyah, serta Program Bilingual (English as a Second Language Program).</p>
                         <p>Laporan ini disampaikan kepada orang tua/wali setiap akhir semester sebagai bahan komunikasi dan sinergi pendampingan tumbuh kembang anak di sekolah dan di rumah.</p>
                     </div>
 
@@ -3280,7 +3280,7 @@
                             </ul>
                         </div>
                         <div class="p-3 rounded-lg border border-indigo-200 bg-indigo-50/50">
-                            <div class="font-bold text-indigo-950 mb-1">Skala Bilingual (ESL / Math / Science):</div>
+                            <div class="font-bold text-indigo-950 mb-1">Skala English as a Second Language Program:</div>
                             <ul class="space-y-0.5 text-slate-700">
                                 <li>• <strong>NI (Need Improvement):</strong> Memerlukan pengulangan &amp; latihan lebih lanjut.</li>
                                 <li>• <strong>G (Good):</strong> Menguasai materi &amp; kosakata dengan baik.</li>
@@ -7771,6 +7771,10 @@
                 'senantiasa menunjukkan sikap gotong royong, nalar kritis saat bertanya, serta kedisiplinan dalam mengikuti rutinitas sekolah dengan gembira.',
                 'antusias dalam menghafal surat-surat pendek (Juz \'Amma) dan mempraktikkan gerakan wudhu serta sholat dengan bimbingan ustadzah.',
                 'is able to understand simple daily classroom instructions and actively repeats greetings, color names, and numbers in English with confidence.',
+                'in the ESL English Program this semester.',
+                'participates cheerfully in the ESL English Program.',
+                'his/her',
+                'The student is able to',
                 'menunjukkan perkembangan yang baik pada elemen ini. Selengkapnya akan dibahas saat konsultasi orang tua.',
                 'menunjukkan capaian yang sangat baik dan berkembang sesuai usianya. Ananda aktif, antusias mengikuti setiap kegiatan terpadu'
             ];
@@ -7853,29 +7857,61 @@
                 else if (val === 'MB' || val === 'BB' || val === 'Berkembang' || val === 'NI') needHelp.push(item);
             }
 
-            // === KHUSUS ESL ENGLISH PROGRAM (DALAM BAHASA INGGRIS) ===
+            // === KHUSUS ENGLISH AS A SECOND LANGUAGE PROGRAM (DALAM BAHASA INGGRIS DENGAN PRONOUN GENDER YANG BENAR) ===
+            const rawGender = String(payload.gender || payload.jenis_kelamin || '').trim();
+            const isGirl = /^(p|perempuan|female|girl|wanita|f)$/i.test(rawGender);
+            const isBoy = /^(l|laki|laki-laki|male|boy|pria|m)$/i.test(rawGender);
+            const subj = isGirl ? 'she' : (isBoy ? 'he' : panggilan);
+            const Subj = isGirl ? 'She' : (isBoy ? 'He' : panggilan);
+            const poss = isGirl ? 'her' : (isBoy ? 'his' : `${panggilan}'s`);
+            const obj = isGirl ? 'her' : (isBoy ? 'him' : panggilan);
+
             if (cat === 'English' || elemenLabel.toLowerCase().includes('english')) {
+                const cleanEnPhrase = (raw) => {
+                    let s = String(raw || '').trim()
+                        .replace(/^\d+\.\s*/, '')
+                        .replace(/^The student is able to\s+/i, '')
+                        .replace(/^The student can\s+/i, '')
+                        .replace(/^The student remembers\s+/i, 'remember ')
+                        .replace(/^The student\s+/i, '')
+                        .replace(/^Students can\s+/i, '')
+                        .replace(/\bhis\/her\b/gi, poss)
+                        .replace(/\bhe\/she\b/gi, subj)
+                        .replace(/\bhim\/her\b/gi, obj)
+                        .replace(/\bwhat their name is\b/gi, `what ${poss} name is`)
+                        .replace(/\bhow they feel\b/gi, `how ${subj} feels`)
+                        .replace(/\btheir gender\b/gi, `${poss} gender`)
+                        .replace(/\btheir\b/gi, poss)
+                        .replace(/\bthey\b/gi, subj)
+                        .replace(/\.+$/, '')
+                        .trim();
+                    if (!s) return '';
+                    return s.charAt(0).toLowerCase() + s.slice(1);
+                };
+
                 if (rated.length === 0) {
-                    return `Alhamdulillah, ${fullName} participates cheerfully in the ESL English Program. ${panggilan} is gradually building confidence in listening to classroom instructions, repeating simple English vocabulary, and engaging in fun bilingual activities with teachers and friends.`;
+                    return `Alhamdulillah, ${fullName} participates cheerfully in the English as a Second Language Program. ${Subj} is gradually building ${poss} confidence in listening to classroom instructions, repeating simple English vocabulary, and engaging in fun bilingual activities with ${poss} teachers and friends.`;
                 }
                 const topSkills = [...new Set([...strong, ...good].map(x => x.skill).filter(Boolean))];
-                const topItems = [...strong, ...good].slice(0, 3).map(x => String(x.indikator || '').replace(/^The student can\s+/i, '').replace(/\.+$/, '').trim());
-                const helpItems = needHelp.slice(0, 2).map(x => String(x.indikator || '').replace(/^The student can\s+/i, '').replace(/\.+$/, '').trim());
+                const topItems = [...strong, ...good].slice(0, 3).map(x => cleanEnPhrase(x.indikator)).filter(Boolean);
+                const helpItems = needHelp.slice(0, 2).map(x => cleanEnPhrase(x.indikator)).filter(Boolean);
 
                 const levelEn = strong.length >= good.length && strong.length > 0
                     ? 'excellent progress'
                     : (good.length + strong.length >= needHelp.length ? 'good and steady progress' : 'encouraging early progress');
 
-                let text = `Alhamdulillah, ${fullName} has shown ${levelEn} in the ESL English Program this semester. `;
+                let text = `Alhamdulillah, ${fullName} has shown ${levelEn} in the English as a Second Language Program this semester. `;
                 if (topItems.length > 0) {
-                    const skillNote = topSkills.length > 0 ? `especially in ${joinEn(topSkills.slice(0, 3))}, ` : '';
-                    text += `${panggilan} is able to ${joinEn(topItems)} (${skillNote.replace(/, $/, '')}). `.replace(' ()', '');
+                    const skillNote = topSkills.length > 0 ? `, especially in ${joinEn(topSkills.slice(0, 3))}` : '';
+                    text += `${Subj} is able to ${joinEn(topItems)}${skillNote}. `;
                 }
                 if (helpItems.length > 0) {
-                    text += `With continued gentle practice at school and home, ${panggilan} will grow even more confident in being able to ${joinEn(helpItems)}. `;
-                } else {
-                    text += `Keep up the great enthusiasm and curiosity in exploring English every day, ${panggilan}!`;
+                    text += `With continued gentle practice at school and home, ${subj} will grow even more confident in ${poss} ability to ${joinEn(helpItems)}. `;
                 }
+                text += pick([
+                    `We are proud of ${poss} enthusiasm and look forward to seeing ${obj} continue to shine in English!`,
+                    `With consistent encouragement, ${panggilan} will continue to develop ${poss} English skills joyfully every day.`
+                ]);
                 return text.trim();
             }
 
@@ -7933,8 +7969,9 @@
                     const specifics = needHelp.slice(0, 3).map(x => cleanPhrase(x.indikator));
                     p1 += `Hanya saja, ${panggilan} masih perlu terus didampingi dan diulang secara rutin dalam ${joinId(specifics)}. `;
                 }
+                const anakSaleh = isGirl ? 'anak salehah' : (isBoy ? 'anak saleh' : 'anak saleh/salehah');
                 p1 += pick([
-                    `Semoga ${panggilan} semakin tumbuh menjadi anak saleh/salehah yang cinta Allah SWT, Rasulullah, dan terbiasa menerapkan akhlak mulia dalam kehidupan sehari-hari.`,
+                    `Semoga ${panggilan} semakin tumbuh menjadi ${anakSaleh} yang cinta Allah SWT, Rasulullah, dan terbiasa menerapkan akhlak mulia dalam kehidupan sehari-hari.`,
                     `Dengan pembiasaan yang konsisten di sekolah dan di rumah, semoga kecintaan ${panggilan} kepada Allah SWT dan Rasulullah semakin kuat.`
                 ]);
                 return p1.trim();
@@ -9276,6 +9313,7 @@
                             nama: this.siswa ? this.siswa.nama_lengkap : 'Ananda',
                             panggilan: this.siswa ? this.siswa.nama_panggilan : '',
                             nis: this.siswa ? this.siswa.nis : this.searchNis,
+                            gender: this.siswa ? this.siswa.jenis_kelamin : '',
                             cat: cat,
                             elemen: fullLabel,
                             list_iktp: listRatings
