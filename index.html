@@ -3967,6 +3967,9 @@
                                 <p class="text-xs text-slate-500 mt-0.5">Kelola akun login 50 wali murid. Siswa dengan tunggakan SPP/DU/UP otomatis ditahan akses loginnya hingga lunas atau mendapat <strong>Approval Yayasan</strong>.</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" @click="syncPaymentFromPosLive()" :disabled="paySheetSyncing" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold shadow-sm cursor-pointer disabled:opacity-50">
+                                    <span x-text="paySheetSyncing ? '⏳ Menarik POS...' : '🔄 Sinkron Live POS AI IS'"></span>
+                                </button>
                                 <button type="button" @click="downloadPaymentTemplateCsv()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
                                     📄 Template CSV
                                 </button>
@@ -5183,6 +5186,9 @@
                         if (v === 'tk_out' || v === 'tk_chk' || v === 'portofolio' || v === 'diniyyah') {
                             window.dispatchEvent(new CustomEvent('alimam-db-updated', { detail: { scope: 'view_switch', view: v } }));
                         }
+                        if (v === 'ad_bayar' && this.user && this.user.role === 'Admin') {
+                            this.syncPaymentFromPosLive({ silent: true });
+                        }
                     });
                     if (window.AlImamSync) {
                         window.AlImamSync.subscribe((payload) => {
@@ -6018,7 +6024,7 @@
 
                     const foundSiswa = this.listSiswa.find(s => String(s.nis).trim().toLowerCase() === userIn || s.nama_lengkap.toLowerCase() === userIn);
                     if (foundSiswa) {
-                        // Tarik status pembayaran terbaru langsung dari Cloud sebelum validasi akses!
+                        // Tarik status pembayaran LIVE dari POS AI IS + Cloud Approval Yayasan sebelum validasi akses!
                         try {
                             const r = await fetch('/api/sync?key=alimam_pembayaran_v1&t=' + Date.now(), { cache: 'no-store' });
                             if (r.ok) {
@@ -6029,6 +6035,7 @@
                                 }
                             }
                         } catch(e) {}
+                        await this.syncPaymentFromPosLive({ silent: true });
 
                         const expectedPass = this.getWaliPassword(foundSiswa);
                         const passMatch = (
@@ -6823,23 +6830,75 @@
                     reader.readAsText(file);
                 },
 
-                async syncPaymentFromGoogleSheet() {
-                    const url = String(this.paySheetUrl || '').trim();
-                    if (!url) return alert('Masukkan URL publikasi CSV Google Sheets terlebih dahulu.');
+                async syncPaymentFromPosLive(opts = {}) {
+                    if (this.paySheetSyncing) return false;
                     this.paySheetSyncing = true;
                     try {
-                        localStorage.setItem('alimam_pembayaran_config_v1', JSON.stringify({ sheetCsvUrl: url }));
-                        const resp = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
-                        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-                        const text = await resp.text();
-                        const res = this.applyPaymentCsvText(text);
-                        if (res < 0) alert('Kolom "NIS" tidak ditemukan di Google Sheet CSV tersebut.');
-                        else showToast(`🔗 Sinkron Google Sheet berhasil! ${res} data siswa diperbarui & tersimpan ke Cloud.`);
+                        const customUrl = String(opts.url || this.paySheetUrl || '').trim();
+                        const endpoint = '/api/pos-sync?t=' + Date.now() + (customUrl ? '&url=' + encodeURIComponent(customUrl) : '');
+                        const resp = await fetch(endpoint, { cache: 'no-store' });
+                        const json = await resp.json();
+                        if (!json || !json.ok || !Array.isArray(json.rows)) {
+                            if (!opts.silent) {
+                                if (json && json.configured === false) {
+                                    this.paySheetModalOpen = true;
+                                    alert('Link CSV Publikasi sheet "Siswa" POS AI IS belum dipasang.\nSilakan tempel URL publikasi CSV di kolom Google Sheet di bawah.');
+                                } else {
+                                    alert('Gagal sinkron POS AI IS: ' + (json?.error || 'Error tidak diketahui'));
+                                }
+                            }
+                            return false;
+                        }
+
+                        const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                        const posRows = json.rows;
+                        const nextStore = { ...(this.paymentStore || {}) };
+                        let matched = 0;
+
+                        for (const stu of (this.listSiswa || [])) {
+                            const nis = String(stu.nis || '').trim();
+                            const stuNorm = normName(stu.nama_lengkap);
+                            let pos = posRows.find(r => r.nis === nis);
+                            if (!pos && stuNorm) {
+                                pos = posRows.find(r => r.nama_norm === stuNorm || (r.nama_norm && (r.nama_norm.includes(stuNorm.slice(0, 14)) || stuNorm.includes(r.nama_norm.slice(0, 14)))));
+                            }
+                            if (!pos) continue;
+
+                            const cur = this.getPaymentRecord(nis);
+                            cur.spp = pos.spp;
+                            cur.du = pos.du;
+                            cur.up = pos.up;
+                            cur.nominal_tunggakan = pos.nominal_tunggakan || '';
+                            cur.catatan = pos.catatan || '';
+                            // Jika sudah lunas semua di POS AI IS, bersihkan flag approval lama; jika masih tunggakan, pertahankan Approval Yayasan!
+                            if (cur.spp === 'lunas' && cur.du === 'lunas' && cur.up === 'lunas') {
+                                cur.approved_yayasan = false;
+                            }
+                            nextStore[nis] = cur;
+                            matched++;
+                        }
+
+                        this.paymentStore = nextStore;
+                        this.savePaymentStore();
+                        if (!opts.silent) {
+                            showToast(`🔄 Sinkron Live POS AI IS berhasil! ${matched} siswa PG-TK diperbarui otomatis.`);
+                        }
+                        return true;
                     } catch (err) {
-                        alert('Gagal menarik Google Sheet: ' + (err.message || err) + '\nPastikan Sheet sudah dipublikasikan ke web sebagai CSV.');
+                        if (!opts.silent) alert('Gagal sinkron Live POS AI IS: ' + (err.message || err));
+                        return false;
                     } finally {
                         this.paySheetSyncing = false;
                     }
+                },
+
+                async syncPaymentFromGoogleSheet() {
+                    const url = String(this.paySheetUrl || '').trim();
+                    if (!url) return alert('Masukkan URL publikasi CSV Google Sheets terlebih dahulu.');
+                    try {
+                        localStorage.setItem('alimam_pembayaran_config_v1', JSON.stringify({ sheetCsvUrl: url }));
+                    } catch(e) {}
+                    await this.syncPaymentFromPosLive({ url, silent: false });
                 },
 
                 curPsikoStudent() {
