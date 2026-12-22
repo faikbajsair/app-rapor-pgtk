@@ -163,12 +163,12 @@
             }
         }
     
-/* Global Page Card Style (Screen & Print) */
+    /* Global Page Card Style (Screen & Print) — Plus Jakarta Sans A4 Print Standard */
     .page-container {
         width: 210mm;
         min-height: 297mm;
         height: auto;
-        padding: 22mm 18mm 28mm 18mm !important; /* Normal A4 margins with auto-expand so long tables & narrative never clip */
+        padding: 20mm 16mm 24mm 16mm !important;
         box-sizing: border-box !important;
         position: relative;
         background-color: white;
@@ -177,6 +177,7 @@
         border: 1px solid #e2e8f0;
         box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
         transition: transform 0.2s ease, box-shadow 0.2s ease;
+        font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif !important;
     }
     .page-container tr,
     .page-container .narrative-card-box {
@@ -188,38 +189,48 @@
         box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
     }
 
-    /* Table styles for dynamic scaling */
+    /* Table styles — A4 Print-Readable Standard (8.5pt – 9.5pt, never microscopic) */
     .normal-table th, .normal-table td {
-        padding: 4px 6px !important;
-        font-size: 8.5px !important;
-        line-height: 1.2 !important;
+        padding: 4.5px 6.5px !important;
+        font-size: 9.5pt !important;
+        line-height: 1.35 !important;
     }
     .normal-table .indicator-title {
-        font-size: 9px !important;
-        font-weight: bold !important;
+        font-size: 9.5pt !important;
+        font-weight: 600 !important;
         color: #1e293b;
     }
 
     .compact-table th, .compact-table td {
-        padding: 2px 4px !important;
-        font-size: 7px !important;
-        line-height: 1.15 !important;
+        padding: 3.5px 6px !important;
+        font-size: 9pt !important;
+        line-height: 1.28 !important;
     }
     .compact-table .indicator-title {
-        font-size: 7.5px !important;
-        font-weight: bold !important;
+        font-size: 9pt !important;
+        font-weight: 600 !important;
         color: #1e293b;
     }
 
     .ultra-compact-table th, .ultra-compact-table td {
-        padding: 1.5px 4px !important;
-        font-size: 6.8px !important;
-        line-height: 1.12 !important;
+        padding: 2.5px 5px !important;
+        font-size: 8.5pt !important;
+        line-height: 1.24 !important;
     }
     .ultra-compact-table .indicator-title {
-        font-size: 7px !important;
-        font-weight: bold !important;
+        font-size: 8.5pt !important;
+        font-weight: 600 !important;
         color: #1e293b;
+    }
+
+    /* Deskripsi / Narasi Rapor — 10.5pt Regular (Tegak, Lega & Ramah Mata Wali Murid) */
+    .rapor-narrative-text {
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        font-size: 10.5pt !important;
+        line-height: 1.6 !important;
+        font-style: normal !important;
+        font-weight: 400 !important;
+        color: #1e293b !important;
     }
 
     .diknas-page-container {
@@ -236,6 +247,7 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
+        font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif !important;
     }
 
     .resmi-cover-container {
@@ -248,19 +260,21 @@
         margin: 0 auto 2rem auto;
         border: 1px solid #e2e8f0;
         box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif !important;
     }
 
     .resmi-page-container {
         width: 210mm;
         min-height: 297mm;
         height: auto;
-        padding: 18mm 14mm 36mm 14mm !important;
+        padding: 18mm 14mm 32mm 14mm !important;
         box-sizing: border-box !important;
         position: relative;
         background-color: white;
         margin: 0 auto 2rem auto;
         border: 1px solid #e2e8f0;
         box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif !important;
     }
 
     @media print {
@@ -3293,27 +3307,27 @@
                         <h2 class="text-base font-black uppercase tracking-wide text-emerald-950 border-b-2 border-emerald-700 pb-1.5 px-6">Petunjuk Penggunaan</h2>
                     </div>
 
-                    <div class="text-[11px] leading-relaxed text-justify text-slate-800 space-y-2.5">
+                    <div class="text-[10pt] leading-relaxed text-justify text-slate-800 space-y-2.5">
                         <p><strong>Laporan Penilaian Perkembangan Anak Didik (LPPA)</strong> PG – TK Al Imam Islamic School disusun berdasarkan capaian pembelajaran Kurikulum Merdeka Fase Fondasi, mencakup 3 elemen capaian intrakurikuler, pembelajaran Kokurikuler, laporan Diniyyah, serta Program Bilingual (English as a Second Language Program).</p>
                         <p>Laporan ini disampaikan kepada orang tua/wali setiap akhir semester sebagai bahan komunikasi dan sinergi pendampingan tumbuh kembang anak di sekolah dan di rumah.</p>
                     </div>
 
                     <div class="space-y-2">
-                        <div class="text-[11px] font-bold text-emerald-950">Keterangan Skala Capaian Perkembangan Intrakurikuler:</div>
-                        <table class="w-full border-collapse border border-slate-400 text-[10px] bg-white">
+                        <div class="text-[10pt] font-bold text-emerald-950">Keterangan Skala Capaian Perkembangan Intrakurikuler:</div>
+                        <table class="w-full border-collapse border border-slate-400 text-[9.5pt] leading-snug bg-white">
                             <thead class="bg-emerald-50 text-emerald-950 font-bold">
-                                <tr><th class="border border-slate-400 p-1.5 w-20 text-center">Kode</th><th class="border border-slate-400 p-1.5 w-44 text-left">Predikat</th><th class="border border-slate-400 p-1.5 text-left">Keterangan</th></tr>
+                                <tr><th class="border border-slate-400 p-2 w-16 text-center">Kode</th><th class="border border-slate-400 p-2 w-44 text-left">Predikat</th><th class="border border-slate-400 p-2 text-left">Keterangan</th></tr>
                             </thead>
                             <tbody>
-                                <tr><td class="border border-slate-400 p-1.5 text-center font-bold text-rose-700">BB</td><td class="border border-slate-400 p-1.5 font-semibold">Belum Berkembang</td><td class="border border-slate-400 p-1.5">Anak masih memerlukan bimbingan penuh atau arahan guru dalam melakukan kegiatan/pembiasaan.</td></tr>
-                                <tr><td class="border border-slate-400 p-1.5 text-center font-bold text-amber-700">MB</td><td class="border border-slate-400 p-1.5 font-semibold">Mulai Berkembang</td><td class="border border-slate-400 p-1.5">Anak mulai mampu melakukan kegiatan namun masih perlu sesekali diingatkan oleh guru.</td></tr>
-                                <tr><td class="border border-slate-400 p-1.5 text-center font-bold text-emerald-700">BSH</td><td class="border border-slate-400 p-1.5 font-semibold">Berkembang Sesuai Harapan</td><td class="border border-slate-400 p-1.5">Anak telah mampu melaksanakan aktivitas secara mandiri dan konsisten sesuai usianya.</td></tr>
-                                <tr><td class="border border-slate-400 p-1.5 text-center font-bold text-teal-800">BSB</td><td class="border border-slate-400 p-1.5 font-semibold">Berkembang Sangat Baik</td><td class="border border-slate-400 p-1.5">Anak mampu melaksanakan secara mandiri dan konsisten serta dapat membantu/menjadi teladan temannya.</td></tr>
+                                <tr><td class="border border-slate-400 p-2 text-center font-bold text-rose-700">BB</td><td class="border border-slate-400 p-2 font-semibold">Belum Berkembang</td><td class="border border-slate-400 p-2">Anak masih memerlukan bimbingan penuh atau arahan guru dalam melakukan kegiatan/pembiasaan.</td></tr>
+                                <tr><td class="border border-slate-400 p-2 text-center font-bold text-amber-700">MB</td><td class="border border-slate-400 p-2 font-semibold">Mulai Berkembang</td><td class="border border-slate-400 p-2">Anak mulai mampu melakukan kegiatan namun masih perlu sesekali diingatkan oleh guru.</td></tr>
+                                <tr><td class="border border-slate-400 p-2 text-center font-bold text-emerald-700">BSH</td><td class="border border-slate-400 p-2 font-semibold">Berkembang Sesuai Harapan</td><td class="border border-slate-400 p-2">Anak telah mampu melaksanakan aktivitas secara mandiri dan konsisten sesuai usianya.</td></tr>
+                                <tr><td class="border border-slate-400 p-2 text-center font-bold text-teal-800">BSB</td><td class="border border-slate-400 p-2 font-semibold">Berkembang Sangat Baik</td><td class="border border-slate-400 p-2">Anak mampu melaksanakan secara mandiri dan konsisten serta dapat membantu/menjadi teladan temannya.</td></tr>
                             </tbody>
                         </table>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3 text-[10px]">
+                    <div class="grid grid-cols-2 gap-3 text-[9.5pt] leading-snug">
                         <div class="p-3 rounded-lg border border-emerald-200 bg-emerald-50/50">
                             <div class="font-bold text-emerald-950 mb-1">Skala Kokurikuler (Usia 4–6 Th):</div>
                             <ul class="space-y-0.5 text-slate-700">
@@ -3337,306 +3351,299 @@
 
     </div>
 
-    <!-- VERSI 1: AREA KERTAS RAPOR WALI MURID (CHECKLIST 8 ELEMEN) -->
+    <!-- VERSI 1: AREA KERTAS RAPOR WALI MURID (CHECKLIST ELEMEN — STANDAR CETAK A4 8.5–10.5 PT) -->
     <div x-show="reportReady && reportVersion === 'wali'" class="mx-auto" style="width: 210mm; color: black;">
         <template
             x-for="(cat, idx) in reportCategories"
             :key="cat">
-            <div class="print-page-break">
-                <!-- A4 Page Card -->
-                <div :style="getBgStyle(idx)"
-                    class="page-container"
-                    style="color: black;">
+            <div>
+                <template x-for="(chunk, cIdx) in getIndicatorChunks(cat, idx)" :key="cat + '-p-' + cIdx">
+                    <div class="print-page-break">
+                        <!-- A4 Page Card -->
+                        <div :style="getBgStyle(idx)"
+                            class="page-container"
+                            style="color: black;">
 
-                <!-- Halaman Pertama: KOP & Identitas Lengkap -->
-                <template x-if="idx === 0">
-                    <div>
-                        <!-- KOP -->
-                        <div class="text-center mb-6 border-b-4 border-double border-indigo-900 pb-2">
-                            <h1 class="text-xl font-extrabold uppercase tracking-tight text-indigo-900">Laporan Capaian
-                                Pembelajaran</h1>
-                            <h2 class="text-sm font-bold text-gray-700">PG-TK AL-IMAM ISLAMIC SCHOOL</h2>
-                            <p class="text-[9px] italic text-gray-400">Membentuk Generasi Qur'ani, Cerdas, dan Beradab
-                            </p>
-                        </div>
+                            <!-- Halaman Pertama Elemen Pertama: KOP & Identitas Lengkap -->
+                            <template x-if="idx === 0 && cIdx === 0">
+                                <div>
+                                    <div class="text-center mb-4 border-b-4 border-double border-indigo-900 pb-2">
+                                        <h1 class="text-[16pt] font-extrabold uppercase tracking-tight text-indigo-900 font-outfit leading-tight">Laporan Capaian Pembelajaran</h1>
+                                        <h2 class="text-[11.5pt] font-bold text-gray-700 mt-0.5">PG-TK AL-IMAM ISLAMIC SCHOOL</h2>
+                                        <p class="text-[8.5pt] italic text-gray-500">Membentuk Generasi Qur'ani, Cerdas, dan Beradab</p>
+                                    </div>
 
-                        <!-- Identitas -->
-                        <div
-                            class="grid grid-cols-2 gap-4 mb-6 text-[10px] bg-indigo-50/30 p-3 rounded-xl border border-indigo-100">
-                            <div class="space-y-1">
-                                <p><span class="inline-block w-24 font-bold">Nama Ananda</span>: <strong
-                                        x-text="siswa.nama_lengkap"></strong></p>
-                                <p><span class="inline-block w-24 font-bold">Kelas</span>: <strong
-                                        x-text="(siswa.kelas_id || '-') + (siswa.Nama_Kelas ? ' — ' + siswa.Nama_Kelas : '')"></strong></p>
-                                <p><span class="inline-block w-24 font-bold">Guru Wali Kelas</span>: <span
-                                        x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id)"></span></p>
-                            </div>
-                            <div class="space-y-1">
-                                <p><span class="inline-block w-24 font-bold">Fase</span>: Fondasi</p>
-                                <p><span class="inline-block w-24 font-bold">Semester</span>: <span
-                                        x-text="semester"></span></p>
-                                <p><span class="inline-block w-24 font-bold">Tahun Ajaran</span>: 2026/2027</p>
-                            </div>
-                        </div>
-                    </div>
-                </template>
-
-                <!-- Halaman Kedua dst: Identitas Ringkas di Atas -->
-                <template x-if="idx > 0">
-                    <div
-                        class="flex justify-between items-center text-[8px] text-gray-500 border-b border-gray-200 pb-1 mb-4">
-                        <div><span class="font-bold">Laporan Capaian Pembelajaran PG-TK</span></div>
-                        <div>Nama: <strong x-text="siswa.nama_lengkap"></strong> | Kelas: <span
-                                x-text="siswa.kelas_id"></span></div>
-                        <div>Semester: <span x-text="semester"></span> | TA: 2026/2027</div>
-                    </div>
-                </template>
-
-                <!-- Judul Kategori / Elemen -->
-                <h3 class="bg-indigo-900 p-2.5 font-bold text-white text-[10px] mb-4 rounded-lg tracking-wide uppercase"
-                    x-text="getCategoryTitle(cat)"></h3>
-
-                <!-- Table Checklist -->
-                <div class="mb-4 overflow-x-auto">
-                    <!-- General Scale Table (BB, MB, BSH, BSB) -->
-                    <template x-if="!isEnglishScale(cat) && !isKokurikulerScale(cat)">
-                        <table class="w-full border-collapse border border-gray-300 bg-white"
-                               :class="getIndicatorsFor(cat).length > 30 ? 'ultra-compact-table' : (getIndicatorsFor(cat).length > 12 ? 'compact-table' : 'normal-table')">
-                            <thead>
-                                <tr class="bg-gray-50 text-center font-bold text-gray-700">
-                                    <th class="border border-gray-300 w-8">No</th>
-                                    <th class="border border-gray-300 text-left">Indikator / Tujuan Pembelajaran</th>
-                                    <th class="border border-gray-300 w-10">BB</th>
-                                    <th class="border border-gray-300 w-10">MB</th>
-                                    <th class="border border-gray-300 w-10">BSH</th>
-                                    <th class="border border-gray-300 w-10">BSB</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <template x-for="(item, itemIdx) in getIndicatorsFor(cat)" :key="item.id_iktp">
-                                    <tr class="hover:bg-gray-50/30">
-                                        <td class="border border-gray-300 text-center font-semibold text-gray-500"
-                                            x-text="itemIdx + 1"></td>
-                                        <td class="border border-gray-300 text-gray-800">
-                                            <div class="flex flex-wrap items-center gap-1">
-                                                <span x-show="item.skill" class="px-1 rounded text-[6.5px] font-extrabold bg-emerald-100 text-emerald-900" x-text="item.skill"></span>
-                                                <span class="indicator-title" x-text="item.indikator || item.id_iktp"></span>
-                                            </div>
-                                            <template x-if="item.tujuan_pembelajaran && item.tujuan_pembelajaran.trim() !== ''">
-                                                <div class="text-[6.5px] text-gray-400 mt-0.5 leading-tight" x-text="item.tujuan_pembelajaran"></div>
-                                            </template>
-                                        </td>
-                                        <td class="border border-gray-300 text-center text-xs font-bold text-red-600"
-                                            x-text="getRating(item.id_iktp) === 'BB' ? '✓' : ''"></td>
-                                        <td class="border border-gray-300 text-center text-xs font-bold text-amber-500"
-                                            x-text="getRating(item.id_iktp) === 'MB' ? '✓' : ''"></td>
-                                        <td class="border border-gray-300 text-center text-xs font-bold text-green-500"
-                                            x-text="getRating(item.id_iktp) === 'BSH' ? '✓' : ''"></td>
-                                        <td class="border border-gray-300 text-center text-xs font-bold text-green-700"
-                                            x-text="getRating(item.id_iktp) === 'BSB' ? '✓' : ''"></td>
-                                    </tr>
-                                </template>
-                                <template x-if="getIndicatorsFor(cat).length === 0">
-                                    <tr>
-                                        <td colspan="6"
-                                            class="border border-gray-300 p-3 text-center text-gray-400 italic">Belum
-                                            ada indikator checklist yang terisi.</td>
-                                    </tr>
-                                </template>
-                            </tbody>
-                        </table>
-                    </template>
-
-                    <!-- Kokurikuler Scale Table (Berkembang, Cakap, Mahir) -->
-                    <template x-if="isKokurikulerScale(cat)">
-                        <table class="w-full border-collapse border border-gray-300 bg-white normal-table">
-                            <thead>
-                                <tr class="bg-emerald-50 text-center font-bold text-emerald-950">
-                                    <th class="border border-gray-300 w-8">No</th>
-                                    <th class="border border-gray-300 text-left">Dimensi &amp; Tujuan Pembelajaran</th>
-                                    <th class="border border-gray-300 w-20">Berkembang</th>
-                                    <th class="border border-gray-300 w-16">Cakap</th>
-                                    <th class="border border-gray-300 w-16">Mahir</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <template x-for="(item, itemIdx) in getIndicatorsFor(cat)" :key="item.id_iktp">
-                                    <tr class="hover:bg-gray-50/30">
-                                        <td class="border border-gray-300 text-center font-semibold text-gray-500" x-text="itemIdx + 1"></td>
-                                        <td class="border border-gray-300 text-gray-800">
-                                            <div class="font-bold text-emerald-900" x-text="item.dimensi || item.indikator"></div>
-                                            <div class="indicator-title mt-0.5" x-text="item.indikator || item.id_iktp"></div>
-                                            <template x-if="item.rubrik && getRating(item.id_iktp) && item.rubrik[getRating(item.id_iktp)]">
-                                                <div class="text-[7.5px] text-emerald-800 bg-emerald-50/70 rounded px-1.5 py-0.5 mt-1 border border-emerald-200/70">
-                                                    <strong x-text="getRating(item.id_iktp) + ':'"></strong>
-                                                    <span x-text="item.rubrik[getRating(item.id_iktp)]"></span>
-                                                </div>
-                                            </template>
-                                        </td>
-                                        <td class="border border-gray-300 text-center text-xs font-bold text-amber-600" x-text="getRating(item.id_iktp) === 'Berkembang' ? '✓' : ''"></td>
-                                        <td class="border border-gray-300 text-center text-xs font-bold text-blue-600" x-text="getRating(item.id_iktp) === 'Cakap' ? '✓' : ''"></td>
-                                        <td class="border border-gray-300 text-center text-xs font-bold text-emerald-700" x-text="getRating(item.id_iktp) === 'Mahir' ? '✓' : ''"></td>
-                                    </tr>
-                                </template>
-                            </tbody>
-                        </table>
-                    </template>
-
-                    <!-- English/Math/Science Scale Table (NI, G, E) -->
-                    <template x-if="isEnglishScale(cat)">
-                        <table class="w-full border-collapse border border-gray-300 bg-white"
-                               :class="getIndicatorsFor(cat).length > 30 ? 'ultra-compact-table' : (getIndicatorsFor(cat).length > 12 ? 'compact-table' : 'normal-table')">
-                            <thead>
-                                <tr class="bg-gray-50 text-center font-bold text-gray-700">
-                                    <th class="border border-gray-300 w-8">No</th>
-                                    <th class="border border-gray-300 text-left" x-text="cat === 'English' ? 'Skills &amp; Learning Objectives' : 'Skills'"></th>
-                                    <th class="border border-gray-300 w-24">Need Improvement</th>
-                                    <th class="border border-gray-300 w-20">Good</th>
-                                    <th class="border border-gray-300 w-20">Excellent</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <template x-for="(item, itemIdx) in getIndicatorsFor(cat)" :key="item.id_iktp">
-                                    <tr class="hover:bg-gray-50/30">
-                                        <td class="border border-gray-300 text-center font-semibold text-gray-500"
-                                            x-text="itemIdx + 1"></td>
-                                        <td class="border border-gray-300 text-gray-800">
-                                            <div class="flex flex-wrap items-center gap-1">
-                                                <span x-show="item.skill" class="px-1 rounded text-[6.5px] font-extrabold bg-indigo-100 text-indigo-900 border border-indigo-200" x-text="item.skill"></span>
-                                                <span class="indicator-title" x-text="item.indikator || item.id_iktp"></span>
-                                            </div>
-                                            <template x-if="item.tujuan_pembelajaran && item.tujuan_pembelajaran.trim() !== ''">
-                                                <div class="text-[6.5px] text-gray-400 mt-0.5 leading-tight" x-text="item.tujuan_pembelajaran"></div>
-                                            </template>
-                                        </td>
-                                        <td class="border border-gray-300 text-center text-xs font-bold text-orange-600"
-                                            x-text="getRating(item.id_iktp) === 'NI' ? '✓' : ''"></td>
-                                        <td class="border border-gray-300 text-center text-xs font-bold text-blue-600"
-                                            x-text="getRating(item.id_iktp) === 'G' ? '✓' : ''"></td>
-                                        <td class="border border-gray-300 text-center text-xs font-bold text-green-600"
-                                            x-text="getRating(item.id_iktp) === 'E' ? '✓' : ''"></td>
-                                    </tr>
-                                </template>
-                                <template x-if="getIndicatorsFor(cat).length === 0">
-                                    <tr>
-                                        <td colspan="5"
-                                            class="border border-gray-300 p-3 text-center text-gray-400 italic">Belum
-                                            ada indikator checklist yang terisi.</td>
-                                    </tr>
-                                </template>
-                            </tbody>
-                        </table>
-                    </template>
-                </div>
-
-                <!-- Narasi / Deskripsi Box (Tetap di halaman yang sama jika indikator ringkas) -->
-                <template x-if="!shouldSplitNarrativePage(cat, idx)">
-                    <div>
-                        <div class="narrative-card-box flex flex-col gap-3 mt-4 border border-gray-200 p-4 rounded-xl bg-white shadow-sm">
-                            <div class="flex gap-6 items-start">
-                                <div class="flex-1">
-                                    <div class="text-[10px] font-bold text-gray-800 mb-1">DESKRIPSI RAPOR / NARRATIVE:</div>
-                                    <div class="text-[10px] leading-relaxed text-justify italic text-gray-600 font-medium whitespace-pre-wrap font-sans"
-                                        x-text="localNarratives[cat]">
+                                    <div class="grid grid-cols-2 gap-4 mb-4 text-[10pt] leading-snug bg-indigo-50/40 p-3 rounded-xl border border-indigo-100">
+                                        <div class="space-y-1">
+                                            <p><span class="inline-block w-28 font-bold">Nama Ananda</span>: <strong x-text="siswa.nama_lengkap"></strong></p>
+                                            <p><span class="inline-block w-28 font-bold">Kelas</span>: <strong x-text="(siswa.kelas_id || '-') + (siswa.Nama_Kelas ? ' — ' + siswa.Nama_Kelas : '')"></strong></p>
+                                            <p><span class="inline-block w-28 font-bold">Guru Wali Kelas</span>: <span x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id)"></span></p>
+                                        </div>
+                                        <div class="space-y-1">
+                                            <p><span class="inline-block w-28 font-bold">Fase</span>: Fondasi</p>
+                                            <p><span class="inline-block w-28 font-bold">Semester</span>: <span x-text="semester"></span></p>
+                                            <p><span class="inline-block w-28 font-bold">Tahun Ajaran</span>: 2026/2027</p>
+                                        </div>
                                     </div>
                                 </div>
-                                <template x-if="getPhotosFor(cat).length <= 1">
-                                    <div class="w-48 h-36 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs flex-shrink-0">
-                                        <template x-if="getPhotosFor(cat).length === 1">
-                                            <img :src="getPhotosFor(cat)[0]" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
-                                        </template>
-                                        <template x-if="getPhotosFor(cat).length === 0">
-                                            <div class="text-[9px] text-gray-400 select-none">[ Foto Kegiatan ]</div>
-                                        </template>
-                                    </div>
+                            </template>
+
+                            <!-- Halaman Lanjutan: Identitas Ringkas di Atas -->
+                            <template x-if="idx > 0 || cIdx > 0">
+                                <div class="flex justify-between items-center text-[8.5pt] text-gray-600 border-b border-gray-200 pb-1.5 mb-3.5">
+                                    <div><span class="font-bold">Laporan Capaian Pembelajaran PG-TK</span></div>
+                                    <div>Nama: <strong x-text="siswa.nama_lengkap"></strong> | Kelas: <span x-text="siswa.kelas_id"></span></div>
+                                    <div>Semester: <span x-text="semester"></span> | TA: 2026/2027</div>
+                                </div>
+                            </template>
+
+                            <!-- Judul Kategori / Elemen -->
+                            <h3 class="bg-indigo-900 px-3 py-2 font-bold text-white text-[10.5pt] mb-3.5 rounded-lg tracking-wide uppercase font-outfit"
+                                x-text="getCategoryTitle(cat) + (cIdx > 0 ? ' (Lanjutan)' : '')"></h3>
+
+                            <!-- Table Checklist (Chunked agar ukuran font tetap 8.5pt–9.5pt yang nyaman dibaca) -->
+                            <div class="mb-4 overflow-x-auto">
+                                <!-- General Scale Table (BB, MB, BSH, BSB) -->
+                                <template x-if="!isEnglishScale(cat) && !isKokurikulerScale(cat)">
+                                    <table class="w-full border-collapse border border-gray-300 bg-white"
+                                           :class="chunk.items.length > 20 ? 'ultra-compact-table' : (chunk.items.length > 13 ? 'compact-table' : 'normal-table')">
+                                        <thead>
+                                            <tr class="bg-gray-50 text-center font-bold text-gray-700">
+                                                <th class="border border-gray-300 w-9">No</th>
+                                                <th class="border border-gray-300 text-left">Indikator / Tujuan Pembelajaran</th>
+                                                <th class="border border-gray-300 w-11">BB</th>
+                                                <th class="border border-gray-300 w-11">MB</th>
+                                                <th class="border border-gray-300 w-11">BSH</th>
+                                                <th class="border border-gray-300 w-11">BSB</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <template x-for="(item, itemIdx) in chunk.items" :key="item.id_iktp">
+                                                <tr class="hover:bg-gray-50/30">
+                                                    <td class="border border-gray-300 text-center font-semibold text-gray-500"
+                                                        x-text="chunk.startIdx + itemIdx + 1"></td>
+                                                    <td class="border border-gray-300 text-gray-800">
+                                                        <div class="flex flex-wrap items-center gap-1">
+                                                            <span x-show="item.skill" class="px-1.5 py-0.5 rounded text-[7.5pt] font-extrabold bg-emerald-100 text-emerald-900" x-text="item.skill"></span>
+                                                            <span class="indicator-title" x-text="item.indikator || item.id_iktp"></span>
+                                                        </div>
+                                                        <template x-if="item.tujuan_pembelajaran && item.tujuan_pembelajaran.trim() !== ''">
+                                                            <div class="text-[7.5pt] text-gray-500 mt-0.5 leading-snug" x-text="item.tujuan_pembelajaran"></div>
+                                                        </template>
+                                                    </td>
+                                                    <td class="border border-gray-300 text-center text-[10pt] font-bold text-red-600"
+                                                        x-text="getRating(item.id_iktp) === 'BB' ? '✓' : ''"></td>
+                                                    <td class="border border-gray-300 text-center text-[10pt] font-bold text-amber-500"
+                                                        x-text="getRating(item.id_iktp) === 'MB' ? '✓' : ''"></td>
+                                                    <td class="border border-gray-300 text-center text-[10pt] font-bold text-green-500"
+                                                        x-text="getRating(item.id_iktp) === 'BSH' ? '✓' : ''"></td>
+                                                    <td class="border border-gray-300 text-center text-[10pt] font-bold text-green-700"
+                                                        x-text="getRating(item.id_iktp) === 'BSB' ? '✓' : ''"></td>
+                                                </tr>
+                                            </template>
+                                            <template x-if="chunk.items.length === 0">
+                                                <tr>
+                                                    <td colspan="6"
+                                                        class="border border-gray-300 p-3 text-center text-gray-400 italic">Belum
+                                                        ada indikator checklist yang terisi.</td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </template>
+
+                                <!-- Kokurikuler Scale Table (Berkembang, Cakap, Mahir) -->
+                                <template x-if="isKokurikulerScale(cat)">
+                                    <table class="w-full border-collapse border border-gray-300 bg-white normal-table">
+                                        <thead>
+                                            <tr class="bg-emerald-50 text-center font-bold text-emerald-950">
+                                                <th class="border border-gray-300 w-9">No</th>
+                                                <th class="border border-gray-300 text-left">Dimensi &amp; Tujuan Pembelajaran</th>
+                                                <th class="border border-gray-300 w-24">Berkembang</th>
+                                                <th class="border border-gray-300 w-18">Cakap</th>
+                                                <th class="border border-gray-300 w-18">Mahir</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <template x-for="(item, itemIdx) in chunk.items" :key="item.id_iktp">
+                                                <tr class="hover:bg-gray-50/30">
+                                                    <td class="border border-gray-300 text-center font-semibold text-gray-500" x-text="chunk.startIdx + itemIdx + 1"></td>
+                                                    <td class="border border-gray-300 text-gray-800">
+                                                        <div class="font-bold text-emerald-900" x-text="item.dimensi || item.indikator"></div>
+                                                        <div class="indicator-title mt-0.5" x-text="item.indikator || item.id_iktp"></div>
+                                                        <template x-if="item.rubrik && getRating(item.id_iktp) && item.rubrik[getRating(item.id_iktp)]">
+                                                            <div class="text-[8.5pt] text-emerald-800 bg-emerald-50/70 rounded px-2 py-1 mt-1 border border-emerald-200/70 leading-snug">
+                                                                <strong x-text="getRating(item.id_iktp) + ':'"></strong>
+                                                                <span x-text="item.rubrik[getRating(item.id_iktp)]"></span>
+                                                            </div>
+                                                        </template>
+                                                    </td>
+                                                    <td class="border border-gray-300 text-center text-[10pt] font-bold text-amber-600" x-text="getRating(item.id_iktp) === 'Berkembang' ? '✓' : ''"></td>
+                                                    <td class="border border-gray-300 text-center text-[10pt] font-bold text-blue-600" x-text="getRating(item.id_iktp) === 'Cakap' ? '✓' : ''"></td>
+                                                    <td class="border border-gray-300 text-center text-[10pt] font-bold text-emerald-700" x-text="getRating(item.id_iktp) === 'Mahir' ? '✓' : ''"></td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </template>
+
+                                <!-- English Scale Table (NI, G, E) -->
+                                <template x-if="isEnglishScale(cat)">
+                                    <table class="w-full border-collapse border border-gray-300 bg-white"
+                                           :class="chunk.items.length > 20 ? 'ultra-compact-table' : (chunk.items.length > 13 ? 'compact-table' : 'normal-table')">
+                                        <thead>
+                                            <tr class="bg-gray-50 text-center font-bold text-gray-700">
+                                                <th class="border border-gray-300 w-9">No</th>
+                                                <th class="border border-gray-300 text-left">Skills &amp; Learning Objectives</th>
+                                                <th class="border border-gray-300 w-24">Need Improvement</th>
+                                                <th class="border border-gray-300 w-18">Good</th>
+                                                <th class="border border-gray-300 w-20">Excellent</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <template x-for="(item, itemIdx) in chunk.items" :key="item.id_iktp">
+                                                <tr class="hover:bg-gray-50/30">
+                                                    <td class="border border-gray-300 text-center font-semibold text-gray-500"
+                                                        x-text="chunk.startIdx + itemIdx + 1"></td>
+                                                    <td class="border border-gray-300 text-gray-800">
+                                                        <div class="flex flex-wrap items-center gap-1">
+                                                            <span x-show="item.skill" class="px-1.5 py-0.5 rounded text-[7.5pt] font-extrabold bg-indigo-100 text-indigo-900 border border-indigo-200" x-text="item.skill"></span>
+                                                            <span class="indicator-title" x-text="item.indikator || item.id_iktp"></span>
+                                                        </div>
+                                                        <template x-if="item.tujuan_pembelajaran && item.tujuan_pembelajaran.trim() !== ''">
+                                                            <div class="text-[7.5pt] text-gray-500 mt-0.5 leading-snug" x-text="item.tujuan_pembelajaran"></div>
+                                                        </template>
+                                                    </td>
+                                                    <td class="border border-gray-300 text-center text-[10pt] font-bold text-orange-600"
+                                                        x-text="getRating(item.id_iktp) === 'NI' ? '✓' : ''"></td>
+                                                    <td class="border border-gray-300 text-center text-[10pt] font-bold text-blue-600"
+                                                        x-text="getRating(item.id_iktp) === 'G' ? '✓' : ''"></td>
+                                                    <td class="border border-gray-300 text-center text-[10pt] font-bold text-green-600"
+                                                        x-text="getRating(item.id_iktp) === 'E' ? '✓' : ''"></td>
+                                                </tr>
+                                            </template>
+                                            <template x-if="chunk.items.length === 0">
+                                                <tr>
+                                                    <td colspan="5"
+                                                        class="border border-gray-300 p-3 text-center text-gray-400 italic">Belum
+                                                        ada indikator checklist yang terisi.</td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
                                 </template>
                             </div>
-                            <template x-if="getPhotosFor(cat).length >= 2">
-                                <div class="grid gap-2.5 pt-2.5 border-t border-gray-100"
-                                     :class="getPhotosFor(cat).length >= 3 ? 'grid-cols-3' : 'grid-cols-2'">
-                                    <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
-                                        <div class="h-36 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs">
-                                            <img :src="pUrl" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
+
+                            <!-- Narasi / Deskripsi Box (Tetap di halaman chunk terakhir jika masih cukup lega) -->
+                            <template x-if="cIdx === (chunk.totalPages - 1) && !shouldSplitNarrativePage(cat, idx)">
+                                <div>
+                                    <div class="narrative-card-box flex flex-col gap-3 mt-4 border border-gray-200 p-4 rounded-xl bg-white shadow-sm">
+                                        <div class="flex gap-5 items-start">
+                                            <div class="flex-1">
+                                                <div class="text-[10pt] font-bold text-emerald-950 mb-1.5 uppercase tracking-wide">Deskripsi Rapor / Narrative</div>
+                                                <div class="rapor-narrative-text text-justify whitespace-pre-wrap"
+                                                    x-text="localNarratives[cat]">
+                                                </div>
+                                            </div>
+                                            <template x-if="getPhotosFor(cat).length <= 1">
+                                                <div class="w-44 h-36 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs flex-shrink-0">
+                                                    <template x-if="getPhotosFor(cat).length === 1">
+                                                        <img :src="getPhotosFor(cat)[0]" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
+                                                    </template>
+                                                    <template x-if="getPhotosFor(cat).length === 0">
+                                                        <div class="text-[8.5pt] text-gray-400 select-none">[ Foto Kegiatan ]</div>
+                                                    </template>
+                                                </div>
+                                            </template>
+                                        </div>
+                                        <template x-if="getPhotosFor(cat).length >= 2">
+                                            <div class="grid gap-2.5 pt-2.5 border-t border-gray-100"
+                                                 :class="getPhotosFor(cat).length >= 3 ? 'grid-cols-3' : 'grid-cols-2'">
+                                                <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
+                                                    <div class="h-36 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs">
+                                                        <img :src="pUrl" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+
+                                    <!-- Pertumbuhan, Ketidakhadiran, Refleksi & TTD 3 Kolom (Halaman Terakhir) -->
+                                    <template x-if="idx === reportCategories.length - 1">
+                                        <div class="mt-4 space-y-3 border-t border-gray-200 pt-3">
+                                            <div class="grid grid-cols-12 gap-2.5 text-[9.5pt]">
+                                                <div class="col-span-6 border border-slate-300 rounded-lg p-2.5 bg-amber-50/40">
+                                                    <div class="font-bold text-slate-900 uppercase text-[8.5pt] mb-1">Refleksi Orang Tua:</div>
+                                                    <div class="text-slate-700 leading-snug min-h-[48px] whitespace-pre-wrap" x-text="diknasMeta.refleksi || ''"></div>
+                                                </div>
+                                                <div class="col-span-3 border border-slate-300 rounded-lg p-2.5 bg-white">
+                                                    <div class="font-bold text-slate-900 uppercase text-[8.5pt] mb-1">Pertumbuhan Fisik:</div>
+                                                    <div>Tinggi Badan: <strong x-text="(diknasMeta.tinggi || siswa.tinggi) ? (String(diknasMeta.tinggi || siswa.tinggi).replace(/\s*cm\s*$/i, '').trim() + ' cm') : '-'"></strong></div>
+                                                    <div>Berat Badan: <strong x-text="(diknasMeta.berat || siswa.berat) ? (String(diknasMeta.berat || siswa.berat).replace(/\s*kg\s*$/i, '').trim() + ' kg') : '-'"></strong></div>
+                                                </div>
+                                                <div class="col-span-3 border border-slate-300 rounded-lg p-2.5 bg-white">
+                                                    <div class="font-bold text-slate-900 uppercase text-[8.5pt] mb-1">Ketidakhadiran:</div>
+                                                    <div>Sakit: <strong x-text="(diknasMeta.sakit || 0) + ' hari'"></strong></div>
+                                                    <div>Izin: <strong x-text="(diknasMeta.izin || 0) + ' hari'"></strong></div>
+                                                    <div>Tanpa Ket.: <strong x-text="(diknasMeta.alpha || 0) + ' hari'"></strong></div>
+                                                </div>
+                                            </div>
+
+                                            <div class="grid grid-cols-3 gap-4 pt-2 text-[9.5pt] text-center">
+                                                <div class="flex flex-col items-center">
+                                                    <p class="leading-snug">Mengetahui,<br>Orang Tua/Wali</p>
+                                                    <div class="h-12 flex items-center justify-center my-1">
+                                                        <template x-if="signatures && signatures.wali">
+                                                            <img :src="signatures.wali" class="max-h-11 max-w-full object-contain">
+                                                        </template>
+                                                    </div>
+                                                    <p class="font-bold underline">( ....................... )</p>
+                                                </div>
+                                                <div class="flex flex-col items-center">
+                                                    <p class="leading-snug">Mengetahui,<br>Kepala PG-TK Al-Imam</p>
+                                                    <div class="h-12 flex items-center justify-center my-1">
+                                                        <template x-if="signatures && signatures.kepsek">
+                                                            <img :src="signatures.kepsek" class="max-h-11 max-w-full object-contain">
+                                                        </template>
+                                                    </div>
+                                                    <p class="font-bold underline">Rosi Selly, S.Sos., M.Pd.</p>
+                                                </div>
+                                                <div class="flex flex-col items-center">
+                                                    <p class="leading-snug">Bogor, <span x-text="new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})"></span><br>Guru Kelas</p>
+                                                    <div class="h-12 flex items-center justify-center my-1">
+                                                        <template x-if="signatures && signatures.guru">
+                                                            <img :src="signatures.guru" class="max-h-11 max-w-full object-contain">
+                                                        </template>
+                                                    </div>
+                                                    <p class="font-bold underline" x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id) || 'Ustadzah Wali Kelas'"></p>
+                                                </div>
+                                            </div>
                                         </div>
                                     </template>
                                 </div>
                             </template>
                         </div>
-
-                        <!-- Pertumbuhan, Ketidakhadiran, Refleksi & TTD 3 Kolom (Halaman Terakhir) -->
-                        <template x-if="idx === reportCategories.length - 1">
-                            <div class="mt-4 space-y-3 border-t border-gray-200 pt-3">
-                                <div class="grid grid-cols-12 gap-2 text-[9px]">
-                                    <div class="col-span-6 border border-slate-300 rounded-lg p-2 bg-amber-50/40">
-                                        <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Refleksi Orang Tua:</div>
-                                        <div class="text-slate-700 leading-snug min-h-[44px] whitespace-pre-wrap" x-text="diknasMeta.refleksi || ''"></div>
-                                    </div>
-                                    <div class="col-span-3 border border-slate-300 rounded-lg p-2 bg-white">
-                                        <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Pertumbuhan Fisik:</div>
-                                        <div>Tinggi Badan: <strong x-text="(diknasMeta.tinggi || siswa.tinggi) ? (String(diknasMeta.tinggi || siswa.tinggi).replace(/\s*cm\s*$/i, '').trim() + ' cm') : '-'"></strong></div>
-                                        <div>Berat Badan: <strong x-text="(diknasMeta.berat || siswa.berat) ? (String(diknasMeta.berat || siswa.berat).replace(/\s*kg\s*$/i, '').trim() + ' kg') : '-'"></strong></div>
-                                    </div>
-                                    <div class="col-span-3 border border-slate-300 rounded-lg p-2 bg-white">
-                                        <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Ketidakhadiran:</div>
-                                        <div>Sakit: <strong x-text="(diknasMeta.sakit || 0) + ' hari'"></strong></div>
-                                        <div>Izin: <strong x-text="(diknasMeta.izin || 0) + ' hari'"></strong></div>
-                                        <div>Tanpa Ket.: <strong x-text="(diknasMeta.alpha || 0) + ' hari'"></strong></div>
-                                    </div>
-                                </div>
-
-                                <div class="grid grid-cols-3 gap-4 pt-2 text-[10px] text-center">
-                                    <div class="flex flex-col items-center">
-                                        <p class="leading-tight">Mengetahui,<br>Orang Tua/Wali</p>
-                                        <div class="h-12 flex items-center justify-center my-1">
-                                            <template x-if="signatures && signatures.wali">
-                                                <img :src="signatures.wali" class="max-h-11 max-w-full object-contain">
-                                            </template>
-                                        </div>
-                                        <p class="font-bold underline">( ....................... )</p>
-                                    </div>
-                                    <div class="flex flex-col items-center">
-                                        <p class="leading-tight">Mengetahui,<br>Kepala PG-TK Al-Imam</p>
-                                        <div class="h-12 flex items-center justify-center my-1">
-                                            <template x-if="signatures && signatures.kepsek">
-                                                <img :src="signatures.kepsek" class="max-h-11 max-w-full object-contain">
-                                            </template>
-                                        </div>
-                                        <p class="font-bold underline">Rosi Selly, S.Sos., M.Pd.</p>
-                                    </div>
-                                    <div class="flex flex-col items-center">
-                                        <p class="leading-tight">Bogor, <span x-text="new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})"></span><br>Guru Kelas</p>
-                                        <div class="h-12 flex items-center justify-center my-1">
-                                            <template x-if="signatures && signatures.guru">
-                                                <img :src="signatures.guru" class="max-h-11 max-w-full object-contain">
-                                            </template>
-                                        </div>
-                                        <p class="font-bold underline" x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id) || 'Ustadzah Wali Kelas'"></p>
-                                    </div>
-                                </div>
-                            </div>
-                        </template>
                     </div>
                 </template>
-            </div>
 
-            <!-- Halaman Lanjutan A4 Penuh untuk Deskripsi & Foto (Jika tabel indikator panjang agar tidak terpotong & tetap full background A4) -->
+            <!-- Halaman Lanjutan A4 Penuh untuk Deskripsi & Foto (Jika tabel indikator panjang agar tetap 10.5pt tegak & full background A4) -->
             <template x-if="shouldSplitNarrativePage(cat, idx)">
                 <div class="print-page-break">
                     <div :style="getBgStyle(idx)" class="page-container" style="color: black;">
-                        <div class="flex justify-between items-center text-[8px] text-gray-500 border-b border-gray-200 pb-1 mb-4">
+                        <div class="flex justify-between items-center text-[8.5pt] text-gray-600 border-b border-gray-200 pb-1.5 mb-3.5">
                             <div><span class="font-bold">Laporan Capaian Pembelajaran PG-TK</span></div>
                             <div>Nama: <strong x-text="siswa.nama_lengkap"></strong> | Kelas: <span x-text="siswa.kelas_id"></span></div>
                             <div>Semester: <span x-text="semester"></span> | TA: 2026/2027</div>
                         </div>
 
-                        <h3 class="bg-indigo-900 p-2.5 font-bold text-white text-[10px] mb-4 rounded-lg tracking-wide uppercase"
+                        <h3 class="bg-indigo-900 px-3 py-2 font-bold text-white text-[10.5pt] mb-4 rounded-lg tracking-wide uppercase font-outfit"
                             x-text="getCategoryTitle(cat) + ' — Deskripsi & Dokumentasi'"></h3>
 
-                        <div class="narrative-card-box flex flex-col gap-3 border border-gray-200 p-5 rounded-xl bg-white shadow-sm">
-                            <div class="flex gap-6 items-start">
+                        <div class="narrative-card-box flex flex-col gap-3.5 border border-gray-200 p-5 rounded-xl bg-white shadow-sm">
+                            <div class="flex gap-5 items-start">
                                 <div class="flex-1">
-                                    <div class="text-[10.5px] font-bold text-gray-800 mb-1.5">DESKRIPSI RAPOR / NARRATIVE:</div>
-                                    <div class="text-[10.5px] leading-relaxed text-justify italic text-gray-600 font-medium whitespace-pre-wrap font-sans"
+                                    <div class="text-[10pt] font-bold text-emerald-950 mb-1.5 uppercase tracking-wide">Deskripsi Rapor / Narrative</div>
+                                    <div class="rapor-narrative-text text-justify whitespace-pre-wrap"
                                         x-text="localNarratives[cat]">
                                     </div>
                                 </div>
@@ -3646,7 +3653,7 @@
                                             <img :src="getPhotosFor(cat)[0]" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
                                         </template>
                                         <template x-if="getPhotosFor(cat).length === 0">
-                                            <div class="text-[9px] text-gray-400 select-none">[ Foto Kegiatan ]</div>
+                                            <div class="text-[8.5pt] text-gray-400 select-none">[ Foto Kegiatan ]</div>
                                         </template>
                                     </div>
                                 </template>
@@ -3665,28 +3672,28 @@
 
                         <!-- Pertumbuhan, Ketidakhadiran, Refleksi & TTD 3 Kolom (Halaman Terakhir) -->
                         <template x-if="idx === reportCategories.length - 1">
-                            <div class="mt-6 space-y-4 border-t border-gray-200 pt-4">
-                                <div class="grid grid-cols-12 gap-2.5 text-[9.5px]">
+                            <div class="mt-5 space-y-4 border-t border-gray-200 pt-4">
+                                <div class="grid grid-cols-12 gap-2.5 text-[9.5pt]">
                                     <div class="col-span-6 border border-slate-300 rounded-lg p-2.5 bg-amber-50/40">
-                                        <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-1">Refleksi Orang Tua:</div>
+                                        <div class="font-bold text-slate-900 uppercase text-[8.5pt] mb-1">Refleksi Orang Tua:</div>
                                         <div class="text-slate-700 leading-snug min-h-[56px] whitespace-pre-wrap" x-text="diknasMeta.refleksi || ''"></div>
                                     </div>
                                     <div class="col-span-3 border border-slate-300 rounded-lg p-2.5 bg-white">
-                                        <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-1">Pertumbuhan Fisik:</div>
+                                        <div class="font-bold text-slate-900 uppercase text-[8.5pt] mb-1">Pertumbuhan Fisik:</div>
                                         <div>Tinggi Badan: <strong x-text="(diknasMeta.tinggi || siswa.tinggi) ? (String(diknasMeta.tinggi || siswa.tinggi).replace(/\s*cm\s*$/i, '').trim() + ' cm') : '-'"></strong></div>
                                         <div>Berat Badan: <strong x-text="(diknasMeta.berat || siswa.berat) ? (String(diknasMeta.berat || siswa.berat).replace(/\s*kg\s*$/i, '').trim() + ' kg') : '-'"></strong></div>
                                     </div>
                                     <div class="col-span-3 border border-slate-300 rounded-lg p-2.5 bg-white">
-                                        <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-1">Ketidakhadiran:</div>
+                                        <div class="font-bold text-slate-900 uppercase text-[8.5pt] mb-1">Ketidakhadiran:</div>
                                         <div>Sakit: <strong x-text="(diknasMeta.sakit || 0) + ' hari'"></strong></div>
                                         <div>Izin: <strong x-text="(diknasMeta.izin || 0) + ' hari'"></strong></div>
                                         <div>Tanpa Ket.: <strong x-text="(diknasMeta.alpha || 0) + ' hari'"></strong></div>
                                     </div>
                                 </div>
 
-                                <div class="grid grid-cols-3 gap-4 pt-3 text-[10px] text-center">
+                                <div class="grid grid-cols-3 gap-4 pt-3 text-[9.5pt] text-center">
                                     <div class="flex flex-col items-center">
-                                        <p class="leading-tight">Mengetahui,<br>Orang Tua/Wali</p>
+                                        <p class="leading-snug">Mengetahui,<br>Orang Tua/Wali</p>
                                         <div class="h-14 flex items-center justify-center my-1">
                                             <template x-if="signatures && signatures.wali">
                                                 <img :src="signatures.wali" class="max-h-12 max-w-full object-contain">
@@ -3695,7 +3702,7 @@
                                         <p class="font-bold underline">( ....................... )</p>
                                     </div>
                                     <div class="flex flex-col items-center">
-                                        <p class="leading-tight">Mengetahui,<br>Kepala PG-TK Al-Imam</p>
+                                        <p class="leading-snug">Mengetahui,<br>Kepala PG-TK Al-Imam</p>
                                         <div class="h-14 flex items-center justify-center my-1">
                                             <template x-if="signatures && signatures.kepsek">
                                                 <img :src="signatures.kepsek" class="max-h-12 max-w-full object-contain">
@@ -3704,7 +3711,7 @@
                                         <p class="font-bold underline">Rosi Selly, S.Sos., M.Pd.</p>
                                     </div>
                                     <div class="flex flex-col items-center">
-                                        <p class="leading-tight">Bogor, <span x-text="new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})"></span><br>Guru Kelas</p>
+                                        <p class="leading-snug">Bogor, <span x-text="new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})"></span><br>Guru Kelas</p>
                                         <div class="h-14 flex items-center justify-center my-1">
                                             <template x-if="signatures && signatures.guru">
                                                 <img :src="signatures.guru" class="max-h-12 max-w-full object-contain">
@@ -9730,14 +9737,32 @@
                     });
                 },
 
+                getIndicatorChunks(cat, idx) {
+                    const items = this.getIndicatorsFor(cat) || [];
+                    if (items.length === 0) {
+                        return [{ items: [], startIdx: 0, pageNum: 1, totalPages: 1 }];
+                    }
+                    const firstLimit = idx === 0 ? 18 : 26;
+                    const nextLimit = 26;
+                    const chunks = [];
+                    let start = 0;
+                    while (start < items.length) {
+                        const limit = chunks.length === 0 ? firstLimit : nextLimit;
+                        chunks.push({ items: items.slice(start, start + limit), startIdx: start });
+                        start += limit;
+                    }
+                    return chunks.map((ch, i) => ({ ...ch, pageNum: i + 1, totalPages: chunks.length }));
+                },
+
                 shouldSplitNarrativePage(cat, idx) {
-                    const count = this.getIndicatorsFor(cat).length;
+                    const chunks = this.getIndicatorChunks(cat, idx);
+                    const lastLen = chunks[chunks.length - 1].items.length;
                     const photoCount = this.getPhotosFor(cat).length;
-                    const isFirst = idx === 0;
+                    const isFirstSingle = idx === 0 && chunks.length === 1;
                     const isLast = idx === (this.reportCategories.length - 1);
-                    if (isLast) return count > 10;
-                    if (isFirst) return count > (photoCount >= 2 ? 12 : 16);
-                    return count > (photoCount >= 2 ? 18 : 22);
+                    if (isLast) return lastLen > (photoCount >= 2 ? 4 : 7);
+                    if (isFirstSingle) return lastLen > (photoCount >= 2 ? 7 : 10);
+                    return lastLen > (photoCount >= 2 ? 10 : 14);
                 },
 
                 getRating(idIktp) {
