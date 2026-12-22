@@ -614,169 +614,212 @@
                 <div x-show="view==='dash'" class="space-y-6">
                     
                     <!-- ============================================== -->
-                    <!-- DASHBOARD WALI MURID (PORTAL ORANG TUA SISWA)  -->
+                    <!-- DASHBOARD WALI MURID (1-LAYAR INTERAKTIF & MOBILE-FIRST) -->
                     <!-- ============================================== -->
                     <template x-if="user.role === 'WALI'">
-                        <div class="space-y-6">
+                        <div class="space-y-3.5 max-w-5xl mx-auto">
                             
-                            <!-- Banner Profil Ananda -->
-                            <div class="bento-card p-6 sm:p-8 bg-gradient-to-r from-emerald-950 via-teal-950 to-slate-950 text-white border-emerald-800 shadow-xl relative overflow-hidden">
-                                <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
-                                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative z-10">
-                                    <div class="flex items-center gap-4">
-                                        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/10 backdrop-blur-md border-2 border-emerald-400/30 flex items-center justify-center text-3xl sm:text-4xl shadow-inner">
-                                            <span>👧</span>
+                            <!-- 1. COMPACT HERO PROFILE CARD -->
+                            <div class="rounded-2xl sm:rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-emerald-900 via-teal-900 to-slate-900 text-white shadow-lg relative overflow-hidden">
+                                <div class="absolute -right-8 -top-8 w-36 h-36 bg-emerald-400/15 rounded-full blur-2xl pointer-events-none"></div>
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 relative z-10">
+                                    <div class="flex items-center gap-3.5 min-w-0">
+                                        <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/15 backdrop-blur-md border border-emerald-300/30 flex items-center justify-center text-3xl shrink-0 shadow-inner">
+                                            <span x-text="waliStudent.jenis_kelamin === 'L' ? '👦' : '👧'"></span>
                                         </div>
-                                        <div class="space-y-1">
-                                            <div class="flex items-center gap-2">
-                                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-mono font-bold uppercase border border-emerald-500/30">
-                                                    Portal e-Rapor & Tumbuh Kembang
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                                                <span class="px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 text-[10px] font-bold border border-emerald-400/30">
+                                                    TA 2026/2027 • Smt 1
                                                 </span>
-                                                <span class="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold">
-                                                    TA 2026/2027
-                                                </span>
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border"
+                                                    :class="waliStudent.accessStatus === 'APPROVED_YAYASAN' ? 'bg-amber-400/20 text-amber-200 border-amber-300/40' : 'bg-teal-400/20 text-teal-100 border-teal-300/30'"
+                                                    x-text="waliStudent.accessStatus === 'APPROVED_YAYASAN' ? '🔓 Approved Yayasan' : '✓ Administrasi Lunas'"></span>
                                             </div>
-                                            <h2 class="text-xl sm:text-2xl font-black text-white" x-text="user.nama"></h2>
-                                            <p class="text-xs text-emerald-200/80">
-                                                Unit / Kelas: <strong class="text-white" x-text="user.unit || 'TK'"></strong> • NIS: <span class="font-mono" x-text="user.nis || '-'"></span>
+                                            <h2 class="text-base sm:text-xl font-black text-white leading-tight truncate" x-text="waliStudent.nama_lengkap || user.nama"></h2>
+                                            <p class="text-[11px] sm:text-xs text-emerald-100/85 truncate mt-0.5">
+                                                <strong class="text-white" x-text="(waliStudent.kelas_id || user.unit || 'TK') + (waliStudent.Nama_Kelas ? ' ' + waliStudent.Nama_Kelas : '')"></strong>
+                                                • Wali: <span x-text="waliStudent.wali_kelas || 'Ustadzah'"></span>
+                                                • NIS <span class="font-mono" x-text="waliStudent.nis || user.nis || '-'"></span>
                                             </p>
                                         </div>
                                     </div>
 
-                                    <div class="flex items-center gap-3">
-                                        <div class="bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-white/20 text-center">
-                                            <div class="text-[10px] uppercase font-bold text-emerald-300">Presensi Kehadiran</div>
-                                            <div class="text-lg sm:text-xl font-black text-white">98.5% <span class="text-[10px] font-normal text-emerald-300">(Rajin)</span></div>
-                                        </div>
-                                        <button @click="view='tk_out'" class="px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white text-xs font-bold rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center gap-1.5 cursor-pointer">
-                                            <i data-lucide="printer" class="w-4 h-4"></i>
-                                            <span>Rapor Resmi</span>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <button @click="view='tk_out'" class="flex-1 sm:flex-none h-10 px-4 bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 text-xs font-extrabold rounded-xl shadow-md transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                                            <span>Buka Rapor A4</span>
+                                        </button>
+                                        <button @click="view='tk_psiko'" class="h-10 px-3.5 bg-white/15 hover:bg-white/25 text-white text-xs font-bold rounded-xl border border-white/20 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                                            <i data-lucide="brain" class="w-4 h-4"></i>
+                                            <span class="hidden sm:inline">Psikotes</span>
                                         </button>
                                     </div>
+                                </div>
+
+                                <!-- 2. 4 LIVE STAT PILLS (REAL DATA ANANDA) -->
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3.5 pt-3.5 border-t border-white/15 relative z-10">
+                                    <button type="button" @click="view='kms'" class="text-left p-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 transition-all cursor-pointer">
+                                        <div class="text-[10px] text-emerald-200 font-semibold">📏 Tinggi Badan</div>
+                                        <div class="text-sm sm:text-base font-black text-white mt-0.5" x-text="waliStudent.tinggiLabel"></div>
+                                    </button>
+                                    <button type="button" @click="view='kms'" class="text-left p-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 transition-all cursor-pointer">
+                                        <div class="text-[10px] text-emerald-200 font-semibold">⚖️ Berat Badan</div>
+                                        <div class="text-sm sm:text-base font-black text-white mt-0.5" x-text="waliStudent.beratLabel"></div>
+                                    </button>
+                                    <div class="p-2.5 rounded-xl bg-white/10 border border-white/10">
+                                        <div class="text-[10px] text-emerald-200 font-semibold">📅 Presensi Smt 1</div>
+                                        <div class="text-xs sm:text-sm font-black text-white mt-1" x-text="'S:' + waliStudent.sakit + ' • I:' + waliStudent.izin + ' • A:' + waliStudent.alpha"></div>
+                                    </div>
+                                    <button type="button" @click="view='portofolio'" class="text-left p-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 transition-all cursor-pointer">
+                                        <div class="text-[10px] text-emerald-200 font-semibold">🎨 Karya &amp; Status</div>
+                                        <div class="text-xs sm:text-sm font-black text-white mt-1 truncate" x-text="waliStudent.photoCount > 0 ? (waliStudent.photoCount + ' Foto Karya') : 'Siap Dipantau'"></div>
+                                    </button>
                                 </div>
                             </div>
 
-                            <!-- 4 ACHIEVEMENT BADGES (LENCANA APRESIASI ANANDA) -->
-                            <div class="space-y-2">
-                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                                    <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
-                                    <span>Lencana Prestasi & Karakter Positif Ananda</span>
-                                </h3>
-                                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                                    <div class="bento-card p-4 bg-emerald-50/50 border-emerald-100 flex items-center gap-3">
-                                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-xl flex-shrink-0">🌟</div>
-                                        <div>
-                                            <div class="text-xs font-bold text-slate-900">Ananda Mandiri</div>
-                                            <div class="text-[10px] text-slate-500">Merapikan mainan & sepatu sendiri</div>
-                                        </div>
-                                    </div>
-                                    <div class="bento-card p-4 bg-teal-50/50 border-teal-100 flex items-center gap-3">
-                                        <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center text-xl flex-shrink-0">🕌</div>
-                                        <div>
-                                            <div class="text-xs font-bold text-slate-900">Bintang Diniyyah</div>
-                                            <div class="text-[10px] text-slate-500">Fasih melafalkan doa & surat pendek</div>
-                                        </div>
-                                    </div>
-                                    <div class="bento-card p-4 bg-purple-50/50 border-purple-100 flex items-center gap-3">
-                                        <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-800 flex items-center justify-center text-xl flex-shrink-0">🎨</div>
-                                        <div>
-                                            <div class="text-xs font-bold text-slate-900">Kreatif & Ceria</div>
-                                            <div class="text-[10px] text-slate-500">Antusias bereksplorasi seni & sains</div>
-                                        </div>
-                                    </div>
-                                    <div class="bento-card p-4 bg-sky-50/50 border-sky-100 flex items-center gap-3">
-                                        <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center text-xl flex-shrink-0">🏃‍♂️</div>
-                                        <div>
-                                            <div class="text-xs font-bold text-slate-900">Fisik Tangkas</div>
-                                            <div class="text-[10px] text-slate-500">Motorik kasar & kelincahan prima</div>
-                                        </div>
-                                    </div>
-                                </div>
+                            <!-- 3. MENU CEPAT INTERAKTIF (6 TILES — 3x2 MOBILE, 6x1 DESKTOP) -->
+                            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                                <button type="button" @click="view='tk_out'" class="group p-3 rounded-2xl bg-white hover:bg-emerald-50 border border-slate-200/90 hover:border-emerald-300 shadow-2xs transition-all flex flex-col items-center text-center gap-1.5 cursor-pointer active:scale-95">
+                                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg group-hover:scale-105 transition-transform">📄</div>
+                                    <div class="text-[11px] font-extrabold text-slate-800 leading-tight">Rapor A4</div>
+                                    <div class="text-[9px] text-slate-400 hidden sm:block">Lihat &amp; Cetak</div>
+                                </button>
+                                <button type="button" @click="view='tk_chk'" class="group p-3 rounded-2xl bg-white hover:bg-sky-50 border border-slate-200/90 hover:border-sky-300 shadow-2xs transition-all flex flex-col items-center text-center gap-1.5 cursor-pointer active:scale-95">
+                                    <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-lg group-hover:scale-105 transition-transform">✅</div>
+                                    <div class="text-[11px] font-extrabold text-slate-800 leading-tight">Checklist</div>
+                                    <div class="text-[9px] text-slate-400 hidden sm:block">Capaian IKTP</div>
+                                </button>
+                                <button type="button" @click="view='diniyyah'" class="group p-3 rounded-2xl bg-white hover:bg-teal-50 border border-slate-200/90 hover:border-teal-300 shadow-2xs transition-all flex flex-col items-center text-center gap-1.5 cursor-pointer active:scale-95">
+                                    <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-lg group-hover:scale-105 transition-transform">🕌</div>
+                                    <div class="text-[11px] font-extrabold text-slate-800 leading-tight">Diniyyah</div>
+                                    <div class="text-[9px] text-slate-400 hidden sm:block">Hafalan &amp; Doa</div>
+                                </button>
+                                <button type="button" @click="view='portofolio'" class="group p-3 rounded-2xl bg-white hover:bg-purple-50 border border-slate-200/90 hover:border-purple-300 shadow-2xs transition-all flex flex-col items-center text-center gap-1.5 cursor-pointer active:scale-95">
+                                    <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg group-hover:scale-105 transition-transform">🎨</div>
+                                    <div class="text-[11px] font-extrabold text-slate-800 leading-tight">Portofolio</div>
+                                    <div class="text-[9px] text-slate-400 hidden sm:block">Galeri Karya</div>
+                                </button>
+                                <button type="button" @click="view='kms'" class="group p-3 rounded-2xl bg-white hover:bg-rose-50 border border-slate-200/90 hover:border-rose-300 shadow-2xs transition-all flex flex-col items-center text-center gap-1.5 cursor-pointer active:scale-95">
+                                    <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-lg group-hover:scale-105 transition-transform">📈</div>
+                                    <div class="text-[11px] font-extrabold text-slate-800 leading-tight">KMS Fisik</div>
+                                    <div class="text-[9px] text-slate-400 hidden sm:block">Tinggi &amp; Berat</div>
+                                </button>
+                                <button type="button" @click="view='tk_psiko'" class="group p-3 rounded-2xl bg-white hover:bg-amber-50 border border-slate-200/90 hover:border-amber-300 shadow-2xs transition-all flex flex-col items-center text-center gap-1.5 cursor-pointer active:scale-95">
+                                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg group-hover:scale-105 transition-transform">🧠</div>
+                                    <div class="text-[11px] font-extrabold text-slate-800 leading-tight">Psikotes</div>
+                                    <div class="text-[9px] text-slate-400 hidden sm:block">Hasil ASQ-3</div>
+                                </button>
                             </div>
 
-                            <!-- RINGKASAN KESEHATAN FISIK (KMS) & SARAN PEMBINAAN -->
-                            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                                <!-- Kartu KMS -->
-                                <div class="bento-card p-6 space-y-4">
-                                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                                            <i data-lucide="activity" class="w-4 h-4 text-rose-500"></i>
-                                            <span>Pertumbuhan Fisik (KMS)</span>
-                                        </h4>
-                                        <button @click="view='kms'" class="text-[11px] text-emerald-700 font-bold hover:underline">Detail ↗</button>
-                                    </div>
-                                    <div class="grid grid-cols-2 gap-2 text-center">
-                                        <div class="p-3 bg-slate-50 rounded-xl">
-                                            <div class="text-[10px] text-slate-400 font-bold uppercase">Tinggi</div>
-                                            <div class="text-base font-black text-slate-900 mt-0.5">104 <span class="text-[9px] font-normal">cm</span></div>
+                            <!-- 4. KARTU INTERAKTIF 3-TAB (RINGKAS DALAM 1 LAYAR, TANPA SCROLL PANJANG) -->
+                            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+                                <!-- Pill Tab Header -->
+                                <div class="p-2 bg-slate-50/90 border-b border-slate-200/80 grid grid-cols-3 gap-1.5">
+                                    <button type="button" @click="waliDashTab='ringkasan'"
+                                        class="py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1"
+                                        :class="waliDashTab==='ringkasan' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-white'">
+                                        <span>✨</span><span>Ringkasan</span>
+                                    </button>
+                                    <button type="button" @click="waliDashTab='psikotes'"
+                                        class="py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1"
+                                        :class="waliDashTab==='psikotes' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-white'">
+                                        <span>🧠</span><span>ASQ-3</span>
+                                    </button>
+                                    <button type="button" @click="waliDashTab='refleksi'; loadWaliRefleksi()"
+                                        class="py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1"
+                                        :class="waliDashTab==='refleksi' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-white'">
+                                        <span>✍️</span><span>Refleksi Ortu</span>
+                                    </button>
+                                </div>
+
+                                <!-- TAB 1: RINGKASAN & LENCANA -->
+                                <div x-show="waliDashTab==='ringkasan'" class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                                    <div class="md:col-span-7 space-y-2.5">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">💬 Catatan Wali Kelas</span>
+                                            <span class="text-[10px] font-bold text-slate-500" x-text="waliStudent.wali_kelas || 'Ustadzah Wali Kelas'"></span>
                                         </div>
-                                        <div class="p-3 bg-slate-50 rounded-xl">
-                                            <div class="text-[10px] text-slate-400 font-bold uppercase">Berat</div>
-                                            <div class="text-base font-black text-slate-900 mt-0.5">16.5 <span class="text-[9px] font-normal">kg</span></div>
-                                        </div>
+                                        <p class="text-xs sm:text-[13px] text-slate-700 leading-relaxed bg-emerald-50/60 border border-emerald-100 rounded-xl p-3.5"
+                                            x-text="waliStudent.parentAffirmation || ('Alhamdulillah, Ananda ' + (waliStudent.nama_lengkap || user.nama) + ' tumbuh dan berkembang dengan ceria serta aktif mengikuti pembelajaran di kelas.')"></p>
                                     </div>
-                                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-medium">
-                                        ✓ <strong>Status Gizi:</strong> Normal & Ideal sesuai Kurva Tumbuh Kembang Standar WHO / Kemenkes RI.
+                                    <div class="md:col-span-5 grid grid-cols-2 gap-2">
+                                        <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100 flex items-center gap-2">
+                                            <span class="text-lg">🌟</span>
+                                            <div class="min-w-0">
+                                                <div class="text-[11px] font-extrabold text-slate-900 truncate">Mandiri</div>
+                                                <div class="text-[9px] text-slate-500 truncate">Bina diri &amp; rapi</div>
+                                            </div>
+                                        </div>
+                                        <div class="p-2.5 rounded-xl bg-teal-50/70 border border-teal-100 flex items-center gap-2">
+                                            <span class="text-lg">🕌</span>
+                                            <div class="min-w-0">
+                                                <div class="text-[11px] font-extrabold text-slate-900 truncate">Diniyyah</div>
+                                                <div class="text-[9px] text-slate-500 truncate">Doa &amp; adab Islami</div>
+                                            </div>
+                                        </div>
+                                        <div class="p-2.5 rounded-xl bg-purple-50/70 border border-purple-100 flex items-center gap-2">
+                                            <span class="text-lg">🎨</span>
+                                            <div class="min-w-0">
+                                                <div class="text-[11px] font-extrabold text-slate-900 truncate">Kreatif</div>
+                                                <div class="text-[9px] text-slate-500 truncate">Seni &amp; STEAM</div>
+                                            </div>
+                                        </div>
+                                        <div class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-100 flex items-center gap-2">
+                                            <span class="text-lg">🏃‍♂️</span>
+                                            <div class="min-w-0">
+                                                <div class="text-[11px] font-extrabold text-slate-900 truncate">Tangkas</div>
+                                                <div class="text-[9px] text-slate-500 truncate">Motorik optimal</div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
 
-                                <!-- Pesan Hangat Guru -->
-                                <div class="bento-card p-6 space-y-3 lg:col-span-2">
-                                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                                            <i data-lucide="heart-handshake" class="w-4 h-4 text-emerald-600"></i>
-                                            <span>Catatan Hangat & Tips Pembinaan di Rumah</span>
-                                        </h4>
-                                        <span class="text-[10px] font-mono text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full font-bold">Ustadzah Wali Kelas</span>
+                                <!-- TAB 2: RINGKASAN PSIKOTES ASQ-3 -->
+                                <div x-show="waliDashTab==='psikotes'" class="p-4 sm:p-5 space-y-3">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <div class="text-xs font-extrabold text-slate-900">Ringkasan Screening Tumbuh Kembang (ASQ-3)</div>
+                                            <div class="text-[11px] text-emerald-700 font-semibold" x-text="waliStudent.statusLabel || 'Berkembang Sesuai Usianya'"></div>
+                                        </div>
+                                        <button type="button" @click="view='tk_psiko'" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">
+                                            Detail Lengkap →
+                                        </button>
                                     </div>
-                                    <p class="text-xs text-slate-700 leading-relaxed italic">
-                                        "Alhamdulillah, Ananda menunjukkan antusiasme yang sangat menyenangkan setiap pagi di sekolah. Ananda mudah berbaur dengan teman, senang mendengarkan kisah nabi, serta santun saat berbicara dengan ustadzah. Untuk di rumah, Ayah & Bunda dapat sering mengajak ananda bercerita tentang kegiatannya hari ini dan membacakan buku cerita sebelum tidur agar pembendaharaan katanya semakin kaya."
-                                    </p>
-                                    <div class="pt-2 flex flex-wrap items-center gap-3 text-xs">
-                                        <button @click="view='diniyyah'" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 font-bold text-[11px] flex items-center gap-1.5 transition-all">
-                                            <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Cek Hafalan Doa & Hadits
-                                        </button>
-                                        <button @click="view='portofolio'" class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-bold text-[11px] flex items-center gap-1.5 transition-all">
-                                            <i data-lucide="palette" class="w-3.5 h-3.5"></i> Lihat Karya Gambar Ananda
-                                        </button>
-                                        <button @click="view='tk_psiko'" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-[11px] flex items-center gap-1.5 transition-all">
-                                            <i data-lucide="brain" class="w-3.5 h-3.5"></i> Hasil Observasi Psikologi (ASQ-3)
-                                        </button>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                                        <template x-for="(sc, key) in (waliStudent.asqScores || {})" :key="key">
+                                            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                                                <div class="flex items-center justify-between text-[10px]">
+                                                    <span class="font-bold text-slate-700 truncate" x-text="sc.label"></span>
+                                                    <span class="font-black text-emerald-700" x-text="(sc.percent || 90) + '%'"></span>
+                                                </div>
+                                                <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                                                    <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500" :style="'width:' + (sc.percent || 90) + '%'"></div>
+                                                </div>
+                                            </div>
+                                        </template>
                                     </div>
                                 </div>
-                            </div>
 
-                            <!-- TIMELINE MILESTONE SEMESTER BERJALAN -->
-                            <div class="bento-card p-6 space-y-4">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                                    <i data-lucide="calendar" class="w-4 h-4 text-teal-600"></i>
-                                    <span>Alur Jejak Perkembangan Semester Ini</span>
-                                </h4>
-                                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-                                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-                                        <div class="text-[10px] font-bold text-emerald-700 uppercase">Juli 2026</div>
-                                        <div class="font-bold text-slate-900 text-xs">Masa Pengenalan</div>
-                                        <div class="text-[10px] text-slate-500">Adaptasi ceria, mengenal ustadzah & adab kelas.</div>
+                                <!-- TAB 3: ISI REFLEKSI ORANG TUA LANGSUNG KE RAPOR -->
+                                <div x-show="waliDashTab==='refleksi'" class="p-4 sm:p-5 space-y-3">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <div class="text-xs font-extrabold text-slate-900">✍️ Refleksi Orang Tua / Wali Murid (Semester 1)</div>
+                                            <div class="text-[11px] text-slate-500">Tulisan Ayah/Bunda di sini akan otomatis tampil pada kolom <strong>Refleksi Orang Tua</strong> di Rapor Ananda.</div>
+                                        </div>
+                                        <span x-show="waliRefleksiSaved" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ Tersimpan ke Rapor</span>
                                     </div>
-                                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-                                        <div class="text-[10px] font-bold text-emerald-700 uppercase">Agustus 2026</div>
-                                        <div class="font-bold text-slate-900 text-xs">Kemandirian Dini</div>
-                                        <div class="text-[10px] text-slate-500">Makan mandiri & hafal doa sebelum makan.</div>
-                                    </div>
-                                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-                                        <div class="text-[10px] font-bold text-emerald-700 uppercase">September 2026</div>
-                                        <div class="font-bold text-slate-900 text-xs">STEAM & Warna</div>
-                                        <div class="text-[10px] text-slate-500">Mencampur warna, eksplorasi tanah liat & puzzle.</div>
-                                    </div>
-                                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-                                        <div class="text-[10px] font-bold text-emerald-700 uppercase">Oktober 2026</div>
-                                        <div class="font-bold text-slate-900 text-xs">Bahasa & ESL</div>
-                                        <div class="text-[10px] text-slate-500">Greeting English & hafalan Surat An-Nas.</div>
-                                    </div>
-                                    <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-300 space-y-1">
-                                        <div class="text-[10px] font-bold text-emerald-800 uppercase">November 2026</div>
-                                        <div class="font-bold text-emerald-950 text-xs">Evaluasi & Rapor</div>
-                                        <div class="text-[10px] text-emerald-800">Capaian optimal di 8 elemen siap dibagikan!</div>
+                                    <textarea x-model="waliRefleksiInput" rows="3"
+                                        placeholder="Tuliskan kesan, doa, atau perkembangan ananda di rumah selama semester ini..."
+                                        class="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-400 text-xs text-slate-800 bg-slate-50/50 outline-none"></textarea>
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <button type="button" @click="saveWaliRefleksi()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs cursor-pointer">
+                                            💾 Simpan Refleksi ke Rapor
+                                        </button>
+                                        <button type="button" @click="view='tk_out'" class="text-xs font-bold text-emerald-700 hover:underline cursor-pointer">
+                                            Lihat di Rapor A4 →
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -5164,6 +5207,9 @@
                 siswaSearch: '',
                 syncingDb: false,
                 lastSyncTime: '',
+                waliDashTab: 'ringkasan',
+                waliRefleksiInput: '',
+                waliRefleksiSaved: false,
 
                 // 2.1 State Jurnal Anekdot & Mood
                 jurnalFilterKelas: '',
@@ -5379,6 +5425,61 @@
 
                 get visibleSiswas() {
                     return window.filterStudentsByActiveUser(this.listSiswa, this.user);
+                },
+
+                get waliStudent() {
+                    const nis = String(this.user?.nis || '').trim();
+                    const s = (this.listSiswa || []).find(x => String(x.nis || '').trim() === nis) || (this.visibleSiswas || [])[0] || {};
+                    let tb = String(s.tinggi || '').replace(/\s*cm\s*$/i, '').trim();
+                    let bb = String(s.berat || '').replace(/\s*kg\s*$/i, '').trim();
+                    try {
+                        const kmsAll = JSON.parse(localStorage.getItem('alimam_kms_v1') || '{}');
+                        const list = Array.isArray(kmsAll[nis]) ? kmsAll[nis] : [];
+                        if (list.length > 0) {
+                            const latest = list[list.length - 1];
+                            if (latest.tinggi) tb = String(latest.tinggi).replace(/\s*cm\s*$/i, '').trim();
+                            if (latest.berat) bb = String(latest.berat).replace(/\s*kg\s*$/i, '').trim();
+                        }
+                    } catch(e) {}
+                    let photoCount = 0;
+                    try {
+                        const allP = JSON.parse(localStorage.getItem('alimam_portofolio_v1') || '[]');
+                        photoCount = allP.filter(p => String(p.nis || '').trim() === nis).length;
+                    } catch(e) {}
+                    const acc = (typeof this.getWaliAccessStatus === 'function' && nis) ? this.getWaliAccessStatus(nis) : { status: 'LUNAS' };
+                    return {
+                        ...s,
+                        tinggiLabel: tb ? (tb + ' cm') : '-',
+                        beratLabel: bb ? (bb + ' kg') : '-',
+                        sakit: Number(s.sakit || 0),
+                        izin: Number(s.izin || 0),
+                        alpha: Number(s.alpha || 0),
+                        photoCount,
+                        accessStatus: acc.status || 'LUNAS'
+                    };
+                },
+
+                loadWaliRefleksi() {
+                    const nis = String(this.user?.nis || '').trim();
+                    if (!nis) return;
+                    try {
+                        const meta = JSON.parse(localStorage.getItem(`alimam_diknas_meta_${nis}_1`) || '{}');
+                        this.waliRefleksiInput = meta.refleksi || '';
+                    } catch(e) { this.waliRefleksiInput = ''; }
+                },
+
+                saveWaliRefleksi() {
+                    const nis = String(this.user?.nis || '').trim();
+                    if (!nis) return;
+                    try {
+                        const key = `alimam_diknas_meta_${nis}_1`;
+                        const meta = JSON.parse(localStorage.getItem(key) || '{}');
+                        meta.refleksi = String(this.waliRefleksiInput || '').trim();
+                        localStorage.setItem(key, JSON.stringify(meta));
+                        this.waliRefleksiSaved = true;
+                        setTimeout(() => { this.waliRefleksiSaved = false; }, 3500);
+                        if (typeof showToast === 'function') showToast('✓ Refleksi Orang Tua berhasil disimpan & otomatis tampil di Rapor Ananda!');
+                    } catch(e) {}
                 },
 
                 checkRoleSecurity() {
