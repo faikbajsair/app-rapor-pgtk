@@ -3486,92 +3486,195 @@
                     </template>
                 </div>
 
-                <!-- Narasi / Deskripsi Box (Solid bg-white to block watermark behind text) -->
-                <div class="narrative-card-box flex flex-col gap-3 mt-4 border border-gray-200 p-4 rounded-xl bg-white shadow-sm">
-                    <div class="flex gap-6 items-start">
-                        <div class="flex-1">
-                            <div class="text-[10px] font-bold text-gray-800 mb-1">DESKRIPSI RAPOR / NARRATIVE:</div>
-                            <div class="text-[10px] leading-relaxed text-justify italic text-gray-600 font-medium whitespace-pre-wrap font-sans"
-                                x-text="localNarratives[cat]">
-                            </div>
-                        </div>
-                        <template x-if="getPhotosFor(cat).length <= 1">
-                            <div class="w-48 h-36 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs flex-shrink-0">
-                                <template x-if="getPhotosFor(cat).length === 1">
-                                    <img :src="getPhotosFor(cat)[0]" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
+                <!-- Narasi / Deskripsi Box (Tetap di halaman yang sama jika indikator ringkas) -->
+                <template x-if="!shouldSplitNarrativePage(cat, idx)">
+                    <div>
+                        <div class="narrative-card-box flex flex-col gap-3 mt-4 border border-gray-200 p-4 rounded-xl bg-white shadow-sm">
+                            <div class="flex gap-6 items-start">
+                                <div class="flex-1">
+                                    <div class="text-[10px] font-bold text-gray-800 mb-1">DESKRIPSI RAPOR / NARRATIVE:</div>
+                                    <div class="text-[10px] leading-relaxed text-justify italic text-gray-600 font-medium whitespace-pre-wrap font-sans"
+                                        x-text="localNarratives[cat]">
+                                    </div>
+                                </div>
+                                <template x-if="getPhotosFor(cat).length <= 1">
+                                    <div class="w-48 h-36 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs flex-shrink-0">
+                                        <template x-if="getPhotosFor(cat).length === 1">
+                                            <img :src="getPhotosFor(cat)[0]" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
+                                        </template>
+                                        <template x-if="getPhotosFor(cat).length === 0">
+                                            <div class="text-[9px] text-gray-400 select-none">[ Foto Kegiatan ]</div>
+                                        </template>
+                                    </div>
                                 </template>
-                                <template x-if="getPhotosFor(cat).length === 0">
-                                    <div class="text-[9px] text-gray-400 select-none">[ Foto Kegiatan ]</div>
-                                </template>
                             </div>
-                        </template>
-                    </div>
-                    <!-- Multi-Photo Grid (Bulk Images >= 2) -->
-                    <template x-if="getPhotosFor(cat).length >= 2">
-                        <div class="grid gap-2.5 pt-2.5 border-t border-gray-100"
-                             :class="getPhotosFor(cat).length >= 3 ? 'grid-cols-3' : 'grid-cols-2'">
-                            <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
-                                <div class="h-36 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs">
-                                    <img :src="pUrl" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
+                            <template x-if="getPhotosFor(cat).length >= 2">
+                                <div class="grid gap-2.5 pt-2.5 border-t border-gray-100"
+                                     :class="getPhotosFor(cat).length >= 3 ? 'grid-cols-3' : 'grid-cols-2'">
+                                    <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
+                                        <div class="h-36 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs">
+                                            <img :src="pUrl" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
+                                        </div>
+                                    </template>
                                 </div>
                             </template>
                         </div>
-                    </template>
-                </div>
 
-                <!-- Pertumbuhan, Ketidakhadiran, Refleksi & TTD 3 Kolom (Ditampilkan di Halaman Terakhir / Science) -->
-                <template x-if="idx === reportCategories.length - 1">
-                    <div class="mt-4 space-y-3 border-t border-gray-200 pt-3">
-                        <div class="grid grid-cols-12 gap-2 text-[9px]">
-                            <div class="col-span-6 border border-slate-300 rounded-lg p-2 bg-amber-50/40">
-                                <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Refleksi Orang Tua:</div>
-                                <div class="text-slate-700 leading-snug min-h-[44px] whitespace-pre-wrap" x-text="diknasMeta.refleksi || ''"></div>
-                            </div>
-                            <div class="col-span-3 border border-slate-300 rounded-lg p-2 bg-white">
-                                <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Pertumbuhan Fisik:</div>
-                                <div>Tinggi Badan: <strong x-text="(diknasMeta.tinggi || siswa.tinggi) ? (String(diknasMeta.tinggi || siswa.tinggi).replace(/\s*cm\s*$/i, '').trim() + ' cm') : '-'"></strong></div>
-                                <div>Berat Badan: <strong x-text="(diknasMeta.berat || siswa.berat) ? (String(diknasMeta.berat || siswa.berat).replace(/\s*kg\s*$/i, '').trim() + ' kg') : '-'"></strong></div>
-                            </div>
-                            <div class="col-span-3 border border-slate-300 rounded-lg p-2 bg-white">
-                                <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Ketidakhadiran:</div>
-                                <div>Sakit: <strong x-text="(diknasMeta.sakit || 0) + ' hari'"></strong></div>
-                                <div>Izin: <strong x-text="(diknasMeta.izin || 0) + ' hari'"></strong></div>
-                                <div>Tanpa Ket.: <strong x-text="(diknasMeta.alpha || 0) + ' hari'"></strong></div>
-                            </div>
-                        </div>
+                        <!-- Pertumbuhan, Ketidakhadiran, Refleksi & TTD 3 Kolom (Halaman Terakhir) -->
+                        <template x-if="idx === reportCategories.length - 1">
+                            <div class="mt-4 space-y-3 border-t border-gray-200 pt-3">
+                                <div class="grid grid-cols-12 gap-2 text-[9px]">
+                                    <div class="col-span-6 border border-slate-300 rounded-lg p-2 bg-amber-50/40">
+                                        <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Refleksi Orang Tua:</div>
+                                        <div class="text-slate-700 leading-snug min-h-[44px] whitespace-pre-wrap" x-text="diknasMeta.refleksi || ''"></div>
+                                    </div>
+                                    <div class="col-span-3 border border-slate-300 rounded-lg p-2 bg-white">
+                                        <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Pertumbuhan Fisik:</div>
+                                        <div>Tinggi Badan: <strong x-text="(diknasMeta.tinggi || siswa.tinggi) ? (String(diknasMeta.tinggi || siswa.tinggi).replace(/\s*cm\s*$/i, '').trim() + ' cm') : '-'"></strong></div>
+                                        <div>Berat Badan: <strong x-text="(diknasMeta.berat || siswa.berat) ? (String(diknasMeta.berat || siswa.berat).replace(/\s*kg\s*$/i, '').trim() + ' kg') : '-'"></strong></div>
+                                    </div>
+                                    <div class="col-span-3 border border-slate-300 rounded-lg p-2 bg-white">
+                                        <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Ketidakhadiran:</div>
+                                        <div>Sakit: <strong x-text="(diknasMeta.sakit || 0) + ' hari'"></strong></div>
+                                        <div>Izin: <strong x-text="(diknasMeta.izin || 0) + ' hari'"></strong></div>
+                                        <div>Tanpa Ket.: <strong x-text="(diknasMeta.alpha || 0) + ' hari'"></strong></div>
+                                    </div>
+                                </div>
 
-                        <div class="grid grid-cols-3 gap-4 pt-2 text-[10px] text-center">
-                            <div class="flex flex-col items-center">
-                                <p class="leading-tight">Mengetahui,<br>Orang Tua/Wali</p>
-                                <div class="h-12 flex items-center justify-center my-1">
-                                    <template x-if="signatures && signatures.wali">
-                                        <img :src="signatures.wali" class="max-h-11 max-w-full object-contain">
-                                    </template>
+                                <div class="grid grid-cols-3 gap-4 pt-2 text-[10px] text-center">
+                                    <div class="flex flex-col items-center">
+                                        <p class="leading-tight">Mengetahui,<br>Orang Tua/Wali</p>
+                                        <div class="h-12 flex items-center justify-center my-1">
+                                            <template x-if="signatures && signatures.wali">
+                                                <img :src="signatures.wali" class="max-h-11 max-w-full object-contain">
+                                            </template>
+                                        </div>
+                                        <p class="font-bold underline">( ....................... )</p>
+                                    </div>
+                                    <div class="flex flex-col items-center">
+                                        <p class="leading-tight">Mengetahui,<br>Kepala PG-TK Al-Imam</p>
+                                        <div class="h-12 flex items-center justify-center my-1">
+                                            <template x-if="signatures && signatures.kepsek">
+                                                <img :src="signatures.kepsek" class="max-h-11 max-w-full object-contain">
+                                            </template>
+                                        </div>
+                                        <p class="font-bold underline">Rosi Selly, S.Sos., M.Pd.</p>
+                                    </div>
+                                    <div class="flex flex-col items-center">
+                                        <p class="leading-tight">Bogor, <span x-text="new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})"></span><br>Guru Kelas</p>
+                                        <div class="h-12 flex items-center justify-center my-1">
+                                            <template x-if="signatures && signatures.guru">
+                                                <img :src="signatures.guru" class="max-h-11 max-w-full object-contain">
+                                            </template>
+                                        </div>
+                                        <p class="font-bold underline" x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id) || 'Ustadzah Wali Kelas'"></p>
+                                    </div>
                                 </div>
-                                <p class="font-bold underline">( ....................... )</p>
                             </div>
-                            <div class="flex flex-col items-center">
-                                <p class="leading-tight">Mengetahui,<br>Kepala PG-TK Al-Imam</p>
-                                <div class="h-12 flex items-center justify-center my-1">
-                                    <template x-if="signatures && signatures.kepsek">
-                                        <img :src="signatures.kepsek" class="max-h-11 max-w-full object-contain">
-                                    </template>
-                                </div>
-                                <p class="font-bold underline">Rosi Selly, S.Sos., M.Pd.</p>
-                            </div>
-                            <div class="flex flex-col items-center">
-                                <p class="leading-tight">Bogor, <span x-text="new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})"></span><br>Guru Kelas</p>
-                                <div class="h-12 flex items-center justify-center my-1">
-                                    <template x-if="signatures && signatures.guru">
-                                        <img :src="signatures.guru" class="max-h-11 max-w-full object-contain">
-                                    </template>
-                                </div>
-                                <p class="font-bold underline" x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id) || 'Ustadzah Wali Kelas'"></p>
-                            </div>
-                        </div>
+                        </template>
                     </div>
                 </template>
             </div>
+
+            <!-- Halaman Lanjutan A4 Penuh untuk Deskripsi & Foto (Jika tabel indikator panjang agar tidak terpotong & tetap full background A4) -->
+            <template x-if="shouldSplitNarrativePage(cat, idx)">
+                <div class="print-page-break">
+                    <div :style="getBgStyle(idx)" class="page-container" style="color: black;">
+                        <div class="flex justify-between items-center text-[8px] text-gray-500 border-b border-gray-200 pb-1 mb-4">
+                            <div><span class="font-bold">Laporan Capaian Pembelajaran PG-TK</span></div>
+                            <div>Nama: <strong x-text="siswa.nama_lengkap"></strong> | Kelas: <span x-text="siswa.kelas_id"></span></div>
+                            <div>Semester: <span x-text="semester"></span> | TA: 2026/2027</div>
+                        </div>
+
+                        <h3 class="bg-indigo-900 p-2.5 font-bold text-white text-[10px] mb-4 rounded-lg tracking-wide uppercase"
+                            x-text="getCategoryTitle(cat) + ' — Deskripsi & Dokumentasi'"></h3>
+
+                        <div class="narrative-card-box flex flex-col gap-3 border border-gray-200 p-5 rounded-xl bg-white shadow-sm">
+                            <div class="flex gap-6 items-start">
+                                <div class="flex-1">
+                                    <div class="text-[10.5px] font-bold text-gray-800 mb-1.5">DESKRIPSI RAPOR / NARRATIVE:</div>
+                                    <div class="text-[10.5px] leading-relaxed text-justify italic text-gray-600 font-medium whitespace-pre-wrap font-sans"
+                                        x-text="localNarratives[cat]">
+                                    </div>
+                                </div>
+                                <template x-if="getPhotosFor(cat).length <= 1">
+                                    <div class="w-48 h-36 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs flex-shrink-0">
+                                        <template x-if="getPhotosFor(cat).length === 1">
+                                            <img :src="getPhotosFor(cat)[0]" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
+                                        </template>
+                                        <template x-if="getPhotosFor(cat).length === 0">
+                                            <div class="text-[9px] text-gray-400 select-none">[ Foto Kegiatan ]</div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                            <template x-if="getPhotosFor(cat).length >= 2">
+                                <div class="grid gap-3 pt-3 border-t border-gray-100"
+                                     :class="getPhotosFor(cat).length >= 3 ? 'grid-cols-3' : 'grid-cols-2'">
+                                    <template x-for="(pUrl, pIdx) in getPhotosFor(cat)" :key="pIdx">
+                                        <div class="h-40 bg-slate-50 rounded-xl p-1 flex items-center justify-center overflow-hidden border border-slate-200 shadow-2xs">
+                                            <img :src="pUrl" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Pertumbuhan, Ketidakhadiran, Refleksi & TTD 3 Kolom (Halaman Terakhir) -->
+                        <template x-if="idx === reportCategories.length - 1">
+                            <div class="mt-6 space-y-4 border-t border-gray-200 pt-4">
+                                <div class="grid grid-cols-12 gap-2.5 text-[9.5px]">
+                                    <div class="col-span-6 border border-slate-300 rounded-lg p-2.5 bg-amber-50/40">
+                                        <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-1">Refleksi Orang Tua:</div>
+                                        <div class="text-slate-700 leading-snug min-h-[56px] whitespace-pre-wrap" x-text="diknasMeta.refleksi || ''"></div>
+                                    </div>
+                                    <div class="col-span-3 border border-slate-300 rounded-lg p-2.5 bg-white">
+                                        <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-1">Pertumbuhan Fisik:</div>
+                                        <div>Tinggi Badan: <strong x-text="(diknasMeta.tinggi || siswa.tinggi) ? (String(diknasMeta.tinggi || siswa.tinggi).replace(/\s*cm\s*$/i, '').trim() + ' cm') : '-'"></strong></div>
+                                        <div>Berat Badan: <strong x-text="(diknasMeta.berat || siswa.berat) ? (String(diknasMeta.berat || siswa.berat).replace(/\s*kg\s*$/i, '').trim() + ' kg') : '-'"></strong></div>
+                                    </div>
+                                    <div class="col-span-3 border border-slate-300 rounded-lg p-2.5 bg-white">
+                                        <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-1">Ketidakhadiran:</div>
+                                        <div>Sakit: <strong x-text="(diknasMeta.sakit || 0) + ' hari'"></strong></div>
+                                        <div>Izin: <strong x-text="(diknasMeta.izin || 0) + ' hari'"></strong></div>
+                                        <div>Tanpa Ket.: <strong x-text="(diknasMeta.alpha || 0) + ' hari'"></strong></div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-3 gap-4 pt-3 text-[10px] text-center">
+                                    <div class="flex flex-col items-center">
+                                        <p class="leading-tight">Mengetahui,<br>Orang Tua/Wali</p>
+                                        <div class="h-14 flex items-center justify-center my-1">
+                                            <template x-if="signatures && signatures.wali">
+                                                <img :src="signatures.wali" class="max-h-12 max-w-full object-contain">
+                                            </template>
+                                        </div>
+                                        <p class="font-bold underline">( ....................... )</p>
+                                    </div>
+                                    <div class="flex flex-col items-center">
+                                        <p class="leading-tight">Mengetahui,<br>Kepala PG-TK Al-Imam</p>
+                                        <div class="h-14 flex items-center justify-center my-1">
+                                            <template x-if="signatures && signatures.kepsek">
+                                                <img :src="signatures.kepsek" class="max-h-12 max-w-full object-contain">
+                                            </template>
+                                        </div>
+                                        <p class="font-bold underline">Rosi Selly, S.Sos., M.Pd.</p>
+                                    </div>
+                                    <div class="flex flex-col items-center">
+                                        <p class="leading-tight">Bogor, <span x-text="new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})"></span><br>Guru Kelas</p>
+                                        <div class="h-14 flex items-center justify-center my-1">
+                                            <template x-if="signatures && signatures.guru">
+                                                <img :src="signatures.guru" class="max-h-12 max-w-full object-contain">
+                                            </template>
+                                        </div>
+                                        <p class="font-bold underline" x-text="siswa.wali_kelas || getAssignedWali(siswa.kelas_id) || 'Ustadzah Wali Kelas'"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </template>
 
             <!-- Edit Control Box (Khusus Guru / Admin - Hidden in Print, Outside of A4 Page Card) -->
             <div x-show="!isParent" class="p-4 bg-white border border-gray-200 rounded-xl shadow-sm no-print max-w-[210mm] mx-auto mb-12 mt-2 flex flex-col gap-2.5">
@@ -9486,6 +9589,16 @@
                         if (isSmt1 && this.getHighlightType(i.id_iktp) === 'yellow') return false;
                         return true;
                     });
+                },
+
+                shouldSplitNarrativePage(cat, idx) {
+                    const count = this.getIndicatorsFor(cat).length;
+                    const photoCount = this.getPhotosFor(cat).length;
+                    const isFirst = idx === 0;
+                    const isLast = idx === (this.reportCategories.length - 1);
+                    if (isLast) return count > 10;
+                    if (isFirst) return count > (photoCount >= 2 ? 12 : 16);
+                    return count > (photoCount >= 2 ? 18 : 22);
                 },
 
                 getRating(idIktp) {
