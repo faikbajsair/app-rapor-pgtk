@@ -3112,6 +3112,10 @@
                     <span x-show="!loading">Preview Rapor</span>
                     <span x-show="loading" class="animate-spin h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full"></span>
                 </button>
+                <button type="button" @click="generateAllChecklistNarratives()" x-show="reportReady && !isParent && reportVersion === 'wali'"
+                    class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer" title="Susun otomatis seluruh deskripsi rapor berdasarkan hasil penilaian checklist siswa ini">
+                    ✨ Auto-Narasi
+                </button>
                 <button type="button" @click="openSigModal(isParent ? 'wali' : 'guru')" x-show="reportReady"
                     class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
                     ✍️ TTD Digital
@@ -7564,6 +7568,247 @@
 
         window.PORTOFOLIO_FALLBACK_SVG = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ede9fe"/><stop offset="100%" stop-color="#d1fae5"/></linearGradient></defs><rect width="600" height="400" fill="url(#g)"/><circle cx="170" cy="140" r="55" fill="#fbbf24" opacity="0.85"/><path d="M80 310 Q200 190 320 280 T520 260 L520 350 L80 350 Z" fill="#10b981" opacity="0.7"/><text x="300" y="378" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#4c1d95">Karya Kreatif PG-TK Al-Imam</text></svg>');
 
+        window.isGenericDefaultNarrative = function(text) {
+            const t = String(text || '').trim();
+            if (!t) return true;
+            const markers = [
+                'menunjukkan perkembangan yang sangat memuaskan dalam pembiasaan adab Islami, hafalan doa harian, dan melafalkan kalimat thayyibah bersama guru dan teman.',
+                'memiliki rasa percaya diri yang baik, mampu berinteraksi positif dengan teman sebaya, serta menunjukkan kemandirian dalam merawat diri dan lingkungan sekitar.',
+                'aktif dalam kegiatan membaca cerita bergambar, mampu mengekspresikan gagasan melalui karya seni visual, dan memiliki rasa ingin tahu yang tinggi dalam eksplorasi sains sederhana.',
+                'senantiasa menunjukkan sikap gotong royong, nalar kritis saat bertanya, serta kedisiplinan dalam mengikuti rutinitas sekolah dengan gembira.',
+                'antusias dalam menghafal surat-surat pendek (Juz \'Amma) dan mempraktikkan gerakan wudhu serta sholat dengan bimbingan ustadzah.',
+                'is able to understand simple daily classroom instructions and actively repeats greetings, color names, and numbers in English with confidence.',
+                'menunjukkan perkembangan yang baik pada elemen ini. Selengkapnya akan dibahas saat konsultasi orang tua.',
+                'menunjukkan capaian yang sangat baik dan berkembang sesuai usianya. Ananda aktif, antusias mengikuti setiap kegiatan terpadu'
+            ];
+            return markers.some(m => t.includes(m));
+        };
+
+        window.buildPersonalizedRaporNarrative = function(payload = {}) {
+            const fullName = String(payload.nama || 'Ananda').trim();
+            const rawPanggilan = String(payload.panggilan || '').trim();
+            const nisStr = String(payload.nis || fullName).trim();
+            const cat = String(payload.cat || '').trim();
+            const elemenLabel = String(payload.elemen || cat || 'Perkembangan').trim();
+            const list = Array.isArray(payload.list_iktp) ? payload.list_iktp : [];
+
+            // Pilih nama panggilan yang natural (hindari "Muhammad" / "Ar" jika ada nama kedua yang khas)
+            let panggilan = rawPanggilan;
+            if (!panggilan) {
+                const parts = fullName.split(/\s+/).filter(Boolean);
+                const skipFirst = ['muhammad', 'mohammad', 'moh', 'm.', 'ar', 'al', 'abdul', 'abdurrahman'];
+                if (parts.length >= 2 && skipFirst.includes(parts[0].toLowerCase())) {
+                    panggilan = parts[1];
+                } else {
+                    panggilan = parts[0] || 'Ananda';
+                }
+            }
+
+            // Hash deterministik per siswa + elemen agar gaya bahasa bervariasi antar anak namun konsisten
+            let hash = 0;
+            const seedStr = nisStr + '|' + elemenLabel;
+            for (let i = 0; i < seedStr.length; i++) {
+                hash = ((hash << 5) - hash + seedStr.charCodeAt(i)) | 0;
+            }
+            const pick = (arr) => arr[Math.abs(hash) % arr.length];
+
+            const cleanPhrase = (raw) => {
+                let s = String(raw || '').trim()
+                    .replace(/^\d+\.\s*/, '')
+                    .replace(/^(Murid|Anak)\s+(mampu|mulai|dapat|sudah|terbiasa|menunjukkan|mengenal|mengenali|memahami|mengetahui|menyebutkan|melakukan|mempraktikkan|mengikuti|menirukan|berpartisipasi)\s+/i, (m, p1, p2) => p2.toLowerCase() + ' ')
+                    .replace(/^(Murid|Anak)\s+/i, '')
+                    .replace(/^Mampu\s+/i, '')
+                    .replace(/\.+$/, '')
+                    .trim();
+                if (!s) return '';
+                // Lowercase huruf pertama kecuali kata benda khusus Islami / nama diri
+                const keepUpper = /^(Allah|Nabi|Rasulullah|Surah|Surat|Al-|An-|At-|Asmaul|Rukun|Doa|Do'a|Hadits|Hadist|Bahasa|Ka'bah|Fir'aun|Ibrahim|Musa|Islam|Indonesia|The\s|Student)/;
+                if (!keepUpper.test(s)) {
+                    s = s.charAt(0).toLowerCase() + s.slice(1);
+                }
+                return s;
+            };
+
+            const joinId = (arr) => {
+                const a = arr.filter(Boolean);
+                if (a.length === 0) return '';
+                if (a.length === 1) return a[0];
+                if (a.length === 2) return `${a[0]} serta ${a[1]}`;
+                return `${a.slice(0, -1).join(', ')}, serta ${a[a.length - 1]}`;
+            };
+
+            const joinEn = (arr) => {
+                const a = arr.filter(Boolean);
+                if (a.length === 0) return '';
+                if (a.length === 1) return a[0];
+                if (a.length === 2) return `${a[0]} and ${a[1]}`;
+                return `${a.slice(0, -1).join(', ')}, and ${a[a.length - 1]}`;
+            };
+
+            // Klasifikasikan indikator berdasarkan nilai riil yang diisi guru
+            const strong = [];   // BSB, Mahir, E
+            const good = [];     // BSH, Cakap, G
+            const needHelp = []; // MB, BB, Berkembang, NI
+            const rated = [];
+
+            for (const item of list) {
+                const val = String(item.nilai || '').trim();
+                if (!val) continue;
+                rated.push(item);
+                if (val === 'BSB' || val === 'Mahir' || val === 'E') strong.push(item);
+                else if (val === 'BSH' || val === 'Cakap' || val === 'G') good.push(item);
+                else if (val === 'MB' || val === 'BB' || val === 'Berkembang' || val === 'NI') needHelp.push(item);
+            }
+
+            // === KHUSUS ESL ENGLISH PROGRAM (DALAM BAHASA INGGRIS) ===
+            if (cat === 'English' || elemenLabel.toLowerCase().includes('english')) {
+                if (rated.length === 0) {
+                    return `Alhamdulillah, ${fullName} participates cheerfully in the ESL English Program. ${panggilan} is gradually building confidence in listening to classroom instructions, repeating simple English vocabulary, and engaging in fun bilingual activities with teachers and friends.`;
+                }
+                const topSkills = [...new Set([...strong, ...good].map(x => x.skill).filter(Boolean))];
+                const topItems = [...strong, ...good].slice(0, 3).map(x => String(x.indikator || '').replace(/^The student can\s+/i, '').replace(/\.+$/, '').trim());
+                const helpItems = needHelp.slice(0, 2).map(x => String(x.indikator || '').replace(/^The student can\s+/i, '').replace(/\.+$/, '').trim());
+
+                const levelEn = strong.length >= good.length && strong.length > 0
+                    ? 'excellent progress'
+                    : (good.length + strong.length >= needHelp.length ? 'good and steady progress' : 'encouraging early progress');
+
+                let text = `Alhamdulillah, ${fullName} has shown ${levelEn} in the ESL English Program this semester. `;
+                if (topItems.length > 0) {
+                    const skillNote = topSkills.length > 0 ? `especially in ${joinEn(topSkills.slice(0, 3))}, ` : '';
+                    text += `${panggilan} is able to ${joinEn(topItems)} (${skillNote.replace(/, $/, '')}). `.replace(' ()', '');
+                }
+                if (helpItems.length > 0) {
+                    text += `With continued gentle practice at school and home, ${panggilan} will grow even more confident in being able to ${joinEn(helpItems)}. `;
+                } else {
+                    text += `Keep up the great enthusiasm and curiosity in exploring English every day, ${panggilan}!`;
+                }
+                return text.trim();
+            }
+
+            // === TENTUKAN PREDIKAT UMUM DARI NILAI RIIL SISWA ===
+            let predikat = 'baik dan sesuai harapan';
+            if (rated.length > 0) {
+                const strongRatio = strong.length / rated.length;
+                const helpRatio = needHelp.length / rated.length;
+                if (strongRatio >= 0.55) predikat = pick(['sangat baik dan berkembang sangat optimal', 'sangat baik serta melampaui harapan']);
+                else if (helpRatio >= 0.55) predikat = pick(['mulai berkembang dengan baik melalui bimbingan', 'bertumbuh positif dengan pendampingan guru']);
+                else predikat = pick(['baik dan sesuai harapan', 'positif dan sesuai harapan']);
+            }
+
+            // Nama elemen yang rapi untuk kalimat pembuka
+            const elemenCleanMap = {
+                'Agama': 'elemen Nilai Agama dan Budi Pekerti',
+                'Jati Diri': 'elemen Jati Diri',
+                'Literasi & STEAM': 'elemen Dasar Literasi, Matematika, Sains, Teknologi, dan Seni',
+                'Kokurikuler': 'kegiatan Kokurikuler dan penguatan Profil Lulusan',
+                'Diniyah': 'kegiatan Diniyyah'
+            };
+            const elemenText = elemenCleanMap[cat] || `elemen ${elemenLabel}`;
+
+            // Jika guru belum mengisi checklist satupun untuk elemen ini
+            if (rated.length === 0) {
+                return `Alhamdulillah, Ananda ${fullName} mengikuti kegiatan pembelajaran pada ${elemenText} dengan antusias. ${panggilan} terus berproses mengenal dan mempraktikkan berbagai pembiasaan positif bersama guru dan teman-teman di kelas. Dengan pendampingan yang konsisten, diharapkan perkembangan ${panggilan} semakin optimal.`;
+            }
+
+            // === KHUSUS DINIYYAH: RINGKAS PER KATEGORI SKILL AGAR SANGAT NATURAL SEPERTI CONTOH ===
+            const isDiniyah = (cat === 'Diniyah' || elemenLabel.toLowerCase().includes('diniyyah'));
+            if (isDiniyah && list.some(x => x.skill)) {
+                const cleanSkill = (sk) => String(sk || '').replace(/^\d+\.\s*/, '').trim();
+                const skillStats = new Map();
+                for (const item of rated) {
+                    const sk = cleanSkill(item.skill) || 'pembiasaan diniyyah';
+                    if (!skillStats.has(sk)) skillStats.set(sk, { ok: 0, help: 0, itemsHelp: [] });
+                    const st = skillStats.get(sk);
+                    if (item.nilai === 'BSB' || item.nilai === 'BSH') st.ok++;
+                    else { st.help++; st.itemsHelp.push(cleanPhrase(item.indikator)); }
+                }
+                const goodSkills = [];
+                const helpSkills = [];
+                for (const [sk, st] of skillStats.entries()) {
+                    if (st.ok >= st.help && st.ok > 0) goodSkills.push(sk);
+                    else helpSkills.push(sk);
+                }
+
+                let p1 = `Alhamdulillah, Ananda ${fullName} menunjukkan perkembangan yang ${predikat} dalam ${elemenText}. `;
+                if (goodSkills.length > 0) {
+                    p1 += `${panggilan} mampu mengikuti dan menunjukkan capaian yang baik pada bidang ${joinId(goodSkills.slice(0, 6))}. `;
+                }
+                if (helpSkills.length > 0) {
+                    p1 += `Ke depannya, ${panggilan} perlu terus diberikan stimulasi dan pengulangan dalam bidang ${joinId(helpSkills.slice(0, 4))} agar semakin memahami dan terbiasa mempraktikkannya dengan percaya diri. `;
+                } else if (needHelp.length > 0) {
+                    const specifics = needHelp.slice(0, 3).map(x => cleanPhrase(x.indikator));
+                    p1 += `Hanya saja, ${panggilan} masih perlu terus didampingi dan diulang secara rutin dalam ${joinId(specifics)}. `;
+                }
+                p1 += pick([
+                    `Semoga ${panggilan} semakin tumbuh menjadi anak saleh/salehah yang cinta Allah SWT, Rasulullah, dan terbiasa menerapkan akhlak mulia dalam kehidupan sehari-hari.`,
+                    `Dengan pembiasaan yang konsisten di sekolah dan di rumah, semoga kecintaan ${panggilan} kepada Allah SWT dan Rasulullah semakin kuat.`
+                ]);
+                return p1.trim();
+            }
+
+            // === ELEMEN UMUM (AGAMA, JATI DIRI, LITERASI & STEAM, KOKURIKULER) ===
+            const topSource = [...strong, ...good];
+            // Pilih maksimal 4 indikator unggul yang beragam (sebar dari awal, tengah, akhir agar mencakup sub-elemen berbeda)
+            const pickSpread = (arr, maxN) => {
+                if (arr.length <= maxN) return arr;
+                const res = [];
+                const step = (arr.length - 1) / (maxN - 1);
+                for (let i = 0; i < maxN; i++) {
+                    const idx = Math.round(i * step);
+                    if (!res.includes(arr[idx])) res.push(arr[idx]);
+                }
+                return res;
+            };
+
+            const chosenStrong = pickSpread(strong, 3).map(x => cleanPhrase(x.indikator));
+            const chosenGood = pickSpread(good, strong.length > 0 ? 3 : 4).map(x => cleanPhrase(x.indikator));
+            const chosenHelp = pickSpread(needHelp, 3).map(x => cleanPhrase(x.indikator));
+
+            let out = `Alhamdulillah, Ananda ${fullName} menunjukkan perkembangan yang ${predikat} dalam ${elemenText}. `;
+
+            if (chosenStrong.length > 0 && chosenGood.length > 0) {
+                out += `${panggilan} tampak sangat menonjol dan mandiri dalam ${joinId(chosenStrong)}. Selain itu, ${panggilan} juga berkembang sesuai harapan dalam ${joinId(chosenGood)}. `;
+            } else if (chosenStrong.length > 0) {
+                out += `${panggilan} sudah sangat terampil dan konsisten dalam ${joinId(chosenStrong)}. `;
+            } else if (chosenGood.length > 0) {
+                out += `${panggilan} mulai terbiasa dan mampu ${joinId(chosenGood)}. `;
+            }
+
+            if (chosenHelp.length > 0) {
+                const trans = pick([
+                    `Hanya saja, ${panggilan} perlu terus didampingi dan distimulasi dalam `,
+                    `Ke depannya, ${panggilan} masih perlu terus dilatih dengan penuh semangat dalam `,
+                    `Sebagai penguatan, ${panggilan} perlu terus dibimbing secara konsisten dalam `
+                ]);
+                out += `${trans}${joinId(chosenHelp)} agar semakin terampil dan percaya diri. `;
+            }
+
+            const closings = {
+                'Agama': [
+                    `Dengan stimulasi dan pembiasaan yang konsisten di sekolah dan di rumah, diharapkan perkembangan ibadah dan akhlak ${panggilan} semakin optimal.`,
+                    `Semoga ${panggilan} senantiasa tumbuh menjadi anak yang berakhlak mulia, bersyukur, dan cinta kepada Allah SWT.`
+                ],
+                'Jati Diri': [
+                    `Dengan dukungan hangat dari guru dan orang tua, diharapkan kemandirian, pengelolaan emosi, serta rasa percaya diri ${panggilan} semakin berkembang.`,
+                    `Semoga ${panggilan} terus tumbuh menjadi pribadi yang ceria, tangguh, dan nyaman berinteraksi dengan lingkungannya.`
+                ],
+                'Literasi & STEAM': [
+                    `Dengan latihan dan pendampingan yang menyenangkan, diharapkan ${panggilan} semakin terampil, teliti, kreatif, dan percaya diri dalam menghasilkan karya.`,
+                    `Semoga rasa ingin tahu dan semangat bereksplorasi ${panggilan} terus bertumbuh optimal pada tahap selanjutnya.`
+                ],
+                'Kokurikuler': [
+                    `Semoga semangat kolaborasi, kepedulian, dan kebanggaan ${panggilan} terhadap keberagaman budaya terus tumbuh dengan indah.`
+                ]
+            };
+            const closePool = closings[cat] || [
+                `Dengan pendampingan dan pembiasaan yang menyenangkan, diharapkan perkembangan ${panggilan} semakin optimal di semester berikutnya.`
+            ];
+            out += pick(closePool);
+
+            return out.trim();
+        };
+
         window.getDefaultNarasiTemplates = function(student, sem) {
             const affirmation = (student && student.parentAffirmation) ? student.parentAffirmation : 'Ananda tumbuh dengan sangat baik, ceria, mandiri, dan aktif mengikuti seluruh kegiatan pembelajaran.';
             return [
@@ -7942,11 +8187,17 @@
                         data: window.buildDiknasFullNarrative(data)
                     };
                 }
+                if (typeof window.buildPersonalizedRaporNarrative === 'function') {
+                    return {
+                        status: true,
+                        data: window.buildPersonalizedRaporNarrative(data || {})
+                    };
+                }
                 const nama = data.nama || 'Ananda';
                 const elemen = data.elemen || 'Perkembangan';
                 return {
                     status: true,
-                    data: `Alhamdulillah, dalam elemen ${elemen}, Ananda ${nama} menunjukkan capaian yang sangat baik dan berkembang sesuai usianya. Ananda aktif, antusias mengikuti setiap kegiatan terpadu, serta mampu bekerja sama dan mandiri bersama teman-temannya di kelas.`
+                    data: `Alhamdulillah, dalam elemen ${elemen}, Ananda ${nama} menunjukkan capaian yang baik dan sesuai harapan.`
                 };
             }
 
@@ -8589,7 +8840,13 @@
                             ['Agama', 'Jati Diri', 'Literasi & STEAM', 'Kokurikuler', 'Diniyah', 'English', 'Math', 'Science'].forEach(cat => {
                                 const fullLabel = this.getCategoryFullLabel(cat);
                                 const existing = (this.dataRapor.narasi || []).find(n => n.elemen === fullLabel);
-                                this.localNarratives[cat] = existing ? existing.teks_narasi : 'Alhamdulillah, Ananda menunjukkan perkembangan yang baik pada elemen ini. Selengkapnya akan dibahas saat konsultasi orang tua.';
+                                const savedText = existing ? String(existing.teks_narasi || '').trim() : '';
+                                // Jika belum diedit khusus oleh guru (masih kosong / template generik lama), otomatis susun narasi personal dari hasil checklist siswa ini!
+                                if (!savedText || (typeof window.isGenericDefaultNarrative === 'function' && window.isGenericDefaultNarrative(savedText))) {
+                                    this.localNarratives[cat] = this.composePersonalizedNarrative(cat);
+                                } else {
+                                    this.localNarratives[cat] = savedText;
+                                }
                                 const parsedPhotos = this.parseFotoField(existing ? existing.foto_url : '');
                                 const syncedPortfolio = (typeof window.getSyncedPortofolioPhotos === 'function')
                                     ? window.getSyncedPortofolioPhotos(this.searchNis, this.semester, cat, this.siswa ? this.siswa.nama_lengkap : '')
@@ -8739,6 +8996,36 @@
                     } catch(e) {}
                 },
 
+                composePersonalizedNarrative(cat) {
+                    const fullLabel = this.getCategoryFullLabel(cat);
+                    const listIndicators = this.getIndicatorsFor(cat);
+                    const listRatings = listIndicators.map(i => ({
+                        indikator: i.indikator || i.id_iktp,
+                        skill: i.skill || '',
+                        nilai: this.getRating(i.id_iktp) || ''
+                    }));
+                    if (typeof window.buildPersonalizedRaporNarrative === 'function') {
+                        return window.buildPersonalizedRaporNarrative({
+                            nama: this.siswa ? this.siswa.nama_lengkap : 'Ananda',
+                            panggilan: this.siswa ? this.siswa.nama_panggilan : '',
+                            nis: this.siswa ? this.siswa.nis : this.searchNis,
+                            cat: cat,
+                            elemen: fullLabel,
+                            list_iktp: listRatings
+                        });
+                    }
+                    return '';
+                },
+
+                generateAllChecklistNarratives() {
+                    if (!this.reportReady) return;
+                    this.reportCategories.forEach(cat => {
+                        this.localNarratives[cat] = this.composePersonalizedNarrative(cat);
+                        this.saveNarasi(cat);
+                    });
+                    if (typeof showToast === 'function') showToast('✨ Seluruh deskripsi rapor berhasil disusun otomatis & unik dari penilaian checklist ananda!');
+                },
+
                 generateAINarrative(cat) {
                     this.aiLoading[cat] = true;
                     const fullLabel = this.getCategoryFullLabel(cat);
@@ -8746,7 +9033,8 @@
                     const listIndicators = this.getIndicatorsFor(cat);
                     const listRatings = listIndicators.map(i => ({
                         indikator: i.indikator || i.id_iktp,
-                        nilai: this.getRating(i.id_iktp) || 'MB'
+                        skill: i.skill || '',
+                        nilai: this.getRating(i.id_iktp) || ''
                     }));
 
                     google.script.run.withSuccessHandler(res => {
@@ -8754,12 +9042,16 @@
                         if (res && res.status && res.data) {
                             this.localNarratives[cat] = res.data;
                             this.saveNarasi(cat);
+                            if (typeof showToast === 'function') showToast(`✨ Narasi ${cat} berhasil disusun dari hasil checklist!`);
                         } else {
                             alert("Gagal memproses AI: " + (res?.message || "Error"));
                         }
                     }).apiCall('genAI', JSON.stringify({
                         nama: this.siswa.nama_lengkap,
+                        panggilan: this.siswa.nama_panggilan || '',
+                        nis: this.siswa.nis || this.searchNis,
                         gender: this.siswa.jenis_kelamin,
+                        cat: cat,
                         elemen: fullLabel,
                         list_iktp: listRatings
                     }));
