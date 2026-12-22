@@ -2190,8 +2190,6 @@
                                     <option value="Kokurikuler">Kokurikuler / Dimensi Profil Lulusan</option>
                                     <option value="Diniyah">Laporan Perkembangan Diniyyah</option>
                                     <option value="English">ESL English Program</option>
-                                    <option value="Math">Mathematic</option>
-                                    <option value="Science">Science</option>
                                 </select>
                             </div>
                             <div>
@@ -2864,8 +2862,6 @@
                     <option value="Kokurikuler">Kokurikuler / Dimensi Profil Lulusan</option>
                     <option value="Diniyah">Laporan Perkembangan Diniyyah</option>
                     <option value="English" x-show="!isPlaygroupSelected">ESL English Program</option>
-                    <option value="Math" x-show="!isTkSelected">Mathematic</option>
-                    <option value="Science" x-show="!isTkSelected">Science</option>
                 </select>
             </div>
         </div>
@@ -3507,9 +3503,9 @@
                             </div>
                             <div class="col-span-3 border border-slate-300 rounded-lg p-2 bg-white">
                                 <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Pertumbuhan Fisik:</div>
-                                <div>Tinggi Badan: <strong x-text="(diknasMeta.tinggi || siswa.tinggi || '-') + ' cm'"></strong></div>
-                                <div>Berat Badan: <strong x-text="(diknasMeta.berat || siswa.berat || '-') + ' kg'"></strong></div>
-                                <div>Lingkar Kepala: <strong x-text="(diknasMeta.lingkar || '-') + ' cm'"></strong></div>
+                                <div>Tinggi Badan: <strong x-text="(diknasMeta.tinggi || siswa.tinggi) ? (String(diknasMeta.tinggi || siswa.tinggi).replace(/\s*cm\s*$/i, '').trim() + ' cm') : '-'"></strong></div>
+                                <div>Berat Badan: <strong x-text="(diknasMeta.berat || siswa.berat) ? (String(diknasMeta.berat || siswa.berat).replace(/\s*kg\s*$/i, '').trim() + ' kg') : '-'"></strong></div>
+                                <div>Lingkar Kepala: <strong x-text="diknasMeta.lingkar ? (String(diknasMeta.lingkar).replace(/\s*cm\s*$/i, '').trim() + ' cm') : '-'"></strong></div>
                             </div>
                             <div class="col-span-3 border border-slate-300 rounded-lg p-2 bg-white">
                                 <div class="font-bold text-slate-900 uppercase text-[8.5px] mb-0.5">Ketidakhadiran:</div>
@@ -8044,13 +8040,10 @@
                 aiLoading: {},
                 reportVersion: 'wali',
                 get reportCategories() {
-                    const all = ['Agama', 'Jati Diri', 'Literasi & STEAM', 'Kokurikuler', 'Diniyah', 'English', 'Math', 'Science'];
+                    const all = ['Agama', 'Jati Diri', 'Literasi & STEAM', 'Kokurikuler', 'Diniyah', 'English'];
                     const cls = String((this.siswa && this.siswa.kelas_id) || '').trim().toUpperCase();
                     if (cls.includes('PLAYGROUP') || cls === 'PG') {
                         return all.filter(c => c !== 'English');
-                    }
-                    if (cls.includes('TK A') || cls.includes('TK B')) {
-                        return all.filter(c => c !== 'Math' && c !== 'Science');
                     }
                     return all;
                 },
