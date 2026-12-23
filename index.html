@@ -8314,6 +8314,59 @@
             return [p1, p2, p3, p4, p5].join('\n\n');
         };
 
+        // Bebaskan kuota localStorage dari tumpukan foto base64 lama secara aman (foto tetap tersimpan penuh di IndexedDB)
+        window.freeLocalStoragePhotoBloat = function() {
+            let freedBytes = 0;
+            try {
+                const keys = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k) keys.push(k);
+                }
+                for (const k of keys) {
+                    if (k.startsWith('alimam_narasi_')) {
+                        const raw = localStorage.getItem(k);
+                        if (raw && raw.length > 20000 && raw.includes('data:image/')) {
+                            try {
+                                const parsed = JSON.parse(raw);
+                                if (Array.isArray(parsed)) {
+                                    if (window.AlImamMediaDB) {
+                                        window.AlImamMediaDB.set(k, parsed).catch(() => {});
+                                    }
+                                    const lite = parsed.map(n => ({
+                                        ...n,
+                                        foto_url: (typeof n.foto_url === 'string' && n.foto_url.includes('data:image/')) ? '' : (n.foto_url || '')
+                                    }));
+                                    const liteStr = JSON.stringify(lite);
+                                    localStorage.setItem(k, liteStr);
+                                    freedBytes += (raw.length - liteStr.length);
+                                }
+                            } catch(e) {}
+                        }
+                    } else if (k === 'alimam_pgtk_portofolio_v1') {
+                        const raw = localStorage.getItem(k);
+                        if (raw && raw.length > 150000 && raw.includes('data:image/')) {
+                            try {
+                                const parsed = JSON.parse(raw);
+                                if (Array.isArray(parsed) && window.AlImamMediaDB) {
+                                    window.AlImamMediaDB.set(k, parsed).catch(() => {});
+                                    const lite = parsed.map(p => ({
+                                        ...p,
+                                        foto_url: (typeof p.foto_url === 'string' && p.foto_url.includes('data:image/')) ? '' : (p.foto_url || '')
+                                    }));
+                                    const liteStr = JSON.stringify(lite);
+                                    localStorage.setItem(k, liteStr);
+                                    freedBytes += (raw.length - liteStr.length);
+                                }
+                            } catch(e) {}
+                        }
+                    }
+                }
+            } catch(e) {}
+            return freedBytes;
+        };
+        try { setTimeout(() => { if (typeof window.freeLocalStoragePhotoBloat === 'function') window.freeLocalStoragePhotoBloat(); }, 600); } catch(e) {}
+
         function handleGASApi(action, data) {
             let siswas = (typeof SEED_SISWAS !== 'undefined') ? SEED_SISWAS : [];
             try {
@@ -8399,7 +8452,25 @@
                         });
                     }
                 });
-                localStorage.setItem(`alimam_checklist_${nis}_${sem}`, JSON.stringify(currentList));
+                const chkKey = `alimam_checklist_${nis}_${sem}`;
+                if (!window.__ALIMAM_CHECKLIST_CACHE) window.__ALIMAM_CHECKLIST_CACHE = {};
+                window.__ALIMAM_CHECKLIST_CACHE[chkKey] = currentList;
+                if (window.AlImamMediaDB) {
+                    window.AlImamMediaDB.set(chkKey, JSON.parse(JSON.stringify(currentList))).catch(() => {});
+                }
+                try {
+                    localStorage.setItem(chkKey, JSON.stringify(currentList));
+                } catch(e) {
+                    // Kuota localStorage penuh karena foto lama -> bebaskan foto base64 ke IndexedDB lalu ulangi simpan
+                    if (typeof window.freeLocalStoragePhotoBloat === 'function') {
+                        window.freeLocalStoragePhotoBloat();
+                    }
+                    try {
+                        localStorage.setItem(chkKey, JSON.stringify(currentList));
+                    } catch(e2) {
+                        console.warn('Checklist disimpan via IndexedDB fallback:', e2);
+                    }
+                }
                 if (window.AlImamSync) window.AlImamSync.broadcast('checklist', { nis, semester: sem });
                 return { status: true, message: 'Berhasil menyimpan checklist' };
             }
@@ -8508,18 +8579,15 @@
                 if (window.AlImamMediaDB) {
                     window.AlImamMediaDB.set(storageKey, JSON.parse(JSON.stringify(currentNarasi))).catch(() => {});
                 }
-                // Coba simpan mirror di localStorage (aman jika kuota 5MB penuh)
+                // Simpan hanya versi ringan (teks narasi & URL non-base64) di localStorage agar tidak pernah memenuhi kuota 5MB untuk Checklist!
                 try {
-                    localStorage.setItem(storageKey, JSON.stringify(currentNarasi));
+                    const lite = currentNarasi.map(n => ({
+                        ...n,
+                        foto_url: (typeof n.foto_url === 'string' && n.foto_url.includes('data:image/')) ? '' : (n.foto_url || '')
+                    }));
+                    localStorage.setItem(storageKey, JSON.stringify(lite));
                 } catch(e) {
-                    // Fallback: simpan versi teks tanpa base64 besar ke localStorage agar narasi tetap ringan, foto tetap aman di IndexedDB
-                    try {
-                        const lite = currentNarasi.map(n => ({
-                            ...n,
-                            foto_url: (typeof n.foto_url === 'string' && n.foto_url.length > 60000) ? '' : n.foto_url
-                        }));
-                        localStorage.setItem(storageKey, JSON.stringify(lite));
-                    } catch(e2) {}
+                    if (typeof window.freeLocalStoragePhotoBloat === 'function') window.freeLocalStoragePhotoBloat();
                 }
                 return { status: true, message: 'Narasi & foto berhasil disimpan permanen' };
             }
@@ -8576,7 +8644,11 @@
                             if (successHandler) successHandler(res);
                         } catch(err) {
                             console.error('GAS Api Error:', err);
-                            if (failureHandler) failureHandler(err);
+                            if (failureHandler) {
+                                failureHandler(err);
+                            } else if (successHandler) {
+                                successHandler({ status: false, message: (err && err.message) ? err.message : 'Gagal memproses data' });
+                            }
                         }
                     }, 10);
                     return this;
@@ -8939,6 +9011,9 @@
                         } else {
                             alert("Gagal menyimpan: " + (res?.message || "Unknown error"));
                         }
+                    }).withFailureHandler(err => {
+                        this.saving = false;
+                        alert("Gagal menyimpan penilaian: " + (err?.message || "Silakan coba lagi."));
                     }).apiCall('saveTK_Checklist', JSON.stringify({
                         nis: this.selectedNis,
                         semester: this.semester,
