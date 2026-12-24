@@ -7054,25 +7054,110 @@
                 async syncPaymentFromPosLive(opts = {}) {
                     if (this.paySheetSyncing) return false;
                     this.paySheetSyncing = true;
+                    const DEFAULT_POS_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS5NwTokoR87rGc95h5HxTR8b6GTflC0R5-GQ6hYQeBZzWWrvWmZYPWi5HZPSaCCqIEE45BCNQLrqLe/pub?gid=525843733&single=true&output=csv';
+                    const parsePosCsvRows = (text) => {
+                        const parseCsvLine = (line) => {
+                            const out = []; let cur = ''; let inQ = false;
+                            for (let i = 0; i < line.length; i++) {
+                                const ch = line[i];
+                                if (ch === '"') { if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
+                                else if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ''; }
+                                else cur += ch;
+                            }
+                            out.push(cur.trim());
+                            return out;
+                        };
+                        const parseIdr = (v) => {
+                            if (!v) return 0;
+                            const s = String(v).trim();
+                            if (!s || s === '-' || s.includes('#')) return 0;
+                            const n = Number(s.replace(/\./g, '').replace(/,/g, '.').replace(/[^0-9.-]/g, ''));
+                            return Number.isFinite(n) ? n : 0;
+                        };
+                        const fmtRp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+                        const monthIdx = (str) => {
+                            const s = String(str || '').toLowerCase();
+                            const ms = ['januari','februari','maret','april','mei','juni','juli','agustus','september','oktober','november','desember'];
+                            const m = ms.findIndex(x => s.includes(x));
+                            const y = s.match(/20\d\d/);
+                            return (m < 0 || !y) ? -1 : Number(y[0]) * 12 + m;
+                        };
+                        const normN = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                        const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+                        if (lines.length < 2) return [];
+                        const headers = parseCsvLine(lines[0]).map(h => h.trim());
+                        const hIdx = (name) => headers.findIndex(h => h.toLowerCase() === name.toLowerCase());
+                        const iNis = hIdx('NISN') >= 0 ? hIdx('NISN') : hIdx('NIS');
+                        const iNama = hIdx('Nama');
+                        const iJen = hIdx('Jenjang');
+                        const iSisaUp = hIdx('Sisa_UP');
+                        const iSisaDu = hIdx('Sisa_DU');
+                        const iSpp = hIdx('SPP_Terakhir_Dibayar');
+                        if (iNis < 0 || iNama < 0) return [];
+                        const targetSppIdx = 2026 * 12 + 11; // Desember 2026
+                        const rows = [];
+                        for (let r = 1; r < lines.length; r++) {
+                            const cols = parseCsvLine(lines[r]);
+                            const jen = iJen >= 0 ? String(cols[iJen] || '').trim().toUpperCase() : 'PG-TK';
+                            if (iJen >= 0 && jen !== 'PG-TK') continue;
+                            const nis = String(cols[iNis] || '').trim();
+                            const nama = String(cols[iNama] || '').trim();
+                            if (!nis && !nama) continue;
+                            const sisaUp = iSisaUp >= 0 ? parseIdr(cols[iSisaUp]) : 0;
+                            const sisaDu = iSisaDu >= 0 ? parseIdr(cols[iSisaDu]) : 0;
+                            const sppStr = iSpp >= 0 ? String(cols[iSpp] || '').trim() : '';
+                            const sppTunggak = monthIdx(sppStr) < targetSppIdx;
+                            const upTunggak = sisaUp > 0;
+                            const duTunggak = sisaDu > 0;
+                            const nomParts = [];
+                            if (upTunggak) nomParts.push(fmtRp(sisaUp));
+                            if (duTunggak) nomParts.push('DU ' + fmtRp(sisaDu));
+                            if (sppTunggak) nomParts.push('SPP');
+                            const catParts = [];
+                            if (sppTunggak) catParts.push('SPP terakhir: ' + (sppStr || 'Belum bayar'));
+                            if (upTunggak) catParts.push('Sisa UP: ' + fmtRp(sisaUp));
+                            if (duTunggak) catParts.push('Sisa DU: ' + fmtRp(sisaDu));
+                            rows.push({
+                                nis, nama, nama_norm: normN(nama),
+                                spp: sppTunggak ? 'tunggakan' : 'lunas',
+                                du: duTunggak ? 'tunggakan' : 'lunas',
+                                up: upTunggak ? 'tunggakan' : 'lunas',
+                                nominal_tunggakan: nomParts.length > 0 ? (nomParts.length === 1 && nomParts[0] === 'SPP' ? 'Tunggakan SPP' : nomParts.join(' + ')) : '',
+                                catatan: catParts.join(' | ')
+                            });
+                        }
+                        return rows;
+                    };
+
                     try {
                         const customUrl = String(opts.url || this.paySheetUrl || '').trim();
-                        const endpoint = '/api/pos-sync?t=' + Date.now() + (customUrl ? '&url=' + encodeURIComponent(customUrl) : '');
-                        const resp = await fetch(endpoint, { cache: 'no-store' });
-                        const json = await resp.json();
-                        if (!json || !json.ok || !Array.isArray(json.rows)) {
-                            if (!opts.silent) {
-                                if (json && json.configured === false) {
-                                    this.paySheetModalOpen = true;
-                                    alert('Link CSV Publikasi sheet "Siswa" POS AI IS belum dipasang.\nSilakan tempel URL publikasi CSV di kolom Google Sheet di bawah.');
-                                } else {
-                                    alert('Gagal sinkron POS AI IS: ' + (json?.error || 'Error tidak diketahui'));
-                                }
+                        let posRows = null;
+                        // 1. Coba endpoint server /api/pos-sync jika tersedia (Vercel/server dinamis)
+                        try {
+                            const endpoint = '/api/pos-sync?t=' + Date.now() + (customUrl ? '&url=' + encodeURIComponent(customUrl) : '');
+                            const resp = await fetch(endpoint, { cache: 'no-store' });
+                            if (resp.ok) {
+                                const json = await resp.json();
+                                if (json && json.ok && Array.isArray(json.rows)) posRows = json.rows;
                             }
+                        } catch(e) {}
+                        // 2. Fallback langsung ke Google Sheet CSV Publikasi (100% jalan di GitHub Pages / hosting statis!)
+                        if (!posRows) {
+                            const csvUrl = customUrl || DEFAULT_POS_CSV;
+                            const sep = csvUrl.includes('?') ? '&' : '?';
+                            const resp2 = await fetch(`${csvUrl}${sep}t=${Date.now()}`, { cache: 'no-store' });
+                            if (resp2.ok) {
+                                const csvText = await resp2.text();
+                                const parsed = parsePosCsvRows(csvText);
+                                if (parsed.length > 0) posRows = parsed;
+                            }
+                        }
+                        if (!posRows || posRows.length === 0) {
+                            if (!opts.silent) alert('Gagal menarik data terbaru dari Google Sheet POS AI IS. Silakan periksa koneksi internet.');
                             return false;
                         }
 
                         const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                        const posRows = json.rows;
                         const nextStore = { ...(this.paymentStore || {}) };
                         let matched = 0;
 
@@ -7091,7 +7176,6 @@
                             cur.up = pos.up;
                             cur.nominal_tunggakan = pos.nominal_tunggakan || '';
                             cur.catatan = pos.catatan || '';
-                            // Jika sudah lunas semua di POS AI IS, bersihkan flag approval lama; jika masih tunggakan, pertahankan Approval Yayasan!
                             if (cur.spp === 'lunas' && cur.du === 'lunas' && cur.up === 'lunas') {
                                 cur.approved_yayasan = false;
                             }
@@ -7532,6 +7616,15 @@
         // VERCEL CLOUD SYNC ENGINE (Blob Storage + Real-time Cross-Device Sync)
         // ============================================================
         window.AlImamCloud = (function() {
+            // Nonaktifkan polling Vercel Blob agar tidak memakan kuota Fast Origin Transfer / Function Invocations
+            return {
+                uploadDataUrl: async (u) => u,
+                pushKey: async () => true,
+                pullAll: async () => ({ ok: true, applied: 0 }),
+                syncNow: async () => ({ ok: true, applied: 0 }),
+                startAutoSync: () => {},
+                isCloudKey: () => false
+            };
             const SYNC_PREFIXES = [
                 'alimam_checklist_',
                 'alimam_narasi_',
