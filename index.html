@@ -7613,17 +7613,206 @@
         };
 
         // ============================================================
-        // VERCEL CLOUD SYNC ENGINE (Blob Storage + Real-time Cross-Device Sync)
+        // GITHUB AUTO-BACKUP & HEMAT CLOUD SYNC ENGINE (Zero Polling!)
+        // - Backup otomatis ke branch `data-backup` repo GitHub faikbajsair/app-rapor-pgtk
+        // - Tanpa polling berkala -> hemat 99% kuota Vercel (Rp 0 biaya tambahan)
+        // - Tetap bisa dibaca langsung dari GitHub Pages meski Vercel sedang nonaktif
         // ============================================================
         window.AlImamCloud = (function() {
-            // Nonaktifkan polling Vercel Blob agar tidak memakan kuota Fast Origin Transfer / Function Invocations
+            const RAW_GITHUB_BACKUP_URL = 'https://raw.githubusercontent.com/faikbajsair/app-rapor-pgtk/data-backup/backups/rapor-data.json';
+            const TRACKED_PREFIXES = [
+                'alimam_checklist_',
+                'alimam_narasi_',
+                'alimam_diknas_meta_',
+                'alimam_diniyyah_',
+                'alimam_kms_',
+                'alimam_pembayaran_',
+                'alimam_pgtk_jurnals'
+            ];
+            let isApplying = false;
+            let initialized = false;
+            let flushTimer = null;
+            const pendingQueue = new Map();
+            const remoteTimestamps = new Map();
+
+            function isCloudKey(key) {
+                if (!key || typeof key !== 'string') return false;
+                return TRACKED_PREFIXES.some(p => key === p || key.startsWith(p));
+            }
+
+            function getActorLabel() {
+                try {
+                    const u = window.__ALIMAM_ACTIVE_USER || {};
+                    return u.nama || u.role || 'guru';
+                } catch(e) { return 'guru'; }
+            }
+
+            function stripHeavyImages(val) {
+                if (typeof val === 'string') {
+                    return (val.includes('data:image/') && val.length > 80000) ? '' : val;
+                }
+                if (Array.isArray(val)) {
+                    return val.map(item => {
+                        if (item && typeof item === 'object' && typeof item.foto_url === 'string' && item.foto_url.includes('data:image/') && item.foto_url.length > 80000) {
+                            return { ...item, foto_url: '' };
+                        }
+                        return item;
+                    });
+                }
+                return val;
+            }
+
+            async function flushToGitHub() {
+                if (pendingQueue.size === 0) return { ok: true, saved: 0 };
+                const entries = {};
+                for (const [k, item] of pendingQueue.entries()) {
+                    entries[k] = item;
+                }
+                pendingQueue.clear();
+                try {
+                    const resp = await fetch('/api/github-backup', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ by: getActorLabel(), entries })
+                    });
+                    if (!resp.ok) return { ok: false };
+                    const json = await resp.json();
+                    if (json && json.ok) {
+                        Object.keys(entries).forEach(k => remoteTimestamps.set(k, entries[k].updatedAt));
+                    }
+                    return json || { ok: false };
+                } catch(e) {
+                    return { ok: false };
+                }
+            }
+
+            function queueKey(key, rawValue) {
+                if (isApplying || !isCloudKey(key)) return;
+                let parsed = rawValue;
+                if (typeof rawValue === 'string') {
+                    try { parsed = JSON.parse(rawValue); } catch(e) { parsed = rawValue; }
+                }
+                pendingQueue.set(key, {
+                    value: stripHeavyImages(parsed),
+                    updatedAt: Date.now(),
+                    by: getActorLabel()
+                });
+                if (flushTimer) clearTimeout(flushTimer);
+                flushTimer = setTimeout(() => {
+                    flushTimer = null;
+                    flushToGitHub();
+                }, 4000);
+            }
+
+            // Intercept localStorage.setItem once so every teacher save auto-queues to GitHub backup
+            if (!window.__ALIMAM_GH_LS_HOOKED) {
+                window.__ALIMAM_GH_LS_HOOKED = true;
+                const origSetItem = Storage.prototype.setItem;
+                Storage.prototype.setItem = function(key, value) {
+                    const res = origSetItem.call(this, key, value);
+                    if (this === window.localStorage && !isApplying && isCloudKey(key)) {
+                        queueKey(key, value);
+                    }
+                    return res;
+                };
+            }
+
+            async function pullAll(opts = {}) {
+                let doc = null;
+                try {
+                    const resp = await fetch('/api/github-backup?t=' + Date.now(), { cache: 'no-store' });
+                    if (resp.ok) {
+                        const json = await resp.json();
+                        if (json && json.ok && json.data && json.data.entries) doc = json.data;
+                    }
+                } catch(e) {}
+
+                // Fallback langsung ke raw.githubusercontent.com (100% jalan di GitHub Pages saat Vercel nonaktif!)
+                if (!doc) {
+                    try {
+                        const r2 = await fetch(RAW_GITHUB_BACKUP_URL + '?t=' + Date.now(), { cache: 'no-store' });
+                        if (r2.ok) {
+                            const j2 = await r2.json();
+                            if (j2 && j2.entries) doc = j2;
+                        }
+                    } catch(e) {}
+                }
+
+                if (!doc || !doc.entries) return { ok: true, applied: 0 };
+
+                let applied = 0;
+                const remoteEntries = doc.entries;
+                isApplying = true;
+                try {
+                    for (const [k, item] of Object.entries(remoteEntries)) {
+                        if (!isCloudKey(k) || !item || item.value === undefined) continue;
+                        const rTs = Number(item.updatedAt) || 0;
+                        const localExists = localStorage.getItem(k);
+                        const lastSeen = remoteTimestamps.get(k) || 0;
+                        // Jangan timpa data lokal guru jika belum ada di remote; terapkan jika lokal kosong atau remote lebih baru
+                        if (!localExists || rTs > lastSeen) {
+                            try {
+                                const valStr = typeof item.value === 'string' ? item.value : JSON.stringify(item.value);
+                                localStorage.setItem(k, valStr);
+                                remoteTimestamps.set(k, rTs);
+                                applied++;
+                            } catch(e) {}
+                        }
+                    }
+                } finally {
+                    isApplying = false;
+                }
+
+                // Jika Guru/Admin memiliki data lokal yang belum ada di backup GitHub, backup diam-diam 1x dalam 1 batch!
+                if (opts.backupMissingLocal) {
+                    try {
+                        const role = (window.__ALIMAM_ACTIVE_USER && window.__ALIMAM_ACTIVE_USER.role) || '';
+                        if (role !== 'WALI') {
+                            let queued = 0;
+                            for (let i = 0; i < localStorage.length; i++) {
+                                const k = localStorage.key(i);
+                                if (!isCloudKey(k)) continue;
+                                if (!remoteEntries[k]) {
+                                    const raw = localStorage.getItem(k);
+                                    if (raw) {
+                                        let parsed = raw;
+                                        try { parsed = JSON.parse(raw); } catch(e) {}
+                                        pendingQueue.set(k, {
+                                            value: stripHeavyImages(parsed),
+                                            updatedAt: Date.now(),
+                                            by: getActorLabel()
+                                        });
+                                        queued++;
+                                    }
+                                }
+                            }
+                            if (queued > 0) await flushToGitHub();
+                        }
+                    } catch(e) {}
+                }
+
+                if (applied > 0) {
+                    window.dispatchEvent(new CustomEvent('alimam-db-updated', { detail: { scope: 'all', applied } }));
+                }
+                return { ok: true, applied };
+            }
+
             return {
                 uploadDataUrl: async (u) => u,
-                pushKey: async () => true,
-                pullAll: async () => ({ ok: true, applied: 0 }),
-                syncNow: async () => ({ ok: true, applied: 0 }),
-                startAutoSync: () => {},
-                isCloudKey: () => false
+                pushKey: async (key, val) => { queueKey(key, val); return true; },
+                pullAll,
+                syncNow: async (opts = {}) => {
+                    const p = await pullAll({ backupMissingLocal: true, ...opts });
+                    const f = await flushToGitHub();
+                    return { ok: true, applied: p.applied || 0, saved: f.saved || 0 };
+                },
+                startAutoSync: () => {
+                    if (initialized) return;
+                    initialized = true;
+                    // Hanya 1x saat halaman dibuka (TANPA polling berkala agar super hemat!)
+                    setTimeout(() => { pullAll({ backupMissingLocal: true }); }, 1500);
+                },
+                isCloudKey
             };
             const SYNC_PREFIXES = [
                 'alimam_checklist_',
