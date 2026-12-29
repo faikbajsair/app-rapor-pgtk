@@ -7666,37 +7666,26 @@
 
             async function flushToCloud() {
                 if (pendingQueue.size === 0) return { ok: true, saved: 0 };
-                const batch = [];
                 const ghEntries = {};
                 for (const [k, item] of pendingQueue.entries()) {
-                    batch.push({ key: k, data: item.value });
                     ghEntries[k] = item;
                 }
                 pendingQueue.clear();
-                let saved = 0;
                 try {
-                    const resp = await fetch('/api/sync', {
+                    const resp = await fetch('/api/github-backup', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ batch })
+                        body: JSON.stringify({ by: getActorLabel(), entries: ghEntries })
                     });
                     if (resp.ok) {
                         const json = await resp.json();
                         if (json && json.ok) {
-                            saved = batch.length;
-                            batch.forEach(b => remoteTimestamps.set(b.key, Date.now()));
+                            Object.keys(ghEntries).forEach(k => remoteTimestamps.set(k, ghEntries[k].updatedAt));
+                            return { ok: true, saved: json.saved || Object.keys(ghEntries).length };
                         }
                     }
                 } catch(e) {}
-                // Best-effort mirror to GitHub backup if configured
-                try {
-                    fetch('/api/github-backup', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ by: getActorLabel(), entries: ghEntries })
-                    }).catch(() => {});
-                } catch(e) {}
-                return { ok: saved > 0, saved };
+                return { ok: false, saved: 0 };
             }
 
             function queueKey(key, rawValue) {
@@ -7732,23 +7721,18 @@
 
             async function pullAll(opts = {}) {
                 let remoteEntries = null;
-                // 1. Utama: tarik dari /api/sync (Vercel Pro Blob — sudah berisi 71+ data guru!)
+                // 1. Utama: tarik dari /api/github-backup (100% gratis via GitHub branch `data-backup`, tanpa Vercel Blob!)
                 try {
-                    const resp = await fetch('/api/sync?t=' + Date.now(), { cache: 'no-store' });
+                    const resp = await fetch('/api/github-backup?t=' + Date.now(), { cache: 'no-store' });
                     if (resp.ok) {
                         const json = await resp.json();
-                        if (json && json.ok && json.items && typeof json.items === 'object') {
-                            remoteEntries = {};
-                            for (const [k, v] of Object.entries(json.items)) {
-                                if (v && v.data !== undefined) {
-                                    remoteEntries[k] = { value: v.data, updatedAt: Number(v.updatedAt) || 0 };
-                                }
-                            }
+                        if (json && json.ok && json.data && json.data.entries) {
+                            remoteEntries = json.data.entries;
                         }
                     }
                 } catch(e) {}
 
-                // 2. Fallback: baca dari branch `data-backup` GitHub (100% jalan di GitHub Pages!)
+                // 2. Fallback langsung ke raw.githubusercontent.com (100% jalan di GitHub Pages!)
                 if (!remoteEntries || Object.keys(remoteEntries).length === 0) {
                     try {
                         const r2 = await fetch(RAW_GITHUB_BACKUP_URL + '?t=' + Date.now(), { cache: 'no-store' });
