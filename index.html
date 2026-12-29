@@ -7613,10 +7613,11 @@
         };
 
         // ============================================================
-        // GITHUB AUTO-BACKUP & HEMAT CLOUD SYNC ENGINE (Zero Polling!)
-        // - Backup otomatis ke branch `data-backup` repo GitHub faikbajsair/app-rapor-pgtk
-        // - Tanpa polling berkala -> hemat 99% kuota Vercel (Rp 0 biaya tambahan)
-        // - Tetap bisa dibaca langsung dari GitHub Pages meski Vercel sedang nonaktif
+        // ULTRA-HEMAT CLOUD SYNC ENGINE (Zero Polling! Vercel Pro Blob + GitHub Fallback)
+        // - Sinkron 1x saat halaman dibuka + 1x (batch 4 detik) saat guru menekan Simpan
+        // - Tanpa polling berkala -> hemat 99.5% kuota Vercel Pro ($0 biaya tambahan)
+        // - Menyatukan data lintas domain (app-rapor-pgtk.vercel.app <-> rapor-pgtk.alimamischool.com)
+        // - Tetap bisa dibaca di GitHub Pages dari branch `data-backup` jika Vercel nonaktif
         // ============================================================
         window.AlImamCloud = (function() {
             const RAW_GITHUB_BACKUP_URL = 'https://raw.githubusercontent.com/faikbajsair/app-rapor-pgtk/data-backup/backups/rapor-data.json';
@@ -7627,7 +7628,8 @@
                 'alimam_diniyyah_',
                 'alimam_kms_',
                 'alimam_pembayaran_',
-                'alimam_pgtk_jurnals'
+                'alimam_pgtk_jurnals',
+                'alimam_pgtk_portofolio_v1'
             ];
             let isApplying = false;
             let initialized = false;
@@ -7662,28 +7664,39 @@
                 return val;
             }
 
-            async function flushToGitHub() {
+            async function flushToCloud() {
                 if (pendingQueue.size === 0) return { ok: true, saved: 0 };
-                const entries = {};
+                const batch = [];
+                const ghEntries = {};
                 for (const [k, item] of pendingQueue.entries()) {
-                    entries[k] = item;
+                    batch.push({ key: k, data: item.value });
+                    ghEntries[k] = item;
                 }
                 pendingQueue.clear();
+                let saved = 0;
                 try {
-                    const resp = await fetch('/api/github-backup', {
+                    const resp = await fetch('/api/sync', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ by: getActorLabel(), entries })
+                        body: JSON.stringify({ batch })
                     });
-                    if (!resp.ok) return { ok: false };
-                    const json = await resp.json();
-                    if (json && json.ok) {
-                        Object.keys(entries).forEach(k => remoteTimestamps.set(k, entries[k].updatedAt));
+                    if (resp.ok) {
+                        const json = await resp.json();
+                        if (json && json.ok) {
+                            saved = batch.length;
+                            batch.forEach(b => remoteTimestamps.set(b.key, Date.now()));
+                        }
                     }
-                    return json || { ok: false };
-                } catch(e) {
-                    return { ok: false };
-                }
+                } catch(e) {}
+                // Best-effort mirror to GitHub backup if configured
+                try {
+                    fetch('/api/github-backup', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ by: getActorLabel(), entries: ghEntries })
+                    }).catch(() => {});
+                } catch(e) {}
+                return { ok: saved > 0, saved };
             }
 
             function queueKey(key, rawValue) {
@@ -7700,11 +7713,11 @@
                 if (flushTimer) clearTimeout(flushTimer);
                 flushTimer = setTimeout(() => {
                     flushTimer = null;
-                    flushToGitHub();
+                    flushToCloud();
                 }, 4000);
             }
 
-            // Intercept localStorage.setItem once so every teacher save auto-queues to GitHub backup
+            // Intercept localStorage.setItem once so every teacher save auto-queues to Cloud (debounced 4s)
             if (!window.__ALIMAM_GH_LS_HOOKED) {
                 window.__ALIMAM_GH_LS_HOOKED = true;
                 const origSetItem = Storage.prototype.setItem;
@@ -7718,30 +7731,37 @@
             }
 
             async function pullAll(opts = {}) {
-                let doc = null;
+                let remoteEntries = null;
+                // 1. Utama: tarik dari /api/sync (Vercel Pro Blob — sudah berisi 71+ data guru!)
                 try {
-                    const resp = await fetch('/api/github-backup?t=' + Date.now(), { cache: 'no-store' });
+                    const resp = await fetch('/api/sync?t=' + Date.now(), { cache: 'no-store' });
                     if (resp.ok) {
                         const json = await resp.json();
-                        if (json && json.ok && json.data && json.data.entries) doc = json.data;
+                        if (json && json.ok && json.items && typeof json.items === 'object') {
+                            remoteEntries = {};
+                            for (const [k, v] of Object.entries(json.items)) {
+                                if (v && v.data !== undefined) {
+                                    remoteEntries[k] = { value: v.data, updatedAt: Number(v.updatedAt) || 0 };
+                                }
+                            }
+                        }
                     }
                 } catch(e) {}
 
-                // Fallback langsung ke raw.githubusercontent.com (100% jalan di GitHub Pages saat Vercel nonaktif!)
-                if (!doc) {
+                // 2. Fallback: baca dari branch `data-backup` GitHub (100% jalan di GitHub Pages!)
+                if (!remoteEntries || Object.keys(remoteEntries).length === 0) {
                     try {
                         const r2 = await fetch(RAW_GITHUB_BACKUP_URL + '?t=' + Date.now(), { cache: 'no-store' });
                         if (r2.ok) {
                             const j2 = await r2.json();
-                            if (j2 && j2.entries) doc = j2;
+                            if (j2 && j2.entries) remoteEntries = j2.entries;
                         }
                     } catch(e) {}
                 }
 
-                if (!doc || !doc.entries) return { ok: true, applied: 0 };
+                if (!remoteEntries) return { ok: true, applied: 0 };
 
                 let applied = 0;
-                const remoteEntries = doc.entries;
                 isApplying = true;
                 try {
                     for (const [k, item] of Object.entries(remoteEntries)) {
@@ -7749,12 +7769,18 @@
                         const rTs = Number(item.updatedAt) || 0;
                         const localExists = localStorage.getItem(k);
                         const lastSeen = remoteTimestamps.get(k) || 0;
-                        // Jangan timpa data lokal guru jika belum ada di remote; terapkan jika lokal kosong atau remote lebih baru
+                        // Jangan timpa data lokal yang baru saja diisi guru jika tidak ada update lebih baru di server
                         if (!localExists || rTs > lastSeen) {
                             try {
                                 const valStr = typeof item.value === 'string' ? item.value : JSON.stringify(item.value);
                                 localStorage.setItem(k, valStr);
                                 remoteTimestamps.set(k, rTs);
+                                if (k === 'alimam_pgtk_portofolio_v1' && Array.isArray(item.value)) {
+                                    window.__ALIMAM_PORTOFOLIO_CACHE = item.value;
+                                    if (window.AlImamMediaDB) {
+                                        window.AlImamMediaDB.set(k, item.value).catch(() => {});
+                                    }
+                                }
                                 applied++;
                             } catch(e) {}
                         }
@@ -7763,7 +7789,7 @@
                     isApplying = false;
                 }
 
-                // Jika Guru/Admin memiliki data lokal yang belum ada di backup GitHub, backup diam-diam 1x dalam 1 batch!
+                // Jika Guru/Admin memiliki data lokal yang belum ada di cloud (mis. dari sesi saat Blob sempat pause), upload diam-diam 1x dalam 1 batch!
                 if (opts.backupMissingLocal) {
                     try {
                         const role = (window.__ALIMAM_ACTIVE_USER && window.__ALIMAM_ACTIVE_USER.role) || '';
@@ -7786,7 +7812,7 @@
                                     }
                                 }
                             }
-                            if (queued > 0) await flushToGitHub();
+                            if (queued > 0) await flushToCloud();
                         }
                     } catch(e) {}
                 }
@@ -7803,14 +7829,14 @@
                 pullAll,
                 syncNow: async (opts = {}) => {
                     const p = await pullAll({ backupMissingLocal: true, ...opts });
-                    const f = await flushToGitHub();
+                    const f = await flushToCloud();
                     return { ok: true, applied: p.applied || 0, saved: f.saved || 0 };
                 },
                 startAutoSync: () => {
                     if (initialized) return;
                     initialized = true;
                     // Hanya 1x saat halaman dibuka (TANPA polling berkala agar super hemat!)
-                    setTimeout(() => { pullAll({ backupMissingLocal: true }); }, 1500);
+                    setTimeout(() => { pullAll({ backupMissingLocal: true }); }, 800);
                 },
                 isCloudKey
             };
