@@ -7762,26 +7762,95 @@
                 if (!remoteEntries) return { ok: true, applied: 0 };
 
                 let applied = 0;
+                let pushedLocal = 0;
+                const role = (window.__ALIMAM_ACTIVE_USER && window.__ALIMAM_ACTIVE_USER.role) || '';
+                const canPush = role !== 'WALI';
+
+                const mergeChecklistArrays = (localArr, remoteArr) => {
+                    const map = new Map();
+                    if (Array.isArray(remoteArr)) {
+                        for (const r of remoteArr) { if (r && r.id_iktp) map.set(r.id_iktp, r); }
+                    }
+                    if (Array.isArray(localArr)) {
+                        for (const l of localArr) { if (l && l.id_iktp && l.nilai) map.set(l.id_iktp, l); }
+                    }
+                    return Array.from(map.values());
+                };
+
+                const mergeNarasiArrays = (localArr, remoteArr) => {
+                    const map = new Map();
+                    if (Array.isArray(remoteArr)) {
+                        for (const r of remoteArr) { if (r && r.elemen) map.set(r.elemen, r); }
+                    }
+                    if (Array.isArray(localArr)) {
+                        for (const l of localArr) {
+                            if (!l || !l.elemen) continue;
+                            const prev = map.get(l.elemen);
+                            const lText = String(l.teks_narasi || '').trim();
+                            const rText = prev ? String(prev.teks_narasi || '').trim() : '';
+                            if (!prev || lText.length >= rText.length) {
+                                map.set(l.elemen, { ...(prev || {}), ...l });
+                            }
+                        }
+                    }
+                    return Array.from(map.values());
+                };
+
                 isApplying = true;
                 try {
                     for (const [k, item] of Object.entries(remoteEntries)) {
                         if (!isCloudKey(k) || !item || item.value === undefined) continue;
                         const rTs = Number(item.updatedAt) || 0;
-                        const localExists = localStorage.getItem(k);
-                        const lastSeen = remoteTimestamps.get(k) || 0;
-                        // Jangan timpa data lokal yang baru saja diisi guru jika tidak ada update lebih baru di server
-                        if (!localExists || rTs > lastSeen) {
+                        const localRaw = localStorage.getItem(k);
+
+                        if (!localRaw) {
+                            // Lokal kosong -> langsung isi dari Cloud
                             try {
                                 const valStr = typeof item.value === 'string' ? item.value : JSON.stringify(item.value);
                                 localStorage.setItem(k, valStr);
                                 remoteTimestamps.set(k, rTs);
                                 if (k === 'alimam_pgtk_portofolio_v1' && Array.isArray(item.value)) {
                                     window.__ALIMAM_PORTOFOLIO_CACHE = item.value;
-                                    if (window.AlImamMediaDB) {
-                                        window.AlImamMediaDB.set(k, item.value).catch(() => {});
-                                    }
+                                    if (window.AlImamMediaDB) window.AlImamMediaDB.set(k, item.value).catch(() => {});
                                 }
                                 applied++;
+                            } catch(e) {}
+                        } else if (k.startsWith('alimam_checklist_') && Array.isArray(item.value)) {
+                            // Gabungkan checklist lokal + cloud (nilai lokal guru menang, tidak pernah hilang!)
+                            try {
+                                const localParsed = JSON.parse(localRaw);
+                                const merged = mergeChecklistArrays(localParsed, item.value);
+                                const mergedStr = JSON.stringify(merged);
+                                if (mergedStr !== localRaw) {
+                                    localStorage.setItem(k, mergedStr);
+                                    applied++;
+                                }
+                                if (canPush && (merged.length > item.value.length || opts.forcePushLocal)) {
+                                    pendingQueue.set(k, { value: merged, updatedAt: Date.now(), by: getActorLabel() });
+                                    pushedLocal++;
+                                }
+                            } catch(e) {}
+                        } else if (k.startsWith('alimam_narasi_') && Array.isArray(item.value)) {
+                            // Gabungkan narasi lokal + cloud
+                            try {
+                                const localParsed = JSON.parse(localRaw);
+                                const merged = mergeNarasiArrays(localParsed, item.value);
+                                const mergedStr = JSON.stringify(merged);
+                                if (mergedStr !== localRaw) {
+                                    localStorage.setItem(k, mergedStr);
+                                    applied++;
+                                }
+                                if (canPush && opts.forcePushLocal) {
+                                    pendingQueue.set(k, { value: stripHeavyImages(merged), updatedAt: Date.now(), by: getActorLabel() });
+                                    pushedLocal++;
+                                }
+                            } catch(e) {}
+                        } else if (opts.forcePushLocal && canPush) {
+                            try {
+                                let localParsed = localRaw;
+                                try { localParsed = JSON.parse(localRaw); } catch(e) {}
+                                pendingQueue.set(k, { value: stripHeavyImages(localParsed), updatedAt: Date.now(), by: getActorLabel() });
+                                pushedLocal++;
                             } catch(e) {}
                         }
                     }
@@ -7789,38 +7858,34 @@
                     isApplying = false;
                 }
 
-                // Jika Guru/Admin memiliki data lokal yang belum ada di cloud (mis. dari sesi saat Blob sempat pause), upload diam-diam 1x dalam 1 batch!
-                if (opts.backupMissingLocal) {
+                // Jika Guru/Admin memiliki data lokal yang belum ada di cloud, upload diam-diam dalam 1 batch!
+                if (opts.backupMissingLocal && canPush) {
                     try {
-                        const role = (window.__ALIMAM_ACTIVE_USER && window.__ALIMAM_ACTIVE_USER.role) || '';
-                        if (role !== 'WALI') {
-                            let queued = 0;
-                            for (let i = 0; i < localStorage.length; i++) {
-                                const k = localStorage.key(i);
-                                if (!isCloudKey(k)) continue;
-                                if (!remoteEntries[k]) {
-                                    const raw = localStorage.getItem(k);
-                                    if (raw) {
-                                        let parsed = raw;
-                                        try { parsed = JSON.parse(raw); } catch(e) {}
-                                        pendingQueue.set(k, {
-                                            value: stripHeavyImages(parsed),
-                                            updatedAt: Date.now(),
-                                            by: getActorLabel()
-                                        });
-                                        queued++;
-                                    }
+                        for (let i = 0; i < localStorage.length; i++) {
+                            const k = localStorage.key(i);
+                            if (!isCloudKey(k)) continue;
+                            if (!remoteEntries[k]) {
+                                const raw = localStorage.getItem(k);
+                                if (raw) {
+                                    let parsed = raw;
+                                    try { parsed = JSON.parse(raw); } catch(e) {}
+                                    pendingQueue.set(k, {
+                                        value: stripHeavyImages(parsed),
+                                        updatedAt: Date.now(),
+                                        by: getActorLabel()
+                                    });
+                                    pushedLocal++;
                                 }
                             }
-                            if (queued > 0) await flushToCloud();
                         }
+                        if (pushedLocal > 0) await flushToCloud();
                     } catch(e) {}
                 }
 
                 if (applied > 0) {
                     window.dispatchEvent(new CustomEvent('alimam-db-updated', { detail: { scope: 'all', applied } }));
                 }
-                return { ok: true, applied };
+                return { ok: true, applied, pushedLocal };
             }
 
             return {
