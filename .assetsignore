@@ -1,0 +1,16 @@
+api
+functions
+Combined_App
+node_modules
+worker.js
+wrangler.jsonc
+package.json
+package-lock.json
+vercel.json
+.git
+.gitignore
+.vercel
+.assetsignore
+*.py
+*.md
+*.csv
